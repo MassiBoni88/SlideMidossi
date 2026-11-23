@@ -1,0 +1,2824 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unità 2 — Firewall, Proxy, NAT e DMZ</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --panel: #f8fafc;
+    --border: #e2e8f0;
+    --accent1: #059669;
+    --accent2: #dc2626;
+    --accent3: #d97706;
+    --accent4: #2563eb;
+    --text: #1e293b;
+    --muted: #64748b;
+    --ct: #475569;
+    --code-bg: #f1f5f9;
+    --grid: rgba(0,0,0,0.025);
+    --c1t: #065f46; --c2t: #991b1b; --c3t: #78350f; --c4t: #1e40af;
+  }
+  [data-theme="dark"] {
+    --bg: #0d0f14;
+    --panel: #13161f;
+    --border: #1e2330;
+    --accent1: #34d399;
+    --accent2: #f87171;
+    --accent3: #fbbf24;
+    --accent4: #60a5fa;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --ct: #6b7280;
+    --code-bg: #080a0f;
+    --grid: rgba(255,255,255,0.03);
+    --c1t: #6ee7b7; --c2t: #fca5a5; --c3t: #fde68a; --c4t: #93c5fd;
+  }
+
+  html { font-size: 112%; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  #topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 24px 10px 64px; border-bottom: 1px solid var(--border);
+    background: var(--panel); flex-shrink: 0;
+  }
+  #topbar .course { font-size: 0.85rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+  #topbar .title-bar { font-size: 1.02rem; font-weight: 700; color: var(--accent1); }
+  #topbar-right { display: flex; align-items: center; gap: 14px; }
+  #slide-counter { font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; color: var(--muted); }
+  #theme-btn {
+    background: var(--panel); border: 1px solid var(--border);
+    color: var(--text); padding: 5px 13px; border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
+    cursor: pointer; transition: background 0.2s, color 0.2s;
+  }
+  #theme-btn:hover { background: var(--accent1); color: #fff; border-color: var(--accent1); }
+
+  #stage { flex: 1; position: relative; overflow: hidden; }
+
+  .slide {
+    position: absolute; inset: 0; padding: 32px 52px;
+    display: flex; flex-direction: column; justify-content: safe center;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    opacity: 0; transform: translateX(60px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    pointer-events: none;
+  }
+  .slide.active { opacity: 1; transform: translateX(0); pointer-events: all; }
+  .slide.exit   { opacity: 0; transform: translateX(-60px); }
+
+  .slide-title { align-items: center; text-align: center; }
+  .slide-title .big {
+    font-size: clamp(2.4rem, 5vw, 4.2rem);
+    font-weight: 800; line-height: 1.1; letter-spacing: -2px;
+  }
+  .slide-title .sub { margin-top: 14px; font-size: 1.1rem; color: var(--muted); letter-spacing: 1px; }
+  .slide-title .tag-row { display: flex; gap: 12px; margin-top: 28px; justify-content: center; flex-wrap: wrap; }
+
+  .tag {
+    padding: 6px 16px; border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; font-weight: 700; letter-spacing: 1px;
+  }
+  .tag-green  { background: rgba(5,150,105,0.1);  color: var(--accent1); border: 1px solid var(--accent1); }
+  .tag-red    { background: rgba(220,38,38,0.1);  color: var(--accent2); border: 1px solid var(--accent2); }
+  .tag-yellow { background: rgba(217,119,6,0.1);  color: var(--accent3); border: 1px solid var(--accent3); }
+  .tag-blue   { background: rgba(37,99,235,0.1);  color: var(--accent4); border: 1px solid var(--accent4); }
+
+  .section-header {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 20px; flex-shrink: 0;
+  }
+  .section-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .section-header h2 { font-size: clamp(1.3rem, 2.2vw, 2rem); font-weight: 800; letter-spacing: -1px; }
+  .section-num { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--muted); }
+
+  .two-col   { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; flex: 1; align-items: start; }
+  .two-col-l { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; flex: 1; align-items: start; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 13px; flex: 1; align-items: start; }
+  .one-col   { display: flex; flex-direction: column; gap: 13px; flex: 1; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 13px 15px;
+  }
+  .card h3 { font-size: 0.98rem; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 7px; }
+  .card p, .card li { font-size: 0.9rem; color: var(--ct); line-height: 1.55; }
+  .card ul { padding-left: 15px; }
+  .card li { margin-bottom: 3px; }
+
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 11px 13px;
+    font-family: 'JetBrains Mono', monospace; font-size: clamp(0.72rem, 1vw, 0.85rem);
+    line-height: 1.6; overflow-x: auto; color: var(--ct);
+  }
+  pre .kw  { color: var(--accent2); font-weight: 700; }
+  pre .cmd { color: var(--accent4); font-weight: 700; }
+  pre .arg { color: var(--accent3); }
+  pre .cmt { color: var(--muted); font-style: italic; }
+  pre .ok  { color: var(--accent1); font-weight: 700; }
+
+  .callout {
+    border-radius: 8px; padding: 10px 13px; font-size: 0.9rem; line-height: 1.55;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .callout-green  { background: rgba(5,150,105,0.07);  border: 1px solid rgba(5,150,105,0.3);  color: var(--c1t); }
+  .callout-red    { background: rgba(220,38,38,0.07);  border: 1px solid rgba(220,38,38,0.3);  color: var(--c2t); }
+  .callout-yellow { background: rgba(217,119,6,0.07);  border: 1px solid rgba(217,119,6,0.3);  color: var(--c3t); }
+  .callout-blue   { background: rgba(37,99,235,0.07);  border: 1px solid rgba(37,99,235,0.3);  color: var(--c4t); }
+  .callout-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+
+  .proto-header { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .proto-row { display: flex; border-bottom: 1px solid var(--border); }
+  .proto-row:last-child { border-bottom: none; }
+  .proto-cell {
+    flex: 1; padding: 5px 8px; text-align: center;
+    border-right: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; color: var(--ct);
+  }
+  .proto-cell:last-child { border-right: none; }
+  .proto-cell.hl       { background: rgba(5,150,105,0.1);  color: var(--accent1); }
+  .proto-cell.hl-blue  { background: rgba(37,99,235,0.1);  color: var(--accent4); }
+  .proto-cell.hl-yel   { background: rgba(217,119,6,0.1);  color: var(--accent3); }
+  .proto-cell.hl-red   { background: rgba(220,38,38,0.1);  color: var(--accent2); }
+  .proto-cell.w2 { flex: 2; } .proto-cell.w3 { flex: 3; } .proto-cell.w4 { flex: 4; }
+
+  .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; }
+  .ov-item {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 11px 13px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .ov-num { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+  .ov-content h4 { font-size: 0.97rem; font-weight: 700; margin-bottom: 3px; }
+  .ov-content p  { font-size: 0.85rem; color: var(--muted); }
+
+  /* voci del sommario cliccabili: la classe ov-link è aggiunta dal JS, così
+     senza JavaScript non appaiono cliccabili */
+  .ov-item.ov-link { cursor: pointer; position: relative; padding-right: 30px !important;
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; }
+  .ov-item.ov-link::after {
+    content: '\2192'; position: absolute; right: 11px; top: 9px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; color: var(--muted);
+    transition: color 0.15s ease, transform 0.15s ease;
+  }
+  .ov-item.ov-link:hover, .ov-item.ov-link:focus-visible {
+    border-color: var(--ovc, var(--accent4)); transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.18); outline: none;
+  }
+  .ov-item.ov-link:hover::after, .ov-item.ov-link:focus-visible::after {
+    color: var(--ovc, var(--accent4)); transform: translateX(3px);
+  }
+
+  #nav {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 24px; border-top: 1px solid var(--border);
+    background: var(--panel); flex-shrink: 0;
+  }
+  #nav button {
+    background: var(--border); border: 1px solid #cbd5e1;
+    color: var(--text); padding: 7px 18px; border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.88rem;
+    cursor: pointer; transition: background 0.2s, color 0.2s;
+  }
+  #nav button:hover:not(:disabled) { background: var(--accent1); color: #fff; }
+  #nav button:disabled { opacity: 0.3; cursor: default; }
+  #progress-bar { flex: 1; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  #progress-fill { height: 100%; background: var(--accent1); border-radius: 2px; transition: width 0.4s ease; }
+  #section-label { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--muted); min-width: 180px; text-align: right; }
+
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+  #stage, #topbar, #nav { position: relative; z-index: 1; }
+
+  /* tabelle */
+  .stp-table { border-collapse: collapse; width: 100%; font-size: 0.78rem; margin-top: 6px; }
+  .stp-table th, .stp-table td { border: 1px solid var(--border); padding: 5px 8px; text-align: left; vertical-align: top; }
+  .stp-table th { background: rgba(37,99,235,0.1); color: var(--accent4); font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+  .stp-table td { color: var(--ct); }
+  .stp-table .ok-cell  { color: var(--accent1); font-weight: 700; }
+  .stp-table .bad-cell { color: var(--accent2); font-weight: 700; }
+  .stp-table .mid-cell { color: var(--accent3); font-weight: 700; }
+  .stp-table td.mono, .stp-table .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; }
+  .stp-table tr.row-bad td { background: rgba(220,38,38,0.08); }
+  .stp-table tr.row-ok td  { background: rgba(5,150,105,0.08); }
+
+  .acl-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+
+  /* ═══ aggiunte per questa presentazione ═══ */
+  code { font-family: 'JetBrains Mono', monospace; font-size: 0.85em; background: var(--code-bg); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* etichetta per i contenuti che vanno oltre il libro */
+  .extra-badge {
+    margin-left: auto; flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase; padding: 2px 7px; border-radius: 3px;
+    color: var(--accent4); border: 1px dashed var(--accent4); background: rgba(37,99,235,0.06);
+  }
+  .book-ref { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--muted); }
+
+  /* diagrammi SVG: colori dalle variabili del tema */
+  .diagram svg { width: 100%; height: auto; display: block; max-height: 46vh; }
+  .diagram.short svg { max-height: 30vh; }
+  svg .bx   { fill: var(--panel); stroke: var(--border); stroke-width: 1.5; }
+  svg .bxd  { fill: var(--code-bg); stroke: var(--border); stroke-width: 1.5; }
+  svg .t    { fill: var(--text); font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; }
+  svg .ts   { fill: var(--ct); font-family: 'Syne', sans-serif; font-size: 11px; }
+  svg .tm   { fill: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 10.5px; }
+  svg .tmb  { fill: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; }
+  svg .ln   { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+  svg .lnd  { stroke: var(--muted); stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; }
+  svg .s1 { stroke: var(--accent1); } svg .s2 { stroke: var(--accent2); }
+  svg .s3 { stroke: var(--accent3); } svg .s4 { stroke: var(--accent4); }
+  svg .f1 { fill: var(--accent1); } svg .f2 { fill: var(--accent2); }
+  svg .f3 { fill: var(--accent3); } svg .f4 { fill: var(--accent4); }
+  svg .z1 { fill: rgba(5,150,105,0.08);  stroke: var(--accent1); stroke-width: 1.3; stroke-dasharray: 6 4; }
+  svg .z2 { fill: rgba(220,38,38,0.08);  stroke: var(--accent2); stroke-width: 1.3; stroke-dasharray: 6 4; }
+  svg .z3 { fill: rgba(217,119,6,0.08);  stroke: var(--accent3); stroke-width: 1.3; stroke-dasharray: 6 4; }
+  svg .z4 { fill: rgba(37,99,235,0.08);  stroke: var(--accent4); stroke-width: 1.3; stroke-dasharray: 6 4; }
+  svg .c1 { color: var(--accent1); } svg .c2 { color: var(--accent2); }
+  svg .c3 { color: var(--accent3); } svg .c4 { color: var(--accent4); } svg .cm { color: var(--muted); }
+
+  /* domande con risposta a scomparsa */
+  .qa { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; transition: border-color 0.2s; }
+  .qa summary {
+    cursor: pointer; list-style: none; position: relative;
+    padding: 8px 13px 8px 34px; font-size: 0.88rem; font-weight: 700; line-height: 1.4;
+  }
+  .qa summary::-webkit-details-marker { display: none; }
+  .qa summary::before {
+    content: '+'; position: absolute; left: 12px; top: 7px;
+    font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--qc, var(--accent1));
+  }
+  .qa[open] summary::before { content: '\2212'; }
+  .qa[open] { border-color: var(--qc, var(--accent1)); }
+  .qa .ans { padding: 0 13px 10px 34px; font-size: 0.85rem; color: var(--ct); line-height: 1.55; }
+  .qa .ans ul { padding-left: 15px; }
+
+  /* pulsanti delle parti interattive */
+  .btn-s {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 12px; border-radius: 5px; font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem; cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .btn-s:hover:not(:disabled) { background: var(--accent1); color: #fff; border-color: var(--accent1); }
+  .btn-s:disabled { opacity: 0.35; cursor: default; }
+  .btn-s.sel { border-color: var(--accent3); color: var(--accent3); }
+
+  /* simulatore ACL */
+  .acl-list { display: flex; flex-direction: column; gap: 5px; }
+  .acl-row {
+    display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.76rem;
+    padding: 6px 9px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--code-bg); color: var(--ct); transition: all 0.2s;
+  }
+  .acl-row .n  { color: var(--muted); }
+  .acl-row .st { font-weight: 700; font-size: 0.7rem; min-width: 70px; text-align: right; }
+  .acl-row .p { color: var(--accent1); font-weight: 700; }
+  .acl-row .d { color: var(--accent2); font-weight: 700; }
+  .acl-row.implicit { border-style: dashed; font-style: italic; }
+  .acl-row.checking { border-color: var(--accent3); background: rgba(217,119,6,0.12); }
+  .acl-row.nomatch  { opacity: 0.5; }
+  .acl-row.m-permit { border-color: var(--accent1); background: rgba(5,150,105,0.15); color: var(--text); }
+  .acl-row.m-deny   { border-color: var(--accent2); background: rgba(220,38,38,0.15); color: var(--text); }
+  .pkt-list { display: flex; flex-direction: column; gap: 5px; }
+  .pkt-list .btn-s { text-align: left; font-size: 0.72rem; }
+  .verdict { font-size: 0.88rem; line-height: 1.5; min-height: 3em; }
+
+  /* NAT passo per passo */
+  #nat-pkt-dot { transition: transform 0.7s ease; }
+  .nat-step-text { font-size: 0.88rem; color: var(--ct); line-height: 1.55; min-height: 3.2em; }
+  .flash { animation: flash 0.9s ease; }
+  @keyframes flash { 0% { background: rgba(217,119,6,0.45); } 100% { background: rgba(217,119,6,0.1); } }
+
+  /* calcolatore 6to4 */
+  .calc-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .calc-row input {
+    background: var(--code-bg); border: 1px solid var(--border); color: var(--text);
+    border-radius: 5px; padding: 6px 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; width: 170px;
+  }
+  .calc-out { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--ct); line-height: 1.7; margin-top: 8px; }
+  .calc-out .res { color: var(--accent1); font-weight: 700; font-size: 0.95rem; }
+  .calc-out .err { color: var(--accent2); font-weight: 700; }
+
+  @media (max-width: 640px) {
+    html { font-size: 100%; }
+    #topbar { padding: 8px 12px 8px 56px; }
+    #topbar .course { font-size: 0.65rem; letter-spacing: 1px; }
+    #topbar .title-bar { font-size: 0.78rem; }
+    #slide-counter { font-size: 0.72rem; }
+    #theme-btn { padding: 4px 9px; font-size: 0.68rem; }
+    .slide { padding: 14px 12px; justify-content: flex-start; overflow-y: auto; }
+    .slide-title .big { font-size: clamp(1.5rem, 7vw, 2.2rem); letter-spacing: -0.5px; }
+    .slide-title .sub { font-size: 0.82rem; margin-top: 8px; }
+    .slide-title .tag-row { margin-top: 14px; gap: 6px; }
+    .section-header { margin-bottom: 10px; gap: 8px; }
+    .section-header h2 { font-size: 1.1rem; letter-spacing: -0.3px; }
+    .section-num { display: none; }
+    .two-col, .two-col-l { grid-template-columns: 1fr !important; }
+    .three-col { grid-template-columns: 1fr !important; }
+    .overview-grid { grid-template-columns: 1fr; }
+    .acl-cmp { grid-template-columns: 1fr; }
+    .card { padding: 10px 12px; }
+    .card h3 { font-size: 0.88rem; }
+    .card p, .card li { font-size: 0.82rem; }
+    pre { font-size: 0.7rem !important; padding: 8px 10px; }
+    .callout { font-size: 0.82rem; padding: 8px 10px; }
+    .stp-table { font-size: 0.7rem; }
+    .stp-table th, .stp-table td { padding: 4px 5px; }
+    #nav { padding: 8px 10px; gap: 6px; }
+    #nav button { padding: 10px 12px; font-size: 0.72rem; }
+    #section-label { display: none; }
+  }
+</style>
+</head>
+<body>
+<a href="../../index.html" title="Torna all'indice" style="position:fixed;top:10px;left:14px;z-index:9999;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:rgba(13,15,20,0.9);backdrop-filter:blur(8px);border:1px solid rgba(52,211,153,0.25);border-radius:50%;text-decoration:none;box-shadow:0 2px 12px rgba(0,0,0,0.5);transition:transform 0.15s,border-color 0.15s;" onmouseover="this.style.transform='scale(1.12)';this.style.borderColor='rgba(52,211,153,0.7)'" onmouseout="this.style.transform='scale(1)';this.style.borderColor='rgba(52,211,153,0.25)'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V10.5z"/><path d="M9 22V13h6v9"/></svg></a>
+
+<!-- icone e frecce riutilizzate in tutti i diagrammi (colore = proprietà CSS "color") -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker>
+    <marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent1)"/></marker>
+    <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent2)"/></marker>
+    <marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent3)"/></marker>
+    <marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent4)"/></marker>
+    <symbol id="i-pc" viewBox="0 0 40 36">
+      <rect x="2" y="2" width="36" height="24" rx="3" style="fill:var(--panel);stroke:currentColor;stroke-width:2"/>
+      <rect x="6" y="6" width="28" height="16" rx="1" style="fill:currentColor;opacity:0.18"/>
+      <rect x="17" y="26" width="6" height="5" style="fill:currentColor"/>
+      <rect x="10" y="31" width="20" height="3" rx="1.5" style="fill:currentColor"/>
+    </symbol>
+    <symbol id="i-server" viewBox="0 0 30 40">
+      <rect x="2" y="2" width="26" height="11" rx="2" style="fill:var(--panel);stroke:currentColor;stroke-width:2"/>
+      <rect x="2" y="15" width="26" height="11" rx="2" style="fill:var(--panel);stroke:currentColor;stroke-width:2"/>
+      <rect x="2" y="28" width="26" height="10" rx="2" style="fill:var(--panel);stroke:currentColor;stroke-width:2"/>
+      <circle cx="22" cy="7.5" r="1.8" style="fill:currentColor"/><circle cx="22" cy="20.5" r="1.8" style="fill:currentColor"/><circle cx="22" cy="33" r="1.8" style="fill:currentColor"/>
+      <line x1="6" y1="7.5" x2="15" y2="7.5" style="stroke:currentColor;stroke-width:2"/><line x1="6" y1="20.5" x2="15" y2="20.5" style="stroke:currentColor;stroke-width:2"/><line x1="6" y1="33" x2="15" y2="33" style="stroke:currentColor;stroke-width:2"/>
+    </symbol>
+    <symbol id="i-router" viewBox="0 0 44 30">
+      <path d="M2,9 v12 a20,7 0 0 0 40,0 v-12" style="fill:var(--panel);stroke:currentColor;stroke-width:2"/>
+      <ellipse cx="22" cy="9" rx="20" ry="7" style="fill:var(--panel);stroke:currentColor;stroke-width:2"/>
+      <path d="M13,7 l7,3 M31,11 l-7,-3 M22,4 v4 M22,14 v-4" style="stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round"/>
+    </symbol>
+    <symbol id="i-switch" viewBox="0 0 54 20">
+      <rect x="2" y="2" width="50" height="16" rx="3" style="fill:var(--panel);stroke:currentColor;stroke-width:2"/>
+      <rect x="8" y="8" width="5" height="5" style="fill:currentColor"/><rect x="16" y="8" width="5" height="5" style="fill:currentColor"/><rect x="24" y="8" width="5" height="5" style="fill:currentColor"/><rect x="32" y="8" width="5" height="5" style="fill:currentColor"/><rect x="40" y="8" width="5" height="5" style="fill:currentColor"/>
+    </symbol>
+    <symbol id="i-fw" viewBox="0 0 40 32">
+      <rect x="2" y="2" width="36" height="28" rx="3" style="fill:var(--panel);stroke:currentColor;stroke-width:2"/>
+      <path d="M2,11 h36 M2,20 h36 M14,2 v9 M26,2 v9 M8,11 v9 M20,11 v9 M32,11 v9 M14,20 v10 M26,20 v10" style="stroke:currentColor;stroke-width:1.6;fill:none"/>
+    </symbol>
+    <symbol id="i-cloud" viewBox="0 0 80 50">
+      <path d="M20,44 a14,14 0 0 1 -2,-28 a17,17 0 0 1 32,-6 a13,13 0 0 1 20,12 a11,11 0 0 1 -2,22 z" style="fill:var(--panel);stroke:currentColor;stroke-width:2"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="topbar">
+  <div>
+    <div class="course">Quinto Anno · Sistemi e Reti</div>
+    <div class="title-bar">Unità 2 — Firewall, Proxy, NAT e DMZ</div>
+  </div>
+  <div id="topbar-right">
+    <div id="slide-counter">01 / 01</div>
+    <button id="theme-btn" onclick="toggleTheme()">◑ Light</button>
+  </div>
+</div>
+
+<div id="stage">
+
+<!-- ═══ SLIDE — TITOLO ═══ -->
+<div class="slide slide-title active" data-section="intro">
+  <div class="big">Unità 2</div>
+  <div class="big" style="color:var(--accent2);">Firewall, Proxy,</div>
+  <div class="big" style="color:var(--accent1);">NAT e DMZ</div>
+  <div class="sub" style="font-size:1.0rem; font-weight:700; color:var(--text); margin-top:10px;">
+    Lezioni 3 – 6 · Firewall e ACL · Proxy Server · NAT e PAT · DMZ
+  </div>
+  <div class="sub">Quinto anno · Sistemi e Reti · Baldino, Rondano, Spano, Iacobelli · pp. 44–57</div>
+  <div class="tag-row">
+    <span class="tag tag-red">Firewall · ACL</span>
+    <span class="tag tag-blue">Proxy Server</span>
+    <span class="tag tag-green">NAT · PAT · IPv6</span>
+    <span class="tag tag-yellow">DMZ</span>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — PANORAMICA ═══ -->
+<div class="slide" data-section="intro">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent1)"></div>
+    <h2 style="color:var(--accent1)">In queste lezioni</h2>
+  </div>
+  <div class="overview-grid">
+    <div class="ov-item" style="--ovc:var(--accent2);" data-goto="fw">
+      <div class="ov-num" style="color:var(--accent2)">01</div>
+      <div class="ov-content">
+        <h4>Il Firewall <span class="book-ref">· L3</span></h4>
+        <p>Cosa fa e dove si colloca · attacchi bloccati · Application Level, Packet Filter, Stateful</p>
+      </div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent3);" data-goto="acl">
+      <div class="ov-num" style="color:var(--accent3)">02</div>
+      <div class="ov-content">
+        <h4>Le ACL <span class="book-ref">· L3</span></h4>
+        <p>Regole in sequenza · il primo match vince · deny any implicito · standard ed estese</p>
+      </div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent4);" data-goto="proxy">
+      <div class="ov-num" style="color:var(--accent4)">03</div>
+      <div class="ov-content">
+        <h4>Il Proxy Server <span class="book-ref">· L4</span></h4>
+        <p>L'intermediario · compiti · caching · topologie single, vertical, horizontal</p>
+      </div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent1);" data-goto="nat">
+      <div class="ov-num" style="color:var(--accent1)">04</div>
+      <div class="ov-content">
+        <h4>NAT e PAT <span class="book-ref">· L5</span></h4>
+        <p>Traduzione degli indirizzi · tabella delle socket · Static, Dynamic, PAT</p>
+      </div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent4);" data-goto="ipv6">
+      <div class="ov-num" style="color:var(--accent4)">05</div>
+      <div class="ov-content">
+        <h4>NAT per IPv6 <span class="book-ref">· L5</span></h4>
+        <p>Convivenza IPv4/IPv6 · dual-stack · NAT-PT · tunneling 4to6 e 6to4</p>
+      </div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent2);" data-goto="dmz">
+      <div class="ov-num" style="color:var(--accent2)">06</div>
+      <div class="ov-content">
+        <h4>La DMZ <span class="book-ref">· L6</span></h4>
+        <p>La terza zona · front-end e back-end · vicolo cieco · zona cuscinetto</p>
+      </div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent3);" data-goto="eser">
+      <div class="ov-num" style="color:var(--accent3)">07</div>
+      <div class="ov-content">
+        <h4>Esercizi e verifica</h4>
+        <p>Esercizio di sintesi · Fissa le conoscenze con risposte a scomparsa</p>
+      </div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent1);" data-goto="mappa">
+      <div class="ov-num" style="color:var(--accent1)">08</div>
+      <div class="ov-content">
+        <h4>Mappa e riepilogo</h4>
+        <p>Mappa concettuale delle Lezioni 3–6 · punti chiave da ricordare</p>
+      </div>
+    </div>
+  </div>
+  <div class="callout callout-blue" style="margin-top:12px;">
+    <span class="callout-icon">💡</span>
+    <span>Le schede con l'etichetta <span class="extra-badge" style="margin-left:0;">Approfondimento</span> vanno oltre il libro: esempi, casi reali e collegamenti con i laboratori Packet Tracer.</span>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L3: IL FIREWALL ═══ -->
+<div class="slide" data-section="fw" data-l="L3">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent2)"></div>
+    <h2 style="color:var(--accent2)">Il Firewall — la sentinella della rete</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent2);">Che cos'è</h3>
+        <p>Il firewall (letteralmente <em>muro tagliafuoco</em>) sorveglia il punto in cui la rete interna si collega a una rete esterna come Internet: separa la <strong>LAN aziendale</strong> dalla <strong>WAN pubblica</strong>.</p>
+        <p style="margin-top:6px;">Esamina <strong>tutti i pacchetti in entrata e in uscita</strong> e decide se lasciarli passare in base a un insieme di regole stabilite dall'amministratore: la <strong>policy</strong> di sicurezza.</p>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent2);">Come si realizza</h3>
+        <ul>
+          <li>Un <strong>computer con almeno due schede di rete</strong> (una verso l'interno, una verso l'esterno) e un software firewall</li>
+          <li>Una <strong>funzione software del router</strong> (router firewall): la soluzione tipica nelle LAN aziendali</li>
+          <li>Un <strong>apparato hardware dedicato</strong></li>
+          <li>Un <strong>firewall personale</strong>: programma installato sul singolo client che filtra solo il traffico di quel computer (es. Windows Defender Firewall)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card diagram">
+        <h3 style="color:var(--accent2);">Router firewall <span class="book-ref">cfr. fig. 10</span></h3>
+        <svg viewBox="0 0 460 225">
+          <rect class="z1" x="6" y="14" width="168" height="200" rx="10"/>
+          <text class="t" x="18" y="34" style="fill:var(--accent1)">LAN aziendale</text>
+          <use href="#i-pc" class="cm" x="20" y="48" width="40" height="36"/>
+          <use href="#i-pc" class="cm" x="20" y="104" width="40" height="36"/>
+          <use href="#i-pc" class="cm" x="20" y="160" width="40" height="36"/>
+          <line class="ln" x1="60" y1="66" x2="100" y2="118"/>
+          <line class="ln" x1="60" y1="122" x2="100" y2="124"/>
+          <line class="ln" x1="60" y1="178" x2="100" y2="130"/>
+          <use href="#i-switch" class="cm" x="96" y="114" width="58" height="22"/>
+          <line class="ln" x1="154" y1="125" x2="206" y2="125"/>
+          <use href="#i-fw" class="c2" x="206" y="106" width="46" height="38"/>
+          <text class="tmb" x="229" y="98" text-anchor="middle" style="fill:var(--accent2)">router firewall</text>
+          <line class="ln" x1="252" y1="125" x2="330" y2="125"/>
+          <use href="#i-cloud" class="cm" x="322" y="88" width="132" height="80"/>
+          <text class="t" x="390" y="128" text-anchor="middle">Internet</text>
+          <text class="tm" x="390" y="143" text-anchor="middle">(WAN)</text>
+          <path class="ln s3" d="M240,66 C270,50 300,50 330,70" marker-end="url(#ah3)"/>
+          <text class="tm" x="285" y="40" text-anchor="middle" style="fill:var(--accent3)">uscita: è permesso?</text>
+          <path class="ln s2" d="M336,170 C300,186 270,186 244,150" marker-end="url(#ah2)"/>
+          <text class="tm" x="300" y="200" text-anchor="middle" style="fill:var(--accent2)">ingresso: intrusione?</text>
+          <text class="ts" x="300" y="218" text-anchor="middle">l'unico nodo esposto a Internet</text>
+        </svg>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">🎯</span>
+        <span><strong>Un solo punto da difendere.</strong> Se l'unico nodo collegato direttamente a Internet è il firewall, la sicurezza dell'intera rete si concentra lì: su quel nodo si controllano gli <strong>ingressi</strong> (tentativi di intrusione) e le <strong>uscite</strong> (richieste contrarie alla policy).</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L3: REGOLE E ATTACCHI ═══ -->
+<div class="slide" data-section="fw" data-l="L3">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent2)"></div>
+    <h2 style="color:var(--accent2)">Cosa può fare un firewall</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col-l">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent2);">Attacchi riconosciuti e bloccati</h3>
+        <p style="margin-bottom:4px;">Le funzioni di sicurezza più evolute proteggono dagli attacchi che arrivano <strong>dall'esterno</strong> ma anche <strong>dall'interno</strong> della rete:</p>
+        <table class="stp-table">
+          <tr><th>Attacco</th><th>In breve</th></tr>
+          <tr><td><strong>ARP spoofing</strong></td><td>Risposte ARP false per farsi credere il gateway e intercettare il traffico della LAN (<em>man in the middle</em>)</td></tr>
+          <tr><td><strong>Port scanning</strong></td><td>Prova sistematica delle porte di un host per scoprire quali servizi sono aperti e attaccabili</td></tr>
+          <tr><td><strong>DoS</strong></td><td><em>Denial of Service</em>: valanga di richieste per saturare un servizio e renderlo irraggiungibile</td></tr>
+          <tr><td><strong>Worm Blaster</strong> <span class="mono" style="font-size:0.68rem;">2003</span></td><td>Si diffondeva sfruttando il servizio RPC di Windows sulla porta <span class="mono">TCP 135</span></td></tr>
+          <tr><td><strong>Worm Sasser</strong> <span class="mono" style="font-size:0.68rem;">2004</span></td><td>Sfruttava il servizio LSASS di Windows sulla porta <span class="mono">TCP 445</span></td></tr>
+          <tr><td><strong>SQL Slammer</strong> <span class="mono" style="font-size:0.68rem;">2003</span></td><td>Un solo pacchetto <span class="mono">UDP 1434</span> verso Microsoft SQL Server: infettò decine di migliaia di server in pochi minuti</td></tr>
+        </table>
+      </div>
+      <div class="callout callout-blue">
+        <span class="callout-icon">🔎</span>
+        <span>Blaster, Sasser e Slammer usavano <strong>porte ben precise</strong>: chiudere quelle porte sul firewall perimetrale bastava a fermarne la propagazione da Internet.</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent3);">Esempi di regole (policy)</h3>
+        <p style="margin-bottom:4px;">Il firewall è <strong>configurabile</strong>: i filtri si aggiungono o si rimuovono quando serve. Si può decidere, per esempio, che:</p>
+        <ul>
+          <li><strong>un solo computer</strong> della rete possa accedere a Internet</li>
+          <li><strong>un solo host</strong> possa usare FTP (porte 20/21)</li>
+          <li>solo alcuni host possano <strong>inviare e ricevere email</strong> (SMTP 25, POP3 110, IMAP 143)</li>
+          <li>un certo <strong>programma</strong> non possa uscire su Internet</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent2);">Senza firewall?</h3>
+        <p>La rete resta esposta a scansioni e tentativi di intrusione continui. Per un PC di casa il danno può essere limitato; per un'azienda una <strong>perdita di dati</strong> significa costi elevati e perdita di affidabilità.</p>
+      </div>
+      <div class="callout callout-red">
+        <span class="callout-icon">🛡️</span>
+        <span>Il firewall è uno degli strumenti più efficaci per gestire la sicurezza di una rete: permette di definire chi può accedere a cosa e di controllarlo in un unico punto.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L3: CATEGORIE ═══ -->
+<div class="slide" id="sl-fw-cat" data-section="fw" data-l="L3">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent2)"></div>
+    <h2 style="color:var(--accent2)">Le 3 categorie di firewall</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col-l">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent2);">Classificazione in base al livello TCP/IP in cui operano</h3>
+        <table class="stp-table">
+          <tr><th></th><th>Application Level</th><th>Packet Filter</th><th>Stateful Packet Inspection</th></tr>
+          <tr><td><strong>Livello</strong></td><td>Application</td><td>Network + Transport</td><td>Transport</td></tr>
+          <tr><td><strong>Cosa analizza</strong></td><td>Il <strong>contenuto</strong> applicativo e i comandi delle applicazioni (es. sessioni HTTP, SMTP)</td><td>Solo gli <strong>header</strong>: IP sorgente/destinazione, porte TCP/UDP, protocollo</td><td>Header + <strong>stato della connessione</strong> TCP, registrato in una tabella</td></tr>
+          <tr><td><strong>Velocità</strong></td><td class="bad-cell">Bassa</td><td class="ok-cell">Alta</td><td class="ok-cell">Alta</td></tr>
+          <tr><td><strong>Protezione</strong></td><td class="ok-cell">Alta</td><td class="bad-cell">Di base</td><td class="mid-cell">Buona</td></tr>
+          <tr><td><strong>Esempio</strong></td><td>Proxy (Lezione 4)</td><td>ACL sul router</td><td>Firewall moderni, router domestici</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent2);">Application Level Firewall</h3>
+        <p>Riconosce e blocca, per esempio, i dati di virus o worm noti dentro una sessione HTTP o SMTP. Con un proxy la LAN <strong>non ha connessioni dirette</strong> verso l'esterno: il proxy è collegato sia alla rete privata sia a quella pubblica e lascia passare solo le connessioni ammesse dall'amministratore. Massima protezione, ma <strong>rallenta la rete</strong>.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card diagram">
+        <h3 style="color:var(--accent4);">Dove "guarda" ogni firewall</h3>
+        <svg viewBox="0 0 330 222">
+          <rect class="bx" x="8" y="8" width="314" height="42" rx="6"/>
+          <text class="t" x="20" y="34">Application</text>
+          <rect x="150" y="17" width="162" height="24" rx="4" style="fill:rgba(220,38,38,0.12);stroke:var(--accent2)"/>
+          <text class="tmb" x="231" y="33" text-anchor="middle" style="fill:var(--accent2)">Application Level</text>
+
+          <rect class="bx" x="8" y="58" width="314" height="42" rx="6"/>
+          <text class="t" x="20" y="84">Transport</text>
+          <rect x="150" y="67" width="78" height="24" rx="4" style="fill:rgba(37,99,235,0.12);stroke:var(--accent4)"/>
+          <text class="tmb" x="189" y="83" text-anchor="middle" style="fill:var(--accent4)">Packet F.</text>
+          <rect x="234" y="67" width="78" height="24" rx="4" style="fill:rgba(217,119,6,0.12);stroke:var(--accent3)"/>
+          <text class="tmb" x="273" y="83" text-anchor="middle" style="fill:var(--accent3)">Stateful</text>
+
+          <rect class="bx" x="8" y="108" width="314" height="42" rx="6"/>
+          <text class="t" x="20" y="134">Network</text>
+          <rect x="150" y="117" width="78" height="24" rx="4" style="fill:rgba(37,99,235,0.12);stroke:var(--accent4)"/>
+          <text class="tmb" x="189" y="133" text-anchor="middle" style="fill:var(--accent4)">Packet F.</text>
+
+          <rect class="bxd" x="8" y="158" width="314" height="42" rx="6"/>
+          <text class="t" x="20" y="184" style="fill:var(--muted)">Accesso alla rete</text>
+          <text class="tm" x="231" y="183" text-anchor="middle">nessun controllo</text>
+          <text class="tm" x="165" y="216" text-anchor="middle">più in alto = più controllo, ma più lento</text>
+        </svg>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">⚖️</span>
+        <span><strong>Il compromesso:</strong> leggere il contenuto applicativo protegge di più ma costa tempo; leggere solo gli header è velocissimo ma lascia passare ciò che si nasconde nei dati.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L3: PACKET FILTER E STATEFUL ═══ -->
+<div class="slide" data-section="fw" data-l="L3">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent2)"></div>
+    <h2 style="color:var(--accent2)">Packet Filter e Stateful Inspection</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent4);">Packet Filter — legge solo gli header</h3>
+        <p style="margin-bottom:6px;">Controlla pochi byte (l'header IP è di <strong>20 byte</strong> senza opzioni), senza preoccuparsi dell'applicazione che ha generato il pacchetto. I campi esaminati:</p>
+        <div class="proto-header">
+          <div class="proto-row">
+            <div class="proto-cell w2" style="text-align:left;">IP</div>
+            <div class="proto-cell w2">Ver · Len · ID…</div>
+            <div class="proto-cell">TTL</div>
+            <div class="proto-cell hl-blue w2">Protocollo</div>
+            <div class="proto-cell hl-blue w3">IP sorgente</div>
+            <div class="proto-cell hl-blue w3">IP destinazione</div>
+          </div>
+          <div class="proto-row">
+            <div class="proto-cell w2" style="text-align:left;">TCP/UDP</div>
+            <div class="proto-cell hl-blue w3">Porta sorgente</div>
+            <div class="proto-cell hl-blue w3">Porta destinazione</div>
+            <div class="proto-cell w4">Seq · Ack · Flag · …</div>
+          </div>
+        </div>
+        <table class="stp-table" style="margin-top:8px;">
+          <tr><th>#</th><th>Azione</th><th>Proto</th><th>Sorgente</th><th>Destinazione</th><th>Porta dst</th></tr>
+          <tr><td>1</td><td class="ok-cell">permit</td><td class="mono">TCP</td><td class="mono">192.168.1.0/24</td><td class="mono">any</td><td class="mono">80, 443</td></tr>
+          <tr><td>2</td><td class="ok-cell">permit</td><td class="mono">UDP</td><td class="mono">192.168.1.0/24</td><td class="mono">8.8.8.8</td><td class="mono">53</td></tr>
+          <tr><td>3</td><td class="bad-cell">deny</td><td class="mono">any</td><td class="mono">any</td><td class="mono">any</td><td class="mono">any</td></tr>
+        </table>
+      </div>
+      <div class="callout callout-red">
+        <span class="callout-icon">⚠️</span>
+        <span><strong>Limite:</strong> non vede i dati. Se il traffico SMTP/POP è permesso, un'email con un virus passa tranquillamente. In compenso la rete <strong>non rallenta</strong>, e posto sul collegamento a Internet protegge tutta la LAN.</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent3);">Stateful Inspection — ricorda le connessioni</h3>
+        <p style="margin-bottom:6px;">Oltre all'header controlla lo <strong>stato della connessione TCP</strong> e lo registra in una <strong>tabella di stato</strong>. Decide in base alle regole dell'amministratore e a ciò che ha già visto per pacchetti simili.</p>
+        <table class="stp-table">
+          <tr><th>Proto</th><th>Interno</th><th>Esterno</th><th>Stato</th></tr>
+          <tr><td class="mono">TCP</td><td class="mono">192.168.1.10:51432</td><td class="mono">151.101.1.69:443</td><td class="ok-cell mono">ESTABLISHED</td></tr>
+          <tr><td class="mono">TCP</td><td class="mono">192.168.1.22:49811</td><td class="mono">142.250.180.4:443</td><td class="mid-cell mono">SYN_SENT</td></tr>
+          <tr><td class="mono">UDP</td><td class="mono">192.168.1.10:53122</td><td class="mono">8.8.8.8:53</td><td class="mono">attiva (30 s)</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent3);">Arrivano due pacchetti da Internet…</h3>
+        <ul>
+          <li><span class="mono" style="font-size:0.78rem;">151.101.1.69:443 → 192.168.1.10:51432</span><br>è la risposta a una connessione in tabella → <strong style="color:var(--accent1);">passa</strong></li>
+          <li><span class="mono" style="font-size:0.78rem;">203.0.113.66:4444 → 192.168.1.10:3389</span><br>nessuno l'ha richiesto → <strong style="color:var(--accent2);">scartato</strong></li>
+        </ul>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">💡</span>
+        <span>Non serve una regola per il traffico di ritorno: il firewall sa chi ha <strong>iniziato</strong> la conversazione. Per il resto, pregi e difetti sono quelli del packet filter: il contenuto applicativo resta invisibile.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L3: WHITELIST / BLACKLIST ═══ -->
+<div class="slide" data-section="fw" data-l="L3">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent2)"></div>
+    <h2 style="color:var(--accent2)">Whitelist, blacklist e policy di default</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card" style="border-left:3px solid var(--accent1);">
+        <h3 style="color:var(--accent1);">✅ Whitelist — lista bianca</h3>
+        <p>Elenca in una tabella <strong>solo le destinazioni consentite</strong>: i pacchetti verso tutte le altre vengono bloccati.</p>
+        <ul style="margin-top:6px;">
+          <li>Equivale a una policy <strong>default deny</strong> ("nega tutto tranne…")</li>
+          <li>Molto sicura: ciò che non è previsto non passa</li>
+          <li>Più lavoro: ogni nuovo servizio va aggiunto a mano</li>
+        </ul>
+        <p style="margin-top:6px;"><strong>Esempio:</strong> durante una verifica al computer, il laboratorio raggiunge solo la piattaforma della scuola.</p>
+      </div>
+      <div class="card" style="border-left:3px solid var(--accent2);">
+        <h3 style="color:var(--accent2);">⛔ Blacklist — lista nera</h3>
+        <p>Elenca <strong>le destinazioni bloccate</strong>: i pacchetti verso tutte quelle non elencate passano.</p>
+        <ul style="margin-top:6px;">
+          <li>Equivale a una policy <strong>default allow</strong> ("permetti tutto tranne…")</li>
+          <li>Comoda, ma tutto ciò che non conosci (un sito appena nato, un nuovo malware) passa</li>
+        </ul>
+        <p style="margin-top:6px;"><strong>Esempio:</strong> il filtro che blocca siti di gioco d'azzardo nella rete Wi-Fi di un'azienda.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card diagram">
+        <h3 style="color:var(--accent4);">Stesso traffico, due approcci</h3>
+        <svg viewBox="0 0 330 200">
+          <text class="tmb" x="80" y="18" text-anchor="middle" style="fill:var(--accent1)">WHITELIST</text>
+          <text class="tmb" x="250" y="18" text-anchor="middle" style="fill:var(--accent2)">BLACKLIST</text>
+          <line class="lnd" x1="165" y1="6" x2="165" y2="196"/>
+          <g>
+            <rect class="bx" x="10" y="30" width="140" height="30" rx="5"/><text class="tm" x="20" y="49">scuola.edu.it</text><text class="tmb" x="140" y="49" text-anchor="end" style="fill:var(--accent1)">✓</text>
+            <rect class="bx" x="10" y="68" width="140" height="30" rx="5"/><text class="tm" x="20" y="87">wikipedia.org</text><text class="tmb" x="140" y="87" text-anchor="end" style="fill:var(--accent2)">✕</text>
+            <rect class="bx" x="10" y="106" width="140" height="30" rx="5"/><text class="tm" x="20" y="125">giochi.example</text><text class="tmb" x="140" y="125" text-anchor="end" style="fill:var(--accent2)">✕</text>
+            <rect class="bx" x="10" y="144" width="140" height="30" rx="5"/><text class="tm" x="20" y="163">sito-nuovo.xyz</text><text class="tmb" x="140" y="163" text-anchor="end" style="fill:var(--accent2)">✕</text>
+          </g>
+          <g>
+            <rect class="bx" x="180" y="30" width="140" height="30" rx="5"/><text class="tm" x="190" y="49">scuola.edu.it</text><text class="tmb" x="310" y="49" text-anchor="end" style="fill:var(--accent1)">✓</text>
+            <rect class="bx" x="180" y="68" width="140" height="30" rx="5"/><text class="tm" x="190" y="87">wikipedia.org</text><text class="tmb" x="310" y="87" text-anchor="end" style="fill:var(--accent1)">✓</text>
+            <rect class="bx" x="180" y="106" width="140" height="30" rx="5"/><text class="tm" x="190" y="125">giochi.example</text><text class="tmb" x="310" y="125" text-anchor="end" style="fill:var(--accent2)">✕</text>
+            <rect class="bx" x="180" y="144" width="140" height="30" rx="5"/><text class="tm" x="190" y="163">sito-nuovo.xyz</text><text class="tmb" x="310" y="163" text-anchor="end" style="fill:var(--accent1)">✓ ?!</text>
+          </g>
+          <text class="ts" x="80" y="192" text-anchor="middle">in lista: scuola.edu.it</text>
+          <text class="ts" x="250" y="192" text-anchor="middle">in lista: giochi.example</text>
+        </svg>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">🔑</span>
+        <span><strong>Regola d'oro dei firewall perimetrali:</strong> si parte da "nega tutto" e si aprono solo i servizi davvero necessari (principio del <strong>minimo privilegio</strong>). È la stessa logica del <em>deny any</em> finale delle ACL.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L3: LE ACL ═══ -->
+<div class="slide" data-section="acl" data-l="L3">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">Le ACL — Access Control List</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent3);">Che cosa sono</h3>
+        <p>Molti firewall si configurano con le <strong>liste di controllo degli accessi</strong>: elenchi di istruzioni applicati alle <strong>interfacce di un router</strong> per gestire il traffico, filtrando i pacchetti <strong>in entrata</strong> e <strong>in uscita</strong>.</p>
+        <p style="margin-top:6px;">Possono essere modificate dall'amministratore con una configurazione esplicita oppure cambiare in base allo stato interno del sistema. In generale, una ACL esprime regole che stabiliscono <strong>chi può accedere a quali risorse</strong>.</p>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent3);">Perché usarle</h3>
+        <ul>
+          <li><strong>Sicurezza di base</strong>: limitare l'accesso a una rete o sottorete (es. la rete della segreteria raggiungibile solo dagli uffici)</li>
+          <li><strong>Traffico e prestazioni</strong>: alcuni pacchetti possono essere trattati prima di altri (es. la voce VoIP prima dei download)</li>
+          <li><strong>Tipo di traffico ammesso</strong>: per esempio permettere l'email e vietare Telnet</li>
+        </ul>
+      </div>
+      <div class="callout callout-red">
+        <span class="callout-icon">📌</span>
+        <span><strong>L'ordine conta.</strong> Poiché le regole vengono lette in sequenza, le condizioni più <strong>specifiche e restrittive</strong> vanno scritte <strong>per prime</strong>.</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card diagram">
+        <h3 style="color:var(--accent3);">Come il router elabora una ACL</h3>
+        <svg viewBox="0 0 340 318">
+          <rect class="bx" x="20" y="6" width="170" height="34" rx="6" style="stroke:var(--accent4)"/>
+          <text class="ts" x="105" y="21" text-anchor="middle" style="font-weight:700;fill:var(--text)">pacchetto in arrivo</text>
+          <text class="tm" x="105" y="34" text-anchor="middle">sull'interfaccia</text>
+          <path class="ln" d="M105,40 V58" marker-end="url(#ah)"/>
+          <rect class="bx" x="20" y="60" width="170" height="32" rx="6"/>
+          <text class="ts" x="105" y="80" text-anchor="middle">corrisponde alla regola 1?</text>
+          <path class="ln" d="M105,92 V110" marker-end="url(#ah)"/><text class="tm" x="112" y="105">no</text>
+          <rect class="bx" x="20" y="112" width="170" height="32" rx="6"/>
+          <text class="ts" x="105" y="132" text-anchor="middle">corrisponde alla regola 2?</text>
+          <path class="ln" d="M105,144 V162" marker-end="url(#ah)"/><text class="tm" x="112" y="157">no</text>
+          <text class="t" x="105" y="178" text-anchor="middle" style="fill:var(--muted)">⋮</text>
+          <path class="ln" d="M105,184 V200" marker-end="url(#ah)"/>
+          <rect class="bx" x="20" y="202" width="170" height="32" rx="6"/>
+          <text class="ts" x="105" y="222" text-anchor="middle">corrisponde alla regola n?</text>
+          <path class="ln" d="M105,234 V252" marker-end="url(#ah)"/><text class="tm" x="112" y="247">no</text>
+          <rect x="20" y="254" width="170" height="54" rx="6" style="fill:rgba(220,38,38,0.12);stroke:var(--accent2);stroke-width:1.5"/>
+          <text class="ts" x="105" y="273" text-anchor="middle" style="font-weight:700;fill:var(--accent2)">deny any implicito</text>
+          <text class="tm" x="105" y="289" text-anchor="middle">nessuna regola soddisfatta</text>
+          <text class="tm" x="105" y="302" text-anchor="middle">→ pacchetto scartato</text>
+          <rect x="230" y="60" width="104" height="174" rx="8" style="fill:rgba(5,150,105,0.10);stroke:var(--accent1);stroke-width:1.5"/>
+          <text class="ts" x="282" y="128" text-anchor="middle" style="font-weight:700;fill:var(--accent1)">applica</text>
+          <text class="ts" x="282" y="144" text-anchor="middle" style="font-weight:700;fill:var(--accent1)">permit / deny</text>
+          <text class="tm" x="282" y="166" text-anchor="middle">e smette di</text>
+          <text class="tm" x="282" y="180" text-anchor="middle">leggere la lista</text>
+          <path class="ln s1" d="M190,76 H228" marker-end="url(#ah1)"/><text class="tm" x="200" y="71" style="fill:var(--accent1)">sì</text>
+          <path class="ln s1" d="M190,128 H228" marker-end="url(#ah1)"/><text class="tm" x="200" y="123" style="fill:var(--accent1)">sì</text>
+          <path class="ln s1" d="M190,218 H228" marker-end="url(#ah1)"/><text class="tm" x="200" y="213" style="fill:var(--accent1)">sì</text>
+        </svg>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">⚠️</span>
+        <span>Alla fine di ogni ACL <strong>non vuota</strong> c'è sempre un <code>deny any</code> invisibile: un pacchetto che non soddisfa nessuna condizione viene <strong>scartato</strong>.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L3: STANDARD VS ESTESE ═══ -->
+<div class="slide" data-section="acl" data-l="L3">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">ACL standard ed ACL estese</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent3);">Le differenze</h3>
+        <table class="stp-table">
+          <tr><th></th><th>Standard ACL</th><th>Extended ACL</th></tr>
+          <tr><td><strong>Criteri</strong></td><td>Solo l'<strong>indirizzo IP sorgente</strong></td><td>IP sorgente, IP destinazione, <strong>protocollo</strong>, <strong>porta</strong> di destinazione…</td></tr>
+          <tr><td><strong>Dove si mette</strong></td><td class="mid-cell">Il più vicino possibile alla <strong>destinazione</strong></td><td class="mid-cell">Il più vicino possibile alla <strong>sorgente</strong></td></tr>
+          <tr><td><strong>Numeri Cisco</strong></td><td class="mono">1–99, 1300–1999</td><td class="mono">100–199, 2000–2699</td></tr>
+          <tr><td><strong>Esempio</strong></td><td>"Il PC 192.168.1.66 non deve raggiungere la rete dei server"</td><td>"Nessuno usi Telnet (TCP 23) verso i server, ma il web sì"</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent3);">Perché posizioni diverse?</h3>
+        <ul>
+          <li>La <strong>standard</strong> conosce solo il mittente: messa vicino alla sorgente, bloccherebbe quell'host verso <em>tutte</em> le destinazioni, anche quelle permesse.</li>
+          <li>La <strong>estesa</strong> sa esattamente <em>dove</em> va il pacchetto: conviene scartarlo subito, prima che consumi banda attraversando la rete.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card diagram">
+        <h3 style="color:var(--accent4);">Obiettivo: la rete A non deve raggiungere B, ma deve raggiungere C <span class="extra-badge">Approfondimento</span></h3>
+        <svg viewBox="0 0 470 236">
+          <rect class="z4" x="6" y="58" width="92" height="96" rx="9"/>
+          <text class="tmb" x="52" y="76" text-anchor="middle" style="fill:var(--accent4)">Rete A</text>
+          <use href="#i-pc" class="cm" x="18" y="90" width="34" height="30"/>
+          <use href="#i-pc" class="cm" x="56" y="110" width="34" height="30"/>
+          <line class="ln" x1="98" y1="106" x2="148" y2="106"/>
+          <use href="#i-router" class="cm" x="148" y="92" width="46" height="31"/>
+          <text class="tmb" x="171" y="86" text-anchor="middle">R1</text>
+          <line class="ln" x1="194" y1="106" x2="290" y2="106"/>
+          <use href="#i-router" class="cm" x="290" y="92" width="46" height="31"/>
+          <text class="tmb" x="313" y="86" text-anchor="middle">R2</text>
+          <line class="ln" x1="336" y1="106" x2="380" y2="106"/>
+          <rect class="z2" x="380" y="54" width="84" height="104" rx="9"/>
+          <text class="tmb" x="422" y="72" text-anchor="middle" style="fill:var(--accent2)">Rete B</text>
+          <use href="#i-server" class="cm" x="408" y="82" width="28" height="38"/>
+          <text class="tm" x="422" y="140" text-anchor="middle">server</text>
+          <line class="ln" x1="171" y1="123" x2="171" y2="172"/>
+          <rect class="z1" x="122" y="172" width="98" height="58" rx="9"/>
+          <text class="tmb" x="148" y="194" style="fill:var(--accent1)">Rete C</text>
+          <use href="#i-pc" class="cm" x="150" y="196" width="34" height="30"/>
+          <circle cx="112" cy="106" r="7" style="fill:var(--accent3)"/>
+          <text class="tm" x="112" y="40" text-anchor="middle" style="fill:var(--accent3)">ESTESA qui</text>
+          <text class="tm" x="112" y="52" text-anchor="middle" style="fill:var(--accent3)">(R1, in)</text>
+          <line class="lnd s3" x1="112" y1="56" x2="112" y2="98"/>
+          <circle cx="358" cy="106" r="7" style="fill:var(--accent4)"/>
+          <text class="tm" x="358" y="22" text-anchor="middle" style="fill:var(--accent4)">STANDARD qui</text>
+          <text class="tm" x="358" y="34" text-anchor="middle" style="fill:var(--accent4)">(R2, out)</text>
+          <line class="lnd s4" x1="358" y1="38" x2="358" y2="98"/>
+          <text class="tm" x="250" y="150" text-anchor="middle" style="fill:var(--accent2)">A → B ✕</text>
+          <text class="tm" x="300" y="196" text-anchor="middle" style="fill:var(--accent1)">A → C ✓</text>
+          <text class="tm" x="300" y="212" text-anchor="middle">entrambe le posizioni</text>
+          <text class="tm" x="300" y="225" text-anchor="middle">rispettano l'obiettivo</text>
+        </svg>
+      </div>
+      <div class="callout callout-blue">
+        <span class="callout-icon">🧪</span>
+        <span>Prova a pensarci: una ACL standard <code>deny</code> rete A messa su <strong>R1</strong> in ingresso cosa bloccherebbe? Anche il traffico A → C, che invece doveva passare.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L3: SINTASSI CISCO ═══ -->
+<div class="slide" data-section="acl" data-l="L3">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">Uno sguardo alla sintassi Cisco</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col-l">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent3);">ACL standard e estese numerate <span class="extra-badge">Anteprima Lez. 8</span></h3>
+<pre><span class="cmt">! ACL standard (1-99): solo IP sorgente</span>
+R2(config)# <span class="cmd">access-list</span> <span class="arg">10</span> <span class="kw">deny</span>   host 192.168.1.66
+R2(config)# <span class="cmd">access-list</span> <span class="arg">10</span> <span class="ok">permit</span> any
+R2(config)# <span class="cmd">interface</span> g0/1          <span class="cmt">! verso la rete dei server</span>
+R2(config-if)# <span class="cmd">ip access-group</span> <span class="arg">10</span> <span class="ok">out</span>
+
+<span class="cmt">! ACL estesa (100-199): proto, sorgente, destinazione, porta</span>
+R1(config)# <span class="cmd">access-list</span> <span class="arg">110</span> <span class="kw">deny</span>   tcp any 10.0.0.0 0.0.0.255 <span class="ok">eq</span> <span class="arg">23</span>
+R1(config)# <span class="cmd">access-list</span> <span class="arg">110</span> <span class="ok">permit</span> ip  any any   <span class="cmt">! senza: deny any implicito!</span>
+R1(config)# <span class="cmd">interface</span> g0/0          <span class="cmt">! verso i client</span>
+R1(config-if)# <span class="cmd">ip access-group</span> <span class="arg">110</span> <span class="ok">in</span>
+
+<span class="cmt">! verifica</span>
+R1# <span class="cmd">show access-lists</span></pre>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">📍</span>
+        <span><code>in</code> = il filtro agisce sui pacchetti che <strong>entrano</strong> nel router da quell'interfaccia; <code>out</code> = su quelli che ne <strong>escono</strong>. Una sola ACL per interfaccia, per direzione e per protocollo.</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent4);">Wildcard mask</h3>
+        <p>Nelle ACL Cisco la rete si indica con una <strong>wildcard mask</strong>, il "complemento" della subnet mask: bit <strong>0</strong> = questo bit deve coincidere, bit <strong>1</strong> = non importa.</p>
+        <table class="stp-table" style="margin-top:6px;">
+          <tr><th>Rete</th><th>Subnet mask</th><th>Wildcard</th></tr>
+          <tr><td class="mono">/24</td><td class="mono">255.255.255.0</td><td class="mono">0.0.0.255</td></tr>
+          <tr><td class="mono">/26</td><td class="mono">255.255.255.192</td><td class="mono">0.0.0.63</td></tr>
+          <tr><td class="mono">/16</td><td class="mono">255.255.0.0</td><td class="mono">0.0.255.255</td></tr>
+        </table>
+        <ul style="margin-top:8px;">
+          <li><code>host 10.0.0.5</code> = <code>10.0.0.5 0.0.0.0</code></li>
+          <li><code>any</code> = <code>0.0.0.0 255.255.255.255</code></li>
+        </ul>
+        <p style="margin-top:6px;">Trucco: <strong>255.255.255.255 − subnet mask</strong> = wildcard.</p>
+      </div>
+      <div class="callout callout-green">
+        <span class="callout-icon">🧮</span>
+        <span>Esercizio lampo: quale wildcard per <code>172.16.8.0/22</code>? <br>255.255.255.255 − 255.255.252.0 = <strong>0.0.3.255</strong></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L3: SIMULATORE ACL ═══ -->
+<div class="slide" data-section="acl" data-l="L3">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">Simulatore — il primo match vince</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col-l">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent3);">ACL estesa sul router (in ingresso dalla LAN 192.168.1.0/24) <span class="extra-badge">Interattivo</span></h3>
+        <div class="acl-list" id="acl-list"></div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <button class="btn-s" id="acl-swap">⇅ Scambia le regole 1 e 2</button>
+          <button class="btn-s" id="acl-reset">↺ Reset</button>
+        </div>
+      </div>
+      <div class="callout callout-blue" id="acl-verdict">
+        <span class="callout-icon">👉</span>
+        <span class="verdict">Scegli un pacchetto a destra: il router confronta le regole <strong>una alla volta, dall'alto</strong>, e si ferma alla prima che corrisponde.</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent4);">Pacchetti da far passare</h3>
+        <div class="pkt-list" id="pkt-list"></div>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent1);">Da osservare</h3>
+        <ul>
+          <li>Il pacchetto <strong>B</strong> con le regole nell'ordine originale e dopo lo scambio</li>
+          <li>Il pacchetto <strong>E</strong> (una richiesta DNS): nessuno l'ha vietato… eppure</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L4: IL PROXY SERVER ═══ -->
+<div class="slide" data-section="proxy" data-l="L4">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent4)"></div>
+    <h2 style="color:var(--accent4)">Il Proxy Server — l'intermediario</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent4);">Che cos'è</h3>
+        <p>Un <strong>proxy</strong> è un programma (su un normale computer o su un apparato dedicato) che si mette <strong>in mezzo tra client e server</strong> e fa da tramite:</p>
+        <ul style="margin-top:6px;">
+          <li>il client si collega al proxy, <strong>non al server</strong>, e gli invia la richiesta</li>
+          <li>il proxy si collega al server e gli inoltra la richiesta</li>
+          <li>ricevuta la risposta, il proxy la consegna al client</li>
+        </ul>
+        <p style="margin-top:6px;">Nella maggior parte dei casi lavora a <strong>livello Application</strong>. Il compito principale è garantire ai client <strong>connettività</strong> e <strong>caching</strong>, per rendere la rete più efficiente.</p>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent4);">Dove collocarlo <span class="book-ref">cfr. fig. 11</span></h3>
+        <p>In una posizione <strong>vicina ai client</strong> (per esempio nella stanza server, a valle del router): le risposte già in cache arrivano prima e si consuma meno banda sul collegamento verso Internet.</p>
+      </div>
+      <div class="callout callout-blue">
+        <span class="callout-icon">🔁</span>
+        <span>I <strong>proxy HTTP</strong> (Proxy Web) li avete già incontrati al quarto anno: qui li vediamo come strumento di efficienza e di sicurezza dell'intera rete.</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card diagram">
+        <h3 style="color:var(--accent4);">Una richiesta attraverso il proxy</h3>
+        <svg viewBox="0 0 440 258">
+          <use href="#i-pc" class="cm" x="42" y="6" width="44" height="40"/>
+          <use href="#i-server" class="c4" x="207" y="4" width="34" height="44"/>
+          <use href="#i-server" class="cm" x="367" y="4" width="34" height="44"/>
+          <text class="tmb" x="64" y="62" text-anchor="middle">Client</text>
+          <text class="tmb" x="224" y="62" text-anchor="middle" style="fill:var(--accent4)">Proxy</text>
+          <text class="tmb" x="384" y="62" text-anchor="middle">Server web</text>
+          <text class="tm" x="64" y="75" text-anchor="middle">192.168.1.20</text>
+          <text class="tm" x="224" y="75" text-anchor="middle">192.168.1.5</text>
+          <text class="tm" x="384" y="75" text-anchor="middle">93.184.216.34</text>
+          <line class="lnd" x1="64" y1="82" x2="64" y2="250"/>
+          <line class="lnd" x1="224" y1="82" x2="224" y2="250"/>
+          <line class="lnd" x1="384" y1="82" x2="384" y2="250"/>
+          <path class="ln s4" d="M66,106 H220" marker-end="url(#ah4)" style="stroke-width:2"/>
+          <text class="tm" x="143" y="99" text-anchor="middle" style="fill:var(--accent4)">① richiesta al proxy</text>
+          <path class="ln s4" d="M226,142 H380" marker-end="url(#ah4)" style="stroke-width:2"/>
+          <text class="tm" x="303" y="135" text-anchor="middle" style="fill:var(--accent4)">② il proxy la inoltra</text>
+          <path class="ln s1" d="M382,180 H228" marker-end="url(#ah1)" style="stroke-width:2"/>
+          <text class="tm" x="303" y="173" text-anchor="middle" style="fill:var(--accent1)">③ risposta al proxy</text>
+          <path class="ln s1" d="M222,216 H68" marker-end="url(#ah1)" style="stroke-width:2"/>
+          <text class="tm" x="143" y="209" text-anchor="middle" style="fill:var(--accent1)">④ consegna al client</text>
+          <text class="ts" x="303" y="240" text-anchor="middle">il server vede solo l'IP del proxy</text>
+        </svg>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">🧱</span>
+        <span>Poiché il client non parla mai direttamente con il server, il proxy è anche un <strong>Application Level Firewall</strong> (Lezione 3): può leggere e filtrare il contenuto delle richieste.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L4: COMPITI ═══ -->
+<div class="slide" data-section="proxy" data-l="L4">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent4)"></div>
+    <h2 style="color:var(--accent4)">I compiti del Proxy Server</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="overview-grid">
+    <div class="ov-item" style="--ovc:var(--accent4);">
+      <div class="ov-num" style="color:var(--accent4)">🌐</div>
+      <div class="ov-content"><h4>Connettività</h4><p>Un'intera rete privata accede a Internet attraverso un unico computer.</p></div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent1);" data-goto="nat">
+      <div class="ov-num" style="color:var(--accent1)">🕶️</div>
+      <div class="ov-content"><h4>Privacy</h4><p>Maschera il vero IP del client: il server remoto non sa chi ha fatto la richiesta. Lo stesso principio del NAT (Lezione 5).</p></div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent4);" data-goto="#sl-cache">
+      <div class="ov-num" style="color:var(--accent4)">💾</div>
+      <div class="ov-content"><h4>Caching</h4><p>Conserva per un certo tempo le risposte: se un altro client chiede la stessa risorsa, risponde senza interpellare il server originale.</p></div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent3);">
+      <div class="ov-num" style="color:var(--accent3)">📊</div>
+      <div class="ov-content"><h4>Monitoraggio</h4><p>Registra tutte le operazioni (es. le pagine visitate): statistiche e analisi sull'uso della rete.</p></div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent3);">
+      <div class="ov-num" style="color:var(--accent3)">⚙️</div>
+      <div class="ov-content"><h4>Amministrazione</h4><p>Applica le regole dell'amministratore: quali richieste inoltrare o rifiutare, quanta banda concedere ai client, quali pagine bloccare.</p></div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent2);" data-goto="#sl-fw-cat">
+      <div class="ov-num" style="color:var(--accent2)">🧱</div>
+      <div class="ov-content"><h4>Filtraggio</h4><p>Funzioni di firewall a livello Application: alta protezione, a scapito della velocità della rete.</p></div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent2);grid-column:1 / -1;" data-goto="dmz">
+      <div class="ov-num" style="color:var(--accent2)">🚧</div>
+      <div class="ov-content"><h4>Restrizioni</h4><p>Crea una zona neutra (<strong>terza zona</strong>), che non appartiene né alla LAN né alla WAN e in cui il traffico da entrambe è fortemente limitato e controllato: è la <strong>DMZ</strong> della Lezione 6.</p></div>
+    </div>
+  </div>
+  <div class="callout callout-blue" style="margin-top:12px;">
+    <span class="callout-icon">👆</span>
+    <span>Le voci con la freccia portano alla lezione in cui il compito viene approfondito.</span>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L4: CACHING ═══ -->
+<div class="slide" id="sl-cache" data-section="proxy" data-l="L4">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent4)"></div>
+    <h2 style="color:var(--accent4)">Il caching: cache HIT e cache MISS</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card diagram">
+        <h3 style="color:var(--accent4);">Due client chiedono la stessa pagina <span class="extra-badge">Approfondimento</span></h3>
+        <svg viewBox="0 0 440 262">
+          <text class="tmb" x="6" y="16" style="fill:var(--accent3)">1ª RICHIESTA — cache MISS</text>
+          <use href="#i-pc" class="cm" x="10" y="34" width="40" height="36"/>
+          <text class="tm" x="30" y="84" text-anchor="middle">client 1</text>
+          <use href="#i-server" class="c4" x="196" y="30" width="30" height="40"/>
+          <text class="tm" x="211" y="84" text-anchor="middle" style="fill:var(--accent4)">proxy</text>
+          <use href="#i-cloud" class="cm" x="340" y="28" width="94" height="58"/>
+          <text class="tm" x="387" y="63" text-anchor="middle">server</text>
+          <path class="ln s3" d="M56,44 H190" marker-end="url(#ah3)"/>
+          <text class="tm" x="123" y="38" text-anchor="middle">① GET /orario.pdf</text>
+          <path class="ln s3" d="M232,44 H336" marker-end="url(#ah3)"/>
+          <text class="tm" x="284" y="38" text-anchor="middle">② non ce l'ho</text>
+          <path class="ln s1" d="M336,64 H232" marker-end="url(#ah1)"/>
+          <text class="tm" x="284" y="78" text-anchor="middle">③ pagina</text>
+          <path class="ln s1" d="M190,64 H56" marker-end="url(#ah1)"/>
+          <text class="tm" x="123" y="78" text-anchor="middle">④ pagina</text>
+          <rect x="154" y="94" width="114" height="22" rx="4" style="fill:rgba(5,150,105,0.12);stroke:var(--accent1)"/>
+          <text class="tm" x="211" y="109" text-anchor="middle" style="fill:var(--accent1)">salva una copia</text>
+          <line class="lnd" x1="6" y1="132" x2="434" y2="132"/>
+          <text class="tmb" x="6" y="154" style="fill:var(--accent1)">2ª RICHIESTA — cache HIT</text>
+          <use href="#i-pc" class="cm" x="10" y="172" width="40" height="36"/>
+          <text class="tm" x="30" y="222" text-anchor="middle">client 2</text>
+          <use href="#i-server" class="c4" x="196" y="168" width="30" height="40"/>
+          <text class="tm" x="211" y="222" text-anchor="middle" style="fill:var(--accent4)">proxy</text>
+          <g style="opacity:0.35"><use href="#i-cloud" class="cm" x="340" y="166" width="94" height="58"/>
+          <text class="tm" x="387" y="201" text-anchor="middle">server</text></g>
+          <path class="ln s3" d="M56,182 H190" marker-end="url(#ah3)"/>
+          <text class="tm" x="123" y="176" text-anchor="middle">① GET /orario.pdf</text>
+          <path class="ln s1" d="M190,202 H56" marker-end="url(#ah1)"/>
+          <text class="tm" x="123" y="216" text-anchor="middle">② dalla cache</text>
+          <text class="ts" x="330" y="250" text-anchor="middle">nessun traffico verso Internet</text>
+        </svg>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">⏳</span>
+        <span>Una copia in cache resta valida <strong>per un tempo limitato</strong> (lo indicano le intestazioni HTTP come <code>Cache-Control</code>); scaduta, il proxy la riscarica. Con <strong>HTTPS</strong> il contenuto è cifrato: un proxy normale lo inoltra senza poterlo leggere né salvare.</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent4);">Un proxy reale: Squid <span class="extra-badge">Approfondimento</span></h3>
+<pre><span class="cmt"># /etc/squid/squid.conf — proxy del laboratorio</span>
+<span class="cmd">http_port</span> <span class="arg">3128</span>
+<span class="cmd">cache_mem</span> <span class="arg">256 MB</span>
+<span class="cmd">cache_dir</span> ufs /var/spool/squid <span class="arg">2000</span> 16 256
+<span class="cmd">acl</span> lab      src       <span class="arg">192.168.10.0/24</span>
+<span class="cmd">acl</span> social   dstdomain <span class="arg">.tiktok.com .instagram.com</span>
+<span class="cmd">acl</span> lezione  time      <span class="arg">MTWHF 08:00-14:00</span>
+
+<span class="cmt"># regole: lette dall'alto, vince la prima</span>
+<span class="cmd">http_access</span> <span class="kw">deny</span>  lab social lezione
+<span class="cmd">http_access</span> <span class="ok">allow</span> lab
+<span class="cmd">http_access</span> <span class="kw">deny</span>  all</pre>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent3);">Cosa notare</h3>
+        <ul>
+          <li><strong>Caching</strong>: 256 MB in RAM e 2000 MB su disco</li>
+          <li><strong>Amministrazione</strong>: social bloccati solo in orario di lezione (più condizioni sulla stessa riga devono valere <em>tutte</em>)</li>
+          <li><strong>Monitoraggio</strong>: ogni richiesta finisce nel log <code>access.log</code></li>
+        </ul>
+      </div>
+      <div class="callout callout-green">
+        <span class="callout-icon">🔗</span>
+        <span>Anche qui le regole si leggono <strong>dall'alto</strong>, la prima che corrisponde decide e in fondo c'è <code>deny all</code>: la stessa logica delle ACL dei router.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L4: TOPOLOGIE ═══ -->
+<div class="slide" data-section="proxy" data-l="L4">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent4)"></div>
+    <h2 style="color:var(--accent4)">Tipi di proxy: le 3 topologie</h2>
+    <span class="section-num"></span>
+  </div>
+  <p style="font-size:0.9rem;color:var(--ct);margin-bottom:12px;">I proxy, soprattutto quelli con funzioni di firewall, si possono collocare in modi diversi secondo le esigenze dell'azienda.</p>
+  <div class="three-col">
+    <div class="card diagram short">
+      <h3 style="color:var(--accent4);">1 — Single Proxy <span class="book-ref">fig. 12</span></h3>
+      <svg viewBox="0 0 200 182">
+        <use href="#i-cloud" class="cm" x="70" y="0" width="60" height="38"/>
+        <line class="ln" x1="100" y1="36" x2="100" y2="48"/>
+        <use href="#i-router" class="cm" x="84" y="48" width="32" height="22"/>
+        <line class="ln" x1="100" y1="70" x2="100" y2="80"/>
+        <use href="#i-server" class="c4" x="88" y="80" width="24" height="32"/>
+        <text class="tmb" x="122" y="100" style="fill:var(--accent4)">proxy</text>
+        <line class="ln" x1="100" y1="112" x2="100" y2="122"/>
+        <use href="#i-switch" class="cm" x="76" y="122" width="48" height="16"/>
+        <line class="ln" x1="84" y1="138" x2="40" y2="150"/><line class="ln" x1="100" y1="138" x2="100" y2="150"/><line class="ln" x1="116" y1="138" x2="160" y2="150"/>
+        <use href="#i-pc" class="cm" x="24" y="148" width="32" height="28"/>
+        <use href="#i-pc" class="cm" x="84" y="148" width="32" height="28"/>
+        <use href="#i-pc" class="cm" x="144" y="148" width="32" height="28"/>
+      </svg>
+      <p style="margin-top:6px;">Un <strong>unico proxy</strong> serve tutta la rete: la soluzione più semplice.</p>
+      <ul style="margin-top:6px;">
+        <li style="color:var(--accent1);"><span style="color:var(--ct);">Facile da gestire</span></li>
+        <li style="color:var(--accent2);"><span style="color:var(--ct);">Va bene solo per <strong>pochi client</strong>: all'aumentare delle richieste le prestazioni crollano</span></li>
+        <li style="color:var(--accent2);"><span style="color:var(--ct);">Se si guasta, nessuno naviga <em>(single point of failure)</em></span></li>
+      </ul>
+    </div>
+    <div class="card diagram short">
+      <h3 style="color:var(--accent4);">2 — Multiple Vertically <span class="book-ref">fig. 13</span></h3>
+      <svg viewBox="0 0 200 182">
+        <use href="#i-cloud" class="cm" x="70" y="0" width="60" height="38"/>
+        <line class="ln" x1="100" y1="36" x2="100" y2="48"/>
+        <use href="#i-router" class="cm" x="84" y="48" width="32" height="22"/>
+        <line class="ln" x1="100" y1="70" x2="100" y2="78"/>
+        <use href="#i-server" class="c4" x="88" y="78" width="24" height="32"/>
+        <text class="tmb" x="118" y="96" style="fill:var(--accent4)">primario</text>
+        <line class="ln" x1="94" y1="110" x2="50" y2="124"/><line class="ln" x1="106" y1="110" x2="150" y2="124"/>
+        <use href="#i-server" class="c3" x="40" y="122" width="20" height="27"/>
+        <use href="#i-server" class="c3" x="140" y="122" width="20" height="27"/>
+        <text class="tm" x="72" y="138" style="fill:var(--accent3)">sec.</text>
+        <text class="tm" x="104" y="138" style="fill:var(--accent3)">sec.</text>
+        <line class="ln" x1="50" y1="149" x2="50" y2="154"/><line class="ln" x1="150" y1="149" x2="150" y2="154"/>
+        <use href="#i-pc" class="cm" x="20" y="152" width="28" height="25"/><use href="#i-pc" class="cm" x="52" y="152" width="28" height="25"/>
+        <use href="#i-pc" class="cm" x="120" y="152" width="28" height="25"/><use href="#i-pc" class="cm" x="152" y="152" width="28" height="25"/>
+      </svg>
+      <p style="margin-top:6px;">Per reti medio-grandi: <strong>più proxy</strong>, per esempio uno per subnet, collegati a un <strong>proxy primario</strong>. I secondari sono <em>client</em> del primario.</p>
+      <ul style="margin-top:6px;">
+        <li>Ogni subnet può avere un <strong>filtraggio personalizzato</strong></li>
+        <li>Il secondario cerca nel suo repository; se non sa risolvere la richiesta la passa <strong>al livello superiore</strong></li>
+        <li style="color:var(--accent2);"><span style="color:var(--ct);">I secondari dipendono dal primario per gli aggiornamenti</span></li>
+      </ul>
+    </div>
+    <div class="card diagram short">
+      <h3 style="color:var(--accent4);">3 — Multiple Horizontally <span class="book-ref">fig. 14</span></h3>
+      <svg viewBox="0 0 200 182">
+        <use href="#i-cloud" class="cm" x="70" y="0" width="60" height="38"/>
+        <line class="ln" x1="100" y1="36" x2="100" y2="48"/>
+        <use href="#i-router" class="cm" x="84" y="48" width="32" height="22"/>
+        <line class="ln" x1="92" y1="70" x2="52" y2="84"/><line class="ln" x1="108" y1="70" x2="148" y2="84"/>
+        <use href="#i-server" class="c4" x="40" y="82" width="24" height="32"/>
+        <use href="#i-server" class="c4" x="136" y="82" width="24" height="32"/>
+        <path class="lnd s1" d="M68,98 H132" marker-start="url(#ah1)" marker-end="url(#ah1)"/>
+        <text class="tm" x="100" y="92" text-anchor="middle" style="fill:var(--accent1)">sync</text>
+        <line class="ln" x1="52" y1="114" x2="52" y2="124"/><line class="ln" x1="148" y1="114" x2="148" y2="124"/>
+        <use href="#i-switch" class="cm" x="28" y="124" width="48" height="16"/>
+        <use href="#i-switch" class="cm" x="124" y="124" width="48" height="16"/>
+        <use href="#i-pc" class="cm" x="20" y="148" width="28" height="25"/><use href="#i-pc" class="cm" x="52" y="148" width="28" height="25"/>
+        <use href="#i-pc" class="cm" x="120" y="148" width="28" height="25"/><use href="#i-pc" class="cm" x="152" y="148" width="28" height="25"/>
+      </svg>
+      <p style="margin-top:6px;">Proxy <strong>di pari livello</strong> che si dividono le richieste dei client: <strong>bilanciamento del carico</strong>.</p>
+      <ul style="margin-top:6px;">
+        <li>Le informazioni sui pacchetti personalizzati sono distribuite a tutti, così ognuno <strong>risolve in locale</strong></li>
+        <li style="color:var(--accent2);"><span style="color:var(--ct);">Svantaggio: i repository vanno <strong>sincronizzati</strong> continuamente</span></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L4: FORWARD / REVERSE ═══ -->
+<div class="slide" data-section="proxy" data-l="L4">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent4)"></div>
+    <h2 style="color:var(--accent4)">Forward proxy, reverse proxy e NAT</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent4);">Forward proxy <span class="extra-badge">Approfondimento</span></h3>
+        <p>È il proxy visto finora: sta <strong>dalla parte dei client</strong> e li rappresenta verso Internet.</p>
+<pre>client ──▶ <span class="cmd">[ forward proxy ]</span> ──▶ Internet</pre>
+        <p style="margin-top:6px;">Cache, filtri sui siti, autenticazione degli utenti, log della navigazione.</p>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent1);">Reverse proxy <span class="extra-badge">Approfondimento</span></h3>
+        <p>Sta <strong>dalla parte dei server</strong>: i client esterni credono di parlare con il sito, ma parlano con il reverse proxy, che inoltra ai server interni.</p>
+<pre>Internet ──▶ <span class="ok">[ reverse proxy ]</span> ──▶ server web 1, 2, 3</pre>
+        <ul style="margin-top:6px;">
+          <li><strong>Bilanciamento del carico</strong> fra più server</li>
+          <li>Gestisce HTTPS al posto dei server (terminazione TLS)</li>
+          <li>Cache e filtro delle richieste malevole (WAF)</li>
+        </ul>
+        <p style="margin-top:6px;">Esempi: Nginx, HAProxy. Spesso si trova nella <strong>DMZ</strong> (Lezione 6).</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent3);">Proxy e NAT: entrambi "nascondono" il client, ma…</h3>
+        <table class="stp-table">
+          <tr><th></th><th>Proxy</th><th>NAT</th></tr>
+          <tr><td><strong>Livello</strong></td><td>Application</td><td>Network (e Transport per il PAT)</td></tr>
+          <tr><td><strong>Cosa fa</strong></td><td>Apre <strong>due connessioni distinte</strong>: client–proxy e proxy–server</td><td>Riscrive gli indirizzi nell'header: la connessione resta <strong>una sola</strong></td></tr>
+          <tr><td><strong>Legge il contenuto?</strong></td><td class="ok-cell">Sì (es. URL, comandi)</td><td class="bad-cell">No</td></tr>
+          <tr><td><strong>Cache</strong></td><td class="ok-cell">Sì</td><td class="bad-cell">No</td></tr>
+          <tr><td><strong>Configurazione</strong></td><td>Spesso va indicato nel browser o nel sistema (oppure proxy "trasparente")</td><td>Trasparente: i client non se ne accorgono</td></tr>
+          <tr><td><strong>Protocolli</strong></td><td>Solo quelli che conosce (HTTP, FTP…)</td><td>Qualsiasi traffico IP</td></tr>
+        </table>
+      </div>
+      <div class="callout callout-blue">
+        <span class="callout-icon">🧭</span>
+        <span>Nella pratica convivono: il router fa il <strong>NAT</strong> per tutta la rete, il <strong>proxy</strong> controlla e velocizza la navigazione web.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L5: NAT ═══ -->
+<div class="slide" data-section="nat" data-l="L5">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent1)"></div>
+    <h2 style="color:var(--accent1)">NAT — Network Address Translation</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent1);">Che cos'è</h3>
+        <p>Il NAT è una tecnica eseguita dal <strong>router</strong>: nell'intestazione di un pacchetto IP <strong>sostituisce un indirizzo</strong> (sorgente o destinazione) con un altro.</p>
+        <p style="margin-top:6px;">Nel suo uso più diffuso permette a una rete locale con indirizzi <strong>privati</strong> di navigare su Internet con <strong>un solo indirizzo pubblico</strong>, fornito dall'ISP: si condivide l'accesso a Internet attraverso un unico punto.</p>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent1);">Indirizzi privati — RFC 1918 <span class="extra-badge">Ripasso</span></h3>
+        <table class="stp-table">
+          <tr><th>Blocco</th><th>Intervallo</th></tr>
+          <tr><td class="mono">10.0.0.0/8</td><td class="mono">10.0.0.0 – 10.255.255.255</td></tr>
+          <tr><td class="mono">172.16.0.0/12</td><td class="mono">172.16.0.0 – 172.31.255.255</td></tr>
+          <tr><td class="mono">192.168.0.0/16</td><td class="mono">192.168.0.0 – 192.168.255.255</td></tr>
+        </table>
+        <p style="margin-top:6px;">I router di Internet <strong>non instradano</strong> questi indirizzi: per uscire serve il NAT.</p>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">🛡️</span>
+        <span>Non vale un firewall, ma offre già <strong>buone garanzie</strong>: gli host interni restano nascosti e il traffico generico che arriva dall'esterno non viene loro indirizzato.</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent4);">La tabella delle socket</h3>
+        <p>Il NAT tiene una <strong>tabella</strong> con la corrispondenza tra le socket interne e quelle esterne in uso.</p>
+        <p style="margin-top:6px;"><strong>Socket</strong> = protocollo + indirizzo IP + porta, del mittente e del destinatario.</p>
+        <div class="proto-header" style="margin-top:8px;">
+          <div class="proto-row">
+            <div class="proto-cell hl-blue">Socket interna</div>
+            <div class="proto-cell hl">Socket esterna (router)</div>
+            <div class="proto-cell">Destinazione</div>
+          </div>
+          <div class="proto-row">
+            <div class="proto-cell">192.168.1.1:2000</div>
+            <div class="proto-cell">75.120.30.12:3000</div>
+            <div class="proto-cell">200.92.10.10:80</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent4);">Il ciclo di una connessione</h3>
+        <ul>
+          <li><strong>In uscita</strong>: indirizzo e porta di origine del client vengono <strong>tradotti</strong> e la corrispondenza viene registrata in tabella</li>
+          <li><strong>Al ritorno</strong>: la tabella dice chi aspettava quei dati → <strong>traduzione inversa</strong> e consegna al client</li>
+          <li><strong>Traffico non registrato</strong> in tabella che arriva dall'esterno → <strong>eliminato</strong></li>
+        </ul>
+      </div>
+      <div class="callout callout-green">
+        <span class="callout-icon">▶️</span>
+        <span>Nella prossima slide segui il pacchetto <strong>passo per passo</strong> con i numeri dell'esempio del libro (fig. 15).</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L5: NAT PASSO PER PASSO ═══ -->
+<div class="slide" data-section="nat" data-l="L5">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent1)"></div>
+    <h2 style="color:var(--accent1)">NAT passo per passo</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="one-col" style="gap:10px;">
+    <div class="card diagram short">
+      <h3 style="color:var(--accent1);">Il client chiede una pagina web alla server farm <span class="book-ref">cfr. fig. 15</span> <span class="extra-badge">Interattivo</span></h3>
+      <svg viewBox="0 0 560 140">
+        <rect class="z1" x="4" y="6" width="150" height="128" rx="9"/>
+        <text class="tmb" x="14" y="24" style="fill:var(--accent1)">LAN privata</text>
+        <use href="#i-pc" class="cm" x="40" y="44" width="44" height="40"/>
+        <text class="tmb" x="62" y="102" text-anchor="middle">192.168.1.1</text>
+        <text class="tm" x="62" y="116" text-anchor="middle">client</text>
+        <line class="ln" x1="84" y1="64" x2="198" y2="64"/>
+        <use href="#i-router" class="c1" x="198" y="48" width="50" height="34"/>
+        <text class="tmb" x="223" y="102" text-anchor="middle" style="fill:var(--accent1)">75.120.30.12</text>
+        <text class="tm" x="223" y="116" text-anchor="middle">router NAT</text>
+        <line class="ln" x1="248" y1="64" x2="312" y2="64"/>
+        <use href="#i-cloud" class="cm" x="306" y="30" width="106" height="66"/>
+        <text class="ts" x="360" y="70" text-anchor="middle">Internet</text>
+        <line class="ln" x1="410" y1="64" x2="470" y2="64"/>
+        <use href="#i-server" class="cm" x="470" y="40" width="34" height="46"/>
+        <text class="tmb" x="487" y="102" text-anchor="middle">200.92.10.10</text>
+        <text class="tm" x="487" y="116" text-anchor="middle">server web :80</text>
+        <g id="nat-pkt-dot" style="transform:translate(62px,64px);opacity:0">
+          <rect x="-13" y="-9" width="26" height="18" rx="4" id="nat-pkt-rect" style="fill:var(--accent3);stroke:var(--bg);stroke-width:1.5"/>
+          <text class="tmb" x="0" y="4" text-anchor="middle" style="fill:var(--bg);font-size:9px">IP</text>
+        </g>
+      </svg>
+    </div>
+    <div class="two-col">
+      <div class="col">
+        <div class="card">
+          <h3 style="color:var(--accent3);">Header del pacchetto</h3>
+          <div class="proto-header">
+            <div class="proto-row">
+              <div class="proto-cell hl-blue w2">IP sorgente : porta</div>
+              <div class="proto-cell hl-blue w2">IP destinazione : porta</div>
+              <div class="proto-cell">Dati</div>
+            </div>
+            <div class="proto-row">
+              <div class="proto-cell w2" id="nat-src">—</div>
+              <div class="proto-cell w2" id="nat-dst">—</div>
+              <div class="proto-cell" id="nat-data">—</div>
+            </div>
+          </div>
+          <p class="nat-step-text" id="nat-text" style="margin-top:8px;">Premi <strong>Passo →</strong> per seguire la richiesta del client.</p>
+          <div class="stepper-ctrl" style="display:flex;gap:8px;margin-top:6px;align-items:center;">
+            <button class="btn-s" id="nat-prev" disabled>← Passo</button>
+            <button class="btn-s" id="nat-next">Passo →</button>
+            <button class="btn-s" id="nat-reset">↺</button>
+            <span class="mono" id="nat-count" style="font-size:0.75rem;color:var(--muted);margin-left:auto;">0 / 6</span>
+          </div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <h3 style="color:var(--accent1);">Tabella NAT del router</h3>
+          <table class="stp-table">
+            <tr><th>Client</th><th>Router NAT</th><th>Server destinazione</th></tr>
+            <tr id="nat-row" style="visibility:hidden;"><td class="mono">192.168.1.1:2000</td><td class="mono">75.120.30.12:3000</td><td class="mono">200.92.10.10:80</td></tr>
+          </table>
+        </div>
+        <div class="callout callout-blue">
+          <span class="callout-icon">👀</span>
+          <span>Osserva <strong>quale campo cambia</strong> a ogni passaggio dal router: in uscita la <strong>sorgente</strong>, al ritorno la <strong>destinazione</strong>.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L5: LIMITE E VANTAGGI ═══ -->
+<div class="slide" data-section="nat" data-l="L5">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent1)"></div>
+    <h2 style="color:var(--accent1)">Il limite del NAT e i suoi vantaggi</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent2);">Due client, lo stesso server</h3>
+        <p>Il NAT del libro traduce indirizzo IP e porta <strong>abbinati</strong>: con quel server la porta 3000 è già occupata. Se un secondo client contatta lo stesso server, nella tabella comparirebbe una riga senza senso:</p>
+        <table class="stp-table" style="margin-top:6px;">
+          <tr><th>Client</th><th>Router NAT</th><th>Server destinazione</th></tr>
+          <tr><td class="mono">192.168.1.1:2000</td><td class="mono">75.120.30.12:3000</td><td class="mono">200.92.10.10:80</td></tr>
+          <tr class="row-bad"><td class="mono">192.168.2.1:2000</td><td class="mono bad-cell">75.120.30.12:3000</td><td class="mono">200.92.10.10:80</td></tr>
+        </table>
+        <p style="margin-top:6px;">Quando arriva una risposta da <code>200.92.10.10:80</code> per <code>75.120.30.12:3000</code>… <strong>a quale dei due client va consegnata?</strong> Il router non può saperlo.</p>
+      </div>
+      <div class="callout callout-red">
+        <span class="callout-icon">1:1</span>
+        <span>Vale il <strong>rapporto 1:1</strong> tra indirizzo IP del server di destinazione e indirizzo IP del client. La tecnica <strong>PAT</strong> supera questa limitazione.</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent1);">I vantaggi del NAT</h3>
+        <ul>
+          <li><strong>Pochi IP pubblici</strong> bastano per collegare un'intera LAN a Internet</li>
+          <li>La <strong>configurazione degli host</strong> resta invariata</li>
+          <li>Protocolli e applicazioni della intranet <strong>funzionano come prima</strong></li>
+          <li>Grande <strong>flessibilità</strong>: lo spazio degli indirizzi privati è molto ampio</li>
+          <li><strong>Costi ridotti</strong>: gli indirizzi pubblici si pagano</li>
+          <li><strong>Più sicurezza</strong>: dall'esterno non si conosce l'IP privato degli host</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent3);">…e qualche limite <span class="extra-badge">Approfondimento</span></h3>
+        <ul>
+          <li>Un host interno <strong>non è raggiungibile dall'esterno</strong>, a meno di configurare una traduzione fissa (Static NAT / port forwarding)</li>
+          <li>Alcuni protocolli scrivono l'IP anche <strong>nei dati</strong> (FTP attivo, SIP per il VoIP) e vanno "aiutati" dal router</li>
+          <li>Si perde il modello originale di Internet in cui ogni host ha un indirizzo unico</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L5: STATIC / DYNAMIC / PAT ═══ -->
+<div class="slide" data-section="nat" data-l="L5">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent1)"></div>
+    <h2 style="color:var(--accent1)">Le 3 funzionalità: Static, Dynamic e PAT</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="one-col" style="gap:11px;">
+    <div class="card">
+      <h3 style="color:var(--accent1);">Secondo il libro</h3>
+      <ul>
+        <li><strong>Static NAT</strong>: c'è un solo indirizzo pubblico (IP statico), assegnato ai pacchetti in uscita</li>
+        <li><strong>Dynamic NAT</strong>: c'è un <strong>insieme</strong> di indirizzi pubblici, fra cui il router ne sceglie uno per i pacchetti in uscita</li>
+        <li><strong>PAT</strong>: traduce dinamicamente le <strong>porte</strong> invece di guardare agli indirizzi degli host; si può combinare con una delle precedenti per tradurre IP <em>e</em> porta di ogni pacchetto</li>
+      </ul>
+    </div>
+    <div class="callout callout-blue">
+      <span class="callout-icon">📘</span>
+      <span><strong>Attenzione alla terminologia.</strong> In Packet Tracer (Lezione 9) e nella documentazione Cisco i tre termini hanno un significato preciso: conviene usare questo.</span>
+    </div>
+    <div class="three-col" style="flex:0;">
+      <div class="card" style="border-top:3px solid var(--accent4);">
+        <h3 style="color:var(--accent4);">Static NAT — 1:1 fisso</h3>
+        <p>Corrispondenza <strong>fissa</strong>, scritta a mano, tra un IP privato e un IP pubblico. Vale in <strong>entrambe le direzioni</strong>: serve a rendere raggiungibile da Internet un server interno.</p>
+<pre style="margin-top:6px;"><span class="cmd">ip nat inside source static</span>
+   <span class="arg">192.168.1.10 75.120.30.20</span></pre>
+      </div>
+      <div class="card" style="border-top:3px solid var(--accent3);">
+        <h3 style="color:var(--accent3);">Dynamic NAT — pool 1:1</h3>
+        <p>Un <strong>pool</strong> di IP pubblici assegnati temporaneamente, uno per host, a chi esce. Se il pool è esaurito, gli altri host aspettano.</p>
+<pre style="margin-top:6px;"><span class="cmd">ip nat pool</span> <span class="arg">POOL 75.120.30.20 75.120.30.29</span>
+   netmask 255.255.255.0
+<span class="cmd">access-list</span> <span class="arg">1</span> <span class="ok">permit</span> 192.168.1.0 0.0.0.255
+<span class="cmd">ip nat inside source list</span> <span class="arg">1</span> pool <span class="arg">POOL</span></pre>
+      </div>
+      <div class="card" style="border-top:3px solid var(--accent1);">
+        <h3 style="color:var(--accent1);">PAT (overload) — N:1</h3>
+        <p><strong>Molti host, un solo IP pubblico</strong>, distinti dalla porta. È quello che fa il router di casa.</p>
+<pre style="margin-top:6px;"><span class="cmd">access-list</span> <span class="arg">1</span> <span class="ok">permit</span> 192.168.1.0 0.0.0.255
+<span class="cmd">ip nat inside source list</span> <span class="arg">1</span>
+   interface g0/1 <span class="ok">overload</span></pre>
+      </div>
+    </div>
+    <div class="callout callout-yellow">
+      <span class="callout-icon">🔌</span>
+      <span>In tutti i casi bisogna dire al router quali interfacce stanno "dentro" e quali "fuori": <code>ip nat inside</code> sull'interfaccia LAN, <code>ip nat outside</code> su quella verso l'ISP. Notate che la ACL qui serve a <strong>scegliere</strong> chi tradurre, non a bloccare.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L5: PAT ═══ -->
+<div class="slide" data-section="pat" data-l="L5">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent1)"></div>
+    <h2 style="color:var(--accent1)">PAT — Port Address Translation</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent1);">Un IP pubblico, decine di migliaia di connessioni</h3>
+        <p>Con il PAT il router usa un <strong>singolo indirizzo IP</strong> per gestire oltre 64.000 connessioni private contemporanee: la porta è un numero a 16 bit, quindi <strong>2<sup>16</sup> = 65.536</strong> porte diverse.</p>
+        <p style="margin-top:6px;">Per tradurre più client verso lo <strong>stesso server</strong> basta cambiare la porta: vale il <strong>rapporto 1:N</strong> tra IP del server di destinazione e IP dei client.</p>
+        <table class="stp-table" style="margin-top:8px;">
+          <tr><th>Client</th><th>Router PAT</th><th>Server destinazione</th></tr>
+          <tr><td class="mono">192.168.1.1:2000</td><td class="mono ok-cell">75.120.30.12:3000</td><td class="mono">200.92.10.10:80</td></tr>
+          <tr class="row-ok"><td class="mono">192.168.2.1:2000</td><td class="mono ok-cell">75.120.30.12:3001</td><td class="mono">200.92.10.10:80</td></tr>
+        </table>
+        <p style="margin-top:6px;">Ora la risposta diretta alla porta <strong>3000</strong> va al primo client, quella per la <strong>3001</strong> al secondo.</p>
+      </div>
+      <details class="qa" style="--qc:var(--accent3);">
+        <summary>Prova tu: il client 192.168.1.5 apre una connessione dalla porta 2000 verso lo stesso server. Che riga aggiunge il router?</summary>
+        <div class="ans"><code>192.168.1.5:2000 ↔ 75.120.30.12:3002 ↔ 200.92.10.10:80</code><br>Stesso IP pubblico, nuova porta libera. Il fatto che anche questo client usi la porta 2000 non crea problemi: a distinguere le connessioni è la porta <strong>esterna</strong>.</div>
+      </details>
+    </div>
+    <div class="col">
+      <div class="card diagram">
+        <h3 style="color:var(--accent1);">Router con funzionalità PAT <span class="book-ref">cfr. fig. 16</span></h3>
+        <svg viewBox="0 0 440 232">
+          <rect class="z1" x="4" y="6" width="128" height="94" rx="9"/>
+          <text class="tmb" x="12" y="22" style="fill:var(--accent1)">Ufficio 1</text>
+          <use href="#i-pc" class="cm" x="44" y="30" width="38" height="34"/>
+          <text class="tm" x="63" y="84" text-anchor="middle">192.168.1.1</text>
+          <rect class="z4" x="4" y="126" width="128" height="94" rx="9"/>
+          <text class="tmb" x="12" y="142" style="fill:var(--accent4)">Ufficio 2</text>
+          <use href="#i-pc" class="cm" x="44" y="150" width="38" height="34"/>
+          <text class="tm" x="63" y="204" text-anchor="middle">192.168.2.1</text>
+          <path class="ln s1" d="M132,58 L196,106" marker-end="url(#ah1)"/>
+          <path class="ln s4" d="M132,172 L196,124" marker-end="url(#ah4)"/>
+          <text class="tm" x="150" y="68" style="fill:var(--accent1)">:2000</text>
+          <text class="tm" x="150" y="170" style="fill:var(--accent4)">:2000</text>
+          <use href="#i-router" class="c1" x="198" y="98" width="48" height="33"/>
+          <text class="tmb" x="222" y="148" text-anchor="middle" style="fill:var(--accent1)">75.120.30.12</text>
+          <text class="tm" x="222" y="161" text-anchor="middle">router PAT</text>
+          <path class="ln s1" d="M248,104 L360,104" marker-end="url(#ah1)"/>
+          <text class="tm" x="304" y="98" text-anchor="middle" style="fill:var(--accent1)">da :3000</text>
+          <path class="ln s4" d="M248,126 L360,126" marker-end="url(#ah4)"/>
+          <text class="tm" x="304" y="141" text-anchor="middle" style="fill:var(--accent4)">da :3001</text>
+          <use href="#i-server" class="cm" x="364" y="92" width="34" height="46"/>
+          <text class="tmb" x="381" y="156" text-anchor="middle">200.92.10.10</text>
+          <text class="tm" x="381" y="169" text-anchor="middle">:80</text>
+          <text class="ts" x="300" y="212" text-anchor="middle">stesso IP, porte diverse</text>
+        </svg>
+      </div>
+      <div class="callout callout-green">
+        <span class="callout-icon">🏠</span>
+        <span>È il NAT che usate ogni giorno: il router di casa traduce PC, smartphone e TV sull'<strong>unico IP pubblico</strong> assegnato dall'ISP. Provate a confrontare l'IP del vostro PC (<code>ipconfig</code>) con quello mostrato da un sito come "qual è il mio IP".</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L5: NAT PER IPv6 / DUAL STACK ═══ -->
+<div class="slide" data-section="ipv6" data-l="L5">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent4)"></div>
+    <h2 style="color:var(--accent4)">NAT per IPv6 — far convivere IPv4 e IPv6</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent4);">Scopi diversi dal NAT IPv4</h3>
+        <p>Con IPv6 gli indirizzi non mancano più: non serve <strong>risparmiarli</strong>. Il "NAT" per IPv6 serve a <strong>mettere in comunicazione reti IPv6 con reti IPv4</strong> durante la lunga fase di transizione.</p>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent4);">I 3 meccanismi di convivenza proposti dall'IETF</h3>
+        <ul>
+          <li><strong>Dual-stack</strong>: i dispositivi sanno inoltrare sia pacchetti IPv4 sia pacchetti IPv6</li>
+          <li><strong>Conversion</strong>: il NAT per IPv6, con il protocollo <strong>NAT-PT</strong> che traduce tra reti IPv6 e reti IPv4</li>
+          <li><strong>Tunneling</strong>: un pacchetto IPv6 viaggia <strong>incapsulato</strong> in un pacchetto IPv4 attraverso reti IPv4</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent1);">Dual-stack: pro e contro</h3>
+        <ul>
+          <li style="color:var(--accent1);"><span style="color:var(--ct);">È fra le tecniche <strong>più semplici</strong>: i livelli superiori ricevono i dati senza sapere da quale IP arrivano</span></li>
+          <li style="color:var(--accent2);"><span style="color:var(--ct);">Rete più <strong>complessa</strong>: router e switch devono essere multiprotocollo</span></li>
+          <li style="color:var(--accent2);"><span style="color:var(--ct);"><strong>Non risolve la scarsità</strong> di IPv4: ogni interfaccia ha sempre anche un indirizzo IPv4</span></li>
+          <li style="color:var(--accent2);"><span style="color:var(--ct);">Entrambi gli indirizzi vanno annunciati in Internet: il routing diventa più complicato e lento</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card diagram short">
+        <h3 style="color:var(--accent4);">La pila dual-stack <span class="book-ref">cfr. fig. 17</span></h3>
+        <svg viewBox="0 0 300 206">
+          <rect class="bx" x="20" y="8" width="260" height="38" rx="6"/>
+          <text class="t" x="150" y="32" text-anchor="middle">Application</text>
+          <rect class="bx" x="20" y="54" width="260" height="38" rx="6"/>
+          <text class="t" x="150" y="78" text-anchor="middle">TCP / UDP</text>
+          <rect x="20" y="100" width="126" height="38" rx="6" style="fill:rgba(5,150,105,0.12);stroke:var(--accent1);stroke-width:1.5"/>
+          <text class="t" x="83" y="124" text-anchor="middle" style="fill:var(--accent1)">IPv4</text>
+          <rect x="154" y="100" width="126" height="38" rx="6" style="fill:rgba(37,99,235,0.12);stroke:var(--accent4);stroke-width:1.5"/>
+          <text class="t" x="217" y="124" text-anchor="middle" style="fill:var(--accent4)">IPv6</text>
+          <rect class="bxd" x="20" y="146" width="260" height="38" rx="6"/>
+          <text class="t" x="150" y="170" text-anchor="middle" style="fill:var(--muted)">Data link / Fisico</text>
+          <text class="tm" x="150" y="202" text-anchor="middle">due livelli Network affiancati</text>
+        </svg>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent3);">Il vostro PC è dual-stack? <span class="extra-badge">Prova tu</span></h3>
+<pre><span class="cmt">C:\&gt;</span> <span class="cmd">ipconfig</span>
+   Indirizzo IPv6 locale rispetto al collegamento: <span class="arg">fe80::1c2a:…</span>
+   Indirizzo IPv4. . . . . . . . . . . . . . . . : <span class="ok">192.168.1.34</span></pre>
+        <p style="margin-top:6px;">Se compaiono entrambe le famiglie di indirizzi, sì: Windows, Linux, Android e iOS sono dual-stack da anni.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L5: NAT-PT ═══ -->
+<div class="slide" data-section="ipv6" data-l="L5">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent4)"></div>
+    <h2 style="color:var(--accent4)">Conversion: NAT-PT</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent4);">Network Address Translation – Protocol Translator</h3>
+        <p>Riprende i concetti del NAT IPv4: converte l'<strong>indirizzo IPv6 in IPv4</strong> e viceversa, insieme all'intestazione del pacchetto. Così due reti con protocolli IP diversi possono parlarsi <strong>direttamente</strong>: una rete <strong>solo IPv6</strong> con una rete <strong>solo IPv4</strong>.</p>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent2);">Quando NON usarlo</h3>
+        <ul>
+          <li>Tra un host <strong>dual-stack</strong> e un host solo IPv6 o solo IPv4: il dual-stack sa già parlare entrambe le lingue</li>
+          <li>Tra due reti solo IPv6 collegate da un <strong>backbone IPv4</strong> (o viceversa): servirebbe una <strong>doppia traduzione</strong> → meglio il <strong>tunneling</strong></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent1);">E se tutto è IPv6?</h3>
+        <p>Con una rete interamente IPv6 collegata a un <strong>provider IPv6</strong> il NAT non ha senso: non serve (salvo il tunneling di reti IPv4 attraverso reti IPv6).</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card diagram">
+        <h3 style="color:var(--accent4);">Comunicazione diretta IPv6 ↔ IPv4 <span class="book-ref">cfr. fig. 18</span></h3>
+        <svg viewBox="0 0 460 218">
+          <rect class="z4" x="4" y="8" width="150" height="110" rx="9"/>
+          <text class="tmb" x="14" y="26" style="fill:var(--accent4)">rete solo IPv6</text>
+          <use href="#i-pc" class="cm" x="56" y="38" width="44" height="40"/>
+          <text class="tm" x="78" y="98" text-anchor="middle">2001:db8::10</text>
+          <line class="ln" x1="154" y1="62" x2="206" y2="62"/>
+          <use href="#i-router" class="c3" x="206" y="46" width="50" height="34"/>
+          <text class="tmb" x="231" y="98" text-anchor="middle" style="fill:var(--accent3)">NAT-PT</text>
+          <line class="ln" x1="256" y1="62" x2="306" y2="62"/>
+          <rect class="z1" x="306" y="8" width="150" height="110" rx="9"/>
+          <text class="tmb" x="316" y="26" style="fill:var(--accent1)">rete solo IPv4</text>
+          <use href="#i-server" class="cm" x="364" y="34" width="34" height="46"/>
+          <text class="tm" x="381" y="98" text-anchor="middle">192.0.2.20</text>
+          <rect x="20" y="142" width="74" height="30" rx="4" style="fill:rgba(37,99,235,0.14);stroke:var(--accent4)"/>
+          <text class="tmb" x="57" y="161" text-anchor="middle" style="fill:var(--accent4)">IPv6 hdr</text>
+          <rect class="bxd" x="94" y="142" width="50" height="30" rx="4"/>
+          <text class="tm" x="119" y="161" text-anchor="middle">dati</text>
+          <path class="ln s3" d="M160,157 H296" marker-end="url(#ah3)" style="stroke-width:2"/>
+          <text class="tm" x="228" y="150" text-anchor="middle" style="fill:var(--accent3)">traduce l'header</text>
+          <rect x="310" y="142" width="74" height="30" rx="4" style="fill:rgba(5,150,105,0.14);stroke:var(--accent1)"/>
+          <text class="tmb" x="347" y="161" text-anchor="middle" style="fill:var(--accent1)">IPv4 hdr</text>
+          <rect class="bxd" x="384" y="142" width="50" height="30" rx="4"/>
+          <text class="tm" x="409" y="161" text-anchor="middle">dati</text>
+          <text class="ts" x="230" y="204" text-anchor="middle">i dati restano uguali, cambia solo l'intestazione</text>
+        </svg>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">🕰️</span>
+        <span><strong>Oggi</strong> <span class="extra-badge" style="margin-left:4px;">Approfondimento</span><br>NAT-PT è stato dichiarato <strong>obsoleto</strong> già nel 2007 (RFC 4966) per problemi con il DNS e con molte applicazioni. Il suo erede è <strong>NAT64 + DNS64</strong> (RFC 6146 e 6147), molto usato dagli operatori di telefonia mobile per reti in cui gli smartphone hanno solo IPv6.</span>
+      </div>
+      <div class="callout callout-blue">
+        <span class="callout-icon">ℹ️</span>
+        <span><code>2001:db8::/32</code> e <code>192.0.2.0/24</code> sono blocchi riservati agli <strong>esempi</strong> nella documentazione: non esistono su Internet.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L5: TUNNELING ═══ -->
+<div class="slide" data-section="ipv6" data-l="L5">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent4)"></div>
+    <h2 style="color:var(--accent4)">Tunneling: IPv6 dentro IPv4</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="one-col" style="gap:11px;">
+    <div class="card diagram short">
+      <h3 style="color:var(--accent4);">Il pacchetto IPv6 attraversa la rete IPv4 "imbustato" <span class="book-ref">cfr. fig. 19</span></h3>
+      <svg viewBox="0 0 720 168">
+        <rect class="z4" x="4" y="6" width="150" height="100" rx="9"/>
+        <text class="tmb" x="14" y="24" style="fill:var(--accent4)">isola IPv6 A</text>
+        <use href="#i-pc" class="cm" x="56" y="34" width="44" height="40"/>
+        <line class="ln" x1="100" y1="56" x2="168" y2="56"/>
+        <use href="#i-router" class="c4" x="168" y="40" width="48" height="33"/>
+        <text class="tm" x="192" y="90" text-anchor="middle" style="fill:var(--accent4)">incapsula</text>
+        <rect x="222" y="36" width="276" height="40" rx="20" style="fill:rgba(5,150,105,0.12);stroke:var(--accent1);stroke-width:1.5"/>
+        <text class="tmb" x="360" y="30" text-anchor="middle" style="fill:var(--accent1)">rete IPv4 — TUNNEL</text>
+        <path class="lnd s1" d="M234,56 H486" marker-end="url(#ah1)"/>
+        <use href="#i-router" class="c4" x="504" y="40" width="48" height="33"/>
+        <text class="tm" x="528" y="90" text-anchor="middle" style="fill:var(--accent4)">decapsula</text>
+        <line class="ln" x1="552" y1="56" x2="620" y2="56"/>
+        <rect class="z4" x="566" y="6" width="150" height="100" rx="9"/>
+        <text class="tmb" x="576" y="24" style="fill:var(--accent4)">isola IPv6 B</text>
+        <use href="#i-server" class="cm" x="622" y="32" width="34" height="46"/>
+        <rect x="20" y="124" width="66" height="28" rx="4" style="fill:rgba(37,99,235,0.14);stroke:var(--accent4)"/>
+        <text class="tmb" x="53" y="142" text-anchor="middle" style="fill:var(--accent4)">IPv6</text>
+        <rect class="bxd" x="86" y="124" width="52" height="28" rx="4"/><text class="tm" x="112" y="142" text-anchor="middle">dati</text>
+        <rect x="222" y="124" width="124" height="28" rx="4" style="fill:rgba(5,150,105,0.14);stroke:var(--accent1)"/>
+        <text class="tmb" x="284" y="142" text-anchor="middle" style="fill:var(--accent1)">IPv4 (proto 41)</text>
+        <rect x="346" y="124" width="66" height="28" rx="4" style="fill:rgba(37,99,235,0.14);stroke:var(--accent4)"/>
+        <text class="tmb" x="379" y="142" text-anchor="middle" style="fill:var(--accent4)">IPv6</text>
+        <rect class="bxd" x="412" y="124" width="52" height="28" rx="4"/><text class="tm" x="438" y="142" text-anchor="middle">dati</text>
+        <rect x="582" y="124" width="66" height="28" rx="4" style="fill:rgba(37,99,235,0.14);stroke:var(--accent4)"/>
+        <text class="tmb" x="615" y="142" text-anchor="middle" style="fill:var(--accent4)">IPv6</text>
+        <rect class="bxd" x="648" y="124" width="52" height="28" rx="4"/><text class="tm" x="674" y="142" text-anchor="middle">dati</text>
+        <text class="tm" x="347" y="164" text-anchor="middle">il campo Protocollo = 41 dice "dentro c'è un pacchetto IPv6"</text>
+      </svg>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <h3 style="color:var(--accent4);">"4to6" — tunneling IPv4 di pacchetti IPv6 <span class="book-ref">RFC 2529</span></h3>
+        <p>L'host sorgente incapsula i pacchetti IPv6 in pacchetti IPv4 e li invia nel tunnel; l'host di destinazione li <strong>decapsula</strong> e ritrova il pacchetto IPv6.</p>
+        <p style="margin-top:6px;">Il tunnel è di tipo <strong>multicast</strong>: la rete IPv4 fa da <em>Ethernet virtuale</em> e i nodi IPv6 vedono tutta la rete come un'unica <strong>LAN IPv6 virtuale</strong>. Serve a host IPv6 isolati, senza un router IPv6 sul loro collegamento.</p>
+        <p style="margin-top:6px;font-size:0.8rem;"><strong>In English:</strong> la RFC lo riassume così: <em>"It uses IPv4 multicast as a 'virtual Ethernet'."</em> Il nome ufficiale è <strong>6over4</strong>.</p>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent3);">6to4 — tunnel automatico <span class="book-ref">RFC 3056 · RFC 6343</span></h3>
+        <p>Pensato per un dispositivo che usa IPv6 ma vive in un ambiente (es. Internet) dove il provider offre solo IPv4. L'<strong>indirizzo IPv4 viene integrato nell'indirizzo IPv6</strong>: il router di destinazione lo legge e sa dove inviare il pacchetto.</p>
+        <p style="margin-top:6px;">Sulle reti globali è difficile da gestire per le complicazioni di <strong>routing</strong> che introduce: il suo uso si limita a reti locali più o meno grandi.</p>
+        <p style="margin-top:6px;font-size:0.8rem;color:var(--muted);">Oggi è in disuso (RFC 7526, 2015): resta utile per capire come un indirizzo può "contenerne" un altro.</p>
+      </div>
+    </div>
+    <div class="callout callout-blue">
+      <span class="callout-icon">🧭</span>
+      <span>Il tunneling è la tecnica <strong>più usata</strong> per superare l'incompatibilità tra reti IPv4 e IPv6: crea un collegamento <strong>punto-punto</strong> tra due estremi. Attenzione ai nomi del libro: sia "4to6" sia "6to4" trasportano <strong>IPv6 dentro IPv4</strong>; cambia il modo in cui il tunnel viene costruito.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L5: INDIRIZZO 6TO4 ═══ -->
+<div class="slide" data-section="ipv6" data-l="L5">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent4)"></div>
+    <h2 style="color:var(--accent4)">6to4: come si costruisce l'indirizzo</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="one-col" style="gap:11px;">
+    <div class="card">
+      <h3 style="color:var(--accent4);">Struttura dell'indirizzo IPv6 a 128 bit (bit 0 = il più significativo)</h3>
+      <div class="proto-header">
+        <div class="proto-row">
+          <div class="proto-cell hl-yel">bit 0–15</div>
+          <div class="proto-cell hl-blue w2">bit 16–47</div>
+          <div class="proto-cell hl">bit 48–63</div>
+          <div class="proto-cell w4">bit 64–127</div>
+        </div>
+        <div class="proto-row">
+          <div class="proto-cell hl-yel">prefisso 6to4<br><strong>2002</strong> (esadecimale)</div>
+          <div class="proto-cell hl-blue w2">indirizzo <strong>IPv4</strong> pubblico<br>scritto in esadecimale</div>
+          <div class="proto-cell hl">identificativo<br>della subnet</div>
+          <div class="proto-cell w4">identificativo dell'interfaccia fisica<br>(64 bit)</div>
+        </div>
+        <div class="proto-row">
+          <div class="proto-cell hl-yel"><strong>2002</strong></div>
+          <div class="proto-cell hl-blue w2"><strong>A001:0120</strong></div>
+          <div class="proto-cell hl">0001</div>
+          <div class="proto-cell w4">…:…:…:…</div>
+        </div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="col">
+        <div class="card">
+          <h3 style="color:var(--accent3);">L'esempio del libro: 160.1.1.32</h3>
+          <table class="stp-table">
+            <tr><th>Ottetto</th><th>160</th><th>1</th><th>1</th><th>32</th></tr>
+            <tr><td><strong>Esadecimale</strong></td><td class="mono">A0</td><td class="mono">01</td><td class="mono">01</td><td class="mono">20</td></tr>
+          </table>
+          <p style="margin-top:8px;">Si uniscono a coppie: <code>A001</code> e <code>0120</code>. Un solo IPv4 pubblico corrisponde a un intero blocco <strong>/48</strong>:</p>
+          <p style="margin-top:6px;text-align:center;"><span class="mono" style="font-size:1.05rem;color:var(--accent1);font-weight:700;">2002:A001:0120::/48</span></p>
+          <p style="margin-top:6px;">Restano liberi i 16 bit della subnet: <strong>65.536 sottoreti /64</strong> per ogni indirizzo IPv4.</p>
+        </div>
+        <details class="qa" style="--qc:var(--accent3);">
+          <summary>Esercizio: prefisso 6to4 del router NAT dell'esempio, 75.120.30.12?</summary>
+          <div class="ans">75 = <code>4B</code>, 120 = <code>78</code>, 30 = <code>1E</code>, 12 = <code>0C</code> → <strong class="mono">2002:4B78:1E0C::/48</strong></div>
+        </details>
+        <details class="qa" style="--qc:var(--accent3);">
+          <summary>Esercizio: e per il server 200.92.10.10?</summary>
+          <div class="ans">200 = <code>C8</code>, 92 = <code>5C</code>, 10 = <code>0A</code>, 10 = <code>0A</code> → <strong class="mono">2002:C85C:0A0A::/48</strong> (abbreviabile in <code>2002:c85c:a0a::/48</code>)</div>
+        </details>
+      </div>
+      <div class="col">
+        <div class="card">
+          <h3 style="color:var(--accent1);">Calcolatore 6to4 <span class="extra-badge">Interattivo</span></h3>
+          <p>Scrivi un indirizzo IPv4 pubblico (prima fai il conto a mano, poi verifica):</p>
+          <div class="calc-row" style="margin-top:8px;">
+            <input type="text" id="c64-in" value="160.1.1.32" spellcheck="false" autocomplete="off" aria-label="Indirizzo IPv4">
+            <button class="btn-s" id="c64-btn">Calcola</button>
+          </div>
+          <div class="calc-out" id="c64-out"></div>
+        </div>
+        <div class="callout callout-red">
+          <span class="callout-icon">⚠️</span>
+          <span>Serve un IPv4 <strong>pubblico</strong>: un indirizzo privato (es. <code>192.168.1.1</code>) non è raggiungibile su Internet, quindi non può identificare l'estremo di un tunnel.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L6: LA TERZA ZONA ═══ -->
+<div class="slide" data-section="dmz" data-l="L6">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent2)"></div>
+    <h2 style="color:var(--accent2)">La DMZ — DeMilitarized Zone</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent2);">Sicurezza perimetrale e zone</h3>
+        <p>La <strong>sicurezza perimetrale</strong> protegge la rete nei punti in cui tocca il mondo esterno. Una tecnica molto efficace è <strong>dividere la rete in zone</strong> in base al tipo di traffico e alla funzione.</p>
+        <p style="margin-top:6px;">Nei casi più semplici le zone sono due, ai lati del firewall:</p>
+        <ul style="margin-top:4px;">
+          <li><strong style="color:var(--accent1);">LAN</strong>: il segmento privato e protetto, con host e server riservati all'uso interno</li>
+          <li><strong style="color:var(--accent2);">WAN</strong>: la parte esterna, con gli apparati di routing verso Internet e le sedi remote dell'azienda</li>
+        </ul>
+      </div>
+      <div class="card" style="border-left:3px solid var(--accent3);">
+        <h3 style="color:var(--accent3);">La terza zona</h3>
+        <p>Spesso serve una <strong>terza zona</strong>, la <strong>DMZ</strong>: un'area in cui sia il traffico che arriva dalla WAN sia quello che arriva dalla LAN è <strong>fortemente limitato e controllato</strong>.</p>
+        <p style="margin-top:6px;">Ci si mettono i server che devono <strong>offrire servizi all'esterno</strong>, senza compromettere la sicurezza della rete interna.</p>
+      </div>
+      <div class="callout callout-blue">
+        <span class="callout-icon">🪖</span>
+        <span>Il nome viene dal linguaggio militare: la <em>zona demilitarizzata</em> è la fascia di territorio cuscinetto tra due Stati, dove nessuno dei due può schierare truppe.</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card diagram">
+        <h3 style="color:var(--accent2);">Tre zone, un firewall al centro</h3>
+        <svg viewBox="0 0 440 262">
+          <rect class="z2" x="4" y="6" width="132" height="146" rx="10"/>
+          <text class="tmb" x="14" y="24" style="fill:var(--accent2)">WAN</text>
+          <use href="#i-cloud" class="cm" x="22" y="30" width="96" height="60"/>
+          <text class="ts" x="70" y="67" text-anchor="middle">Internet</text>
+          <line class="ln" x1="70" y1="88" x2="70" y2="104"/>
+          <use href="#i-router" class="cm" x="48" y="104" width="44" height="30"/>
+          <line class="ln" x1="92" y1="119" x2="196" y2="88"/>
+          <use href="#i-fw" class="c2" x="196" y="64" width="50" height="40"/>
+          <text class="tmb" x="221" y="58" text-anchor="middle" style="fill:var(--accent2)">firewall</text>
+          <line class="ln" x1="246" y1="84" x2="320" y2="84"/>
+          <rect class="z1" x="300" y="6" width="136" height="146" rx="10"/>
+          <text class="tmb" x="310" y="24" style="fill:var(--accent1)">LAN</text>
+          <use href="#i-switch" class="cm" x="320" y="74" width="54" height="20"/>
+          <line class="ln" x1="336" y1="94" x2="330" y2="108"/><line class="ln" x1="360" y1="94" x2="400" y2="104"/>
+          <use href="#i-pc" class="cm" x="310" y="106" width="38" height="34"/>
+          <use href="#i-server" class="cm" x="388" y="96" width="28" height="38"/>
+          <text class="tm" x="382" y="122" text-anchor="end">DB</text>
+          <text class="tm" x="368" y="46" text-anchor="middle">uffici, database</text>
+          <line class="ln" x1="221" y1="104" x2="221" y2="176"/>
+          <rect class="z3" x="118" y="172" width="206" height="84" rx="10"/>
+          <text class="tmb" x="128" y="190" style="fill:var(--accent3)">DMZ</text>
+          <use href="#i-server" class="c3" x="170" y="196" width="28" height="38"/>
+          <text class="tm" x="184" y="248" text-anchor="middle">web</text>
+          <use href="#i-server" class="c3" x="236" y="196" width="28" height="38"/>
+          <text class="tm" x="250" y="248" text-anchor="middle">mail</text>
+          <text class="tm" x="300" y="190" text-anchor="end">servizi pubblici</text>
+        </svg>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">📦</span>
+        <span>La DMZ è una <strong>sottorete</strong> della rete aziendale raggiungibile sia dai dipendenti (via LAN) sia dagli utenti esterni (via Internet): un'<strong>area pubblica protetta</strong>.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L6: FRONT-END / BACK-END ═══ -->
+<div class="slide" data-section="dmz" data-l="L6">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent2)"></div>
+    <h2 style="color:var(--accent2)">Front-end in DMZ, back-end in LAN</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent3);">Cosa si mette nella DMZ</h3>
+        <p>In DMZ vanno i server <strong>front-end</strong>; i corrispondenti <strong>back-end</strong> restano in LAN. Di solito un front-end comunica <strong>solo con il suo back-end</strong> e solo sulle porte TCP/UDP strettamente necessarie.</p>
+        <ul style="margin-top:6px;">
+          <li><strong>Posta elettronica</strong> (il caso più comune): in DMZ il server che pubblica il servizio <strong>SMTP</strong>, ed eventualmente webmail, antispam e antivirus; in LAN il server con il database delle caselle</li>
+          <li><strong>Application server</strong>: offrono all'esterno un'interfaccia verso un database che resta isolato in LAN</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent4);">Coppie tipiche <span class="extra-badge">Approfondimento</span></h3>
+        <table class="stp-table">
+          <tr><th>Front-end (DMZ)</th><th>Back-end (LAN)</th><th>Unica porta aperta</th></tr>
+          <tr><td>Sito web / e-commerce</td><td>Database MySQL</td><td class="mono">TCP 3306</td></tr>
+          <tr><td>Gateway di posta SMTP</td><td>Server delle caselle</td><td class="mono">TCP 25</td></tr>
+          <tr><td>Registro elettronico (app)</td><td>Database SQL Server</td><td class="mono">TCP 1433</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card diagram">
+        <h3 style="color:var(--accent2);">Se un server viene violato…</h3>
+        <svg viewBox="0 0 440 236">
+          <text class="tmb" x="105" y="16" text-anchor="middle" style="fill:var(--accent2)">server in LAN</text>
+          <text class="tmb" x="335" y="16" text-anchor="middle" style="fill:var(--accent1)">server in DMZ</text>
+          <line class="lnd" x1="220" y1="4" x2="220" y2="232"/>
+          <rect class="z1" x="8" y="26" width="200" height="168" rx="9"/>
+          <use href="#i-server" class="c2" x="88" y="36" width="30" height="40"/>
+          <text class="tmb" x="128" y="58" style="fill:var(--accent2)">☠</text>
+          <use href="#i-pc" class="cm" x="18" y="128" width="38" height="34"/>
+          <use href="#i-pc" class="cm" x="84" y="140" width="38" height="34"/>
+          <use href="#i-server" class="cm" x="160" y="128" width="28" height="38"/>
+          <path class="ln s2" d="M96,78 L44,124" marker-end="url(#ah2)"/>
+          <path class="ln s2" d="M103,78 L103,136" marker-end="url(#ah2)"/>
+          <path class="ln s2" d="M110,78 L166,124" marker-end="url(#ah2)"/>
+          <text class="ts" x="108" y="214" text-anchor="middle">nessun isolamento:</text>
+          <text class="ts" x="108" y="228" text-anchor="middle">raggiunge tutti gli host</text>
+          <rect class="z3" x="232" y="26" width="98" height="78" rx="9"/>
+          <use href="#i-server" class="c2" x="266" y="34" width="30" height="40"/>
+          <text class="tmb" x="304" y="56" style="fill:var(--accent2)">☠</text>
+          <text class="tm" x="240" y="98" style="fill:var(--accent3)">DMZ</text>
+          <use href="#i-fw" class="c2" x="342" y="100" width="40" height="32"/>
+          <rect class="z1" x="232" y="140" width="200" height="54" rx="9"/>
+          <use href="#i-pc" class="cm" x="244" y="150" width="34" height="30"/>
+          <use href="#i-pc" class="cm" x="290" y="150" width="34" height="30"/>
+          <use href="#i-server" class="cm" x="388" y="146" width="26" height="36"/>
+          <text class="tm" x="382" y="170" text-anchor="end">DB</text>
+          <path class="ln s2" d="M290,76 L268,138" marker-end="url(#ah2)"/>
+          <text class="tmb" x="270" y="124" style="fill:var(--accent2);font-size:16px">✕</text>
+          <path class="lnd s1" d="M300,70 C360,70 400,100 401,142" marker-end="url(#ah1)"/>
+          <text class="tm" x="350" y="62" style="fill:var(--accent1)">solo 3306</text>
+          <text class="ts" x="332" y="214" text-anchor="middle">il firewall limita i danni:</text>
+          <text class="ts" x="332" y="228" text-anchor="middle">la LAN resta irraggiungibile</text>
+        </svg>
+      </div>
+      <div class="callout callout-red">
+        <span class="callout-icon">🔓</span>
+        <span>Se un servizio <strong>in LAN</strong> viene compromesso per una vulnerabilità, l'aggressore può raggiungere gli altri host: in LAN non c'è isolamento. Se succede <strong>in DMZ</strong>, arrivare alla LAN è molto difficile, perché il traffico tra front-end e back-end è fortemente limitato dal firewall.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L6: TIPI DI DMZ ═══ -->
+<div class="slide" data-section="dmz" data-l="L6">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent2)"></div>
+    <h2 style="color:var(--accent2)">Tipi di DMZ: vicolo cieco e zona cuscinetto</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card diagram short" style="border-top:3px solid var(--accent3);">
+        <h3 style="color:var(--accent3);">Vicolo cieco <span class="book-ref">three-legged firewall</span></h3>
+        <svg viewBox="0 0 320 188">
+          <use href="#i-cloud" class="cm" x="122" y="0" width="76" height="48"/>
+          <text class="tm" x="160" y="32" text-anchor="middle">Internet</text>
+          <line class="ln" x1="160" y1="46" x2="160" y2="58"/>
+          <use href="#i-router" class="cm" x="140" y="58" width="40" height="27"/>
+          <line class="ln" x1="160" y1="85" x2="160" y2="98"/>
+          <use href="#i-fw" class="c2" x="138" y="98" width="44" height="35"/>
+          <text class="tm" x="190" y="96" style="fill:var(--accent2)">1 firewall</text>
+          <text class="tm" x="190" y="108" style="fill:var(--accent2)">3 porte</text>
+          <line class="ln" x1="138" y1="116" x2="84" y2="140"/>
+          <line class="ln" x1="182" y1="116" x2="240" y2="140"/>
+          <rect class="z3" x="8" y="138" width="130" height="46" rx="8"/>
+          <text class="tmb" x="18" y="166" style="fill:var(--accent3)">DMZ</text>
+          <use href="#i-server" class="c3" x="64" y="144" width="22" height="30"/><use href="#i-server" class="c3" x="94" y="144" width="22" height="30"/>
+          <rect class="z1" x="182" y="138" width="130" height="46" rx="8"/>
+          <text class="tmb" x="192" y="166" style="fill:var(--accent1)">LAN</text>
+          <use href="#i-pc" class="cm" x="232" y="146" width="30" height="27"/><use href="#i-pc" class="cm" x="270" y="146" width="30" height="27"/>
+          <path class="lnd s2" d="M122,160 Q150,150 178,160" marker-end="url(#ah2)"/>
+          <text class="tmb" x="152" y="178" text-anchor="middle" style="fill:var(--accent2);font-size:14px">✕</text>
+        </svg>
+        <p style="margin-top:6px;">Un <strong>solo firewall</strong> con una porta verso la WAN, una verso la LAN e una verso la DMZ. Dall'esterno (e dall'interno) si può entrare in DMZ, ma <strong>dalla DMZ non si accede alla LAN</strong>: come in un vicolo cieco, si esce solo dalla strada da cui si è entrati.</p>
+        <p style="margin-top:6px;">Esempio nel libro: la fig. 12 della Lezione 4, dove il proxy-firewall separa la stanza server (DMZ) dagli uffici (LAN).</p>
+        <ul style="margin-top:6px;">
+          <li style="color:var(--accent1);"><span style="color:var(--ct);">Economico: un solo apparato</span></li>
+          <li style="color:var(--accent2);"><span style="color:var(--ct);">Se il firewall cede, tutte le zone sono esposte <span class="extra-badge" style="font-size:0.55rem;">Approf.</span></span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card diagram short" style="border-top:3px solid var(--accent1);">
+        <h3 style="color:var(--accent1);">Zona cuscinetto <span class="book-ref">cfr. fig. 20 · back-to-back</span></h3>
+        <svg viewBox="0 0 320 188">
+          <use href="#i-cloud" class="cm" x="4" y="2" width="70" height="44"/>
+          <text class="tm" x="39" y="31" text-anchor="middle">Internet</text>
+          <line class="ln" x1="72" y1="24" x2="84" y2="24"/>
+          <use href="#i-router" class="cm" x="84" y="11" width="38" height="26"/>
+          <line class="ln" x1="122" y1="24" x2="138" y2="24"/>
+          <use href="#i-fw" class="c2" x="138" y="6" width="42" height="34"/>
+          <text class="tm" x="159" y="54" text-anchor="middle" style="fill:var(--accent2)">external FW</text>
+          <line class="ln" x1="180" y1="24" x2="206" y2="24"/>
+          <rect class="z3" x="206" y="4" width="110" height="80" rx="8"/>
+          <text class="tmb" x="216" y="22" style="fill:var(--accent3)">DMZ</text>
+          <use href="#i-switch" class="cm" x="222" y="30" width="44" height="16"/>
+          <use href="#i-server" class="c3" x="240" y="50" width="20" height="28"/><use href="#i-server" class="c3" x="276" y="50" width="20" height="28"/>
+          <line class="ln" x1="244" y1="84" x2="244" y2="100"/>
+          <use href="#i-fw" class="c2" x="223" y="100" width="42" height="34"/>
+          <text class="tm" x="210" y="122" text-anchor="end" style="fill:var(--accent2)">internal FW</text>
+          <line class="ln" x1="244" y1="134" x2="244" y2="142"/>
+          <rect class="z1" x="90" y="142" width="226" height="42" rx="8"/>
+          <text class="tmb" x="100" y="168" style="fill:var(--accent1)">LAN</text>
+          <use href="#i-pc" class="cm" x="150" y="148" width="30" height="27"/><use href="#i-pc" class="cm" x="190" y="148" width="30" height="27"/><use href="#i-server" class="cm" x="270" y="146" width="22" height="32"/>
+        </svg>
+        <p style="margin-top:6px;">Si aggiunge un <strong>secondo firewall</strong>: l'<strong>external firewall</strong> separa la rete pubblica dalla DMZ, l'<strong>internal firewall</strong> separa la DMZ dalla LAN. Chi arriva in DMZ dall'esterno, per attaccare i dati in LAN deve superare un <strong>secondo firewall dedicato</strong>.</p>
+        <ul style="margin-top:6px;">
+          <li style="color:var(--accent1);"><span style="color:var(--ct);">Sicurezza ancora maggiore per i database in LAN</span></li>
+          <li style="color:var(--accent1);"><span style="color:var(--ct);">Buona pratica: due firewall di <strong>produttori diversi</strong>, così una sola vulnerabilità non basta <span class="extra-badge" style="font-size:0.55rem;">Approf.</span></span></li>
+        </ul>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">🧅</span>
+        <span>Architetture più complesse possono avere <strong>più DMZ distinte</strong>, ognuna con la sua policy. Dove la sicurezza è vitale la DMZ è <strong>stratificata</strong>: più di due firewall.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — L6: POLICY DELLA DMZ ═══ -->
+<div class="slide" data-section="dmz" data-l="L6">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent2)"></div>
+    <h2 style="color:var(--accent2)">La policy di una DMZ: chi può parlare con chi</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col-l">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent2);">Matrice del traffico fra le zone <span class="extra-badge">Approfondimento</span></h3>
+        <table class="stp-table">
+          <tr><th>Da → A</th><th>Ammesso?</th><th>Esempio</th></tr>
+          <tr><td><strong>Internet → DMZ</strong></td><td class="mid-cell">Solo i servizi pubblicati</td><td>HTTPS 443 verso il web server, SMTP 25 verso il server di posta</td></tr>
+          <tr class="row-bad"><td><strong>Internet → LAN</strong></td><td class="bad-cell">Mai</td><td>Nessuna connessione iniziata dall'esterno (passano solo le risposte)</td></tr>
+          <tr><td><strong>DMZ → LAN</strong></td><td class="mid-cell">Solo front-end → back-end</td><td>Web server → database, solo TCP 3306</td></tr>
+          <tr><td><strong>LAN → DMZ</strong></td><td class="ok-cell">Sì</td><td>Uso dei servizi, gestione dei server da parte dei tecnici</td></tr>
+          <tr><td><strong>LAN → Internet</strong></td><td class="ok-cell">Sì</td><td>Navigazione, tramite NAT/PAT ed eventualmente il proxy</td></tr>
+          <tr><td><strong>DMZ → Internet</strong></td><td class="mid-cell">Limitato</td><td>Aggiornamenti, DNS, invio della posta in uscita</td></tr>
+        </table>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">🔑</span>
+        <span>La riga più importante è la terza: è quella che trasforma la DMZ in un <strong>vicolo cieco</strong>. Più la porta DMZ → LAN è stretta, meno vale per un attaccante conquistare un server pubblico.</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent1);">Come si "pubblica" un server della DMZ?</h3>
+        <p>I server in DMZ hanno di solito indirizzi <strong>privati</strong>. Per renderli raggiungibili da Internet si usa lo <strong>Static NAT</strong> (Lezione 5), oppure il <em>port forwarding</em> di una sola porta:</p>
+<pre style="margin-top:6px;"><span class="cmt">! IP pubblico .13 → web server in DMZ</span>
+<span class="cmd">ip nat inside source static</span>
+   <span class="arg">172.16.0.10 75.120.30.13</span>
+
+<span class="cmt">! solo la porta 443 dell'IP .12 → web server</span>
+<span class="cmd">ip nat inside source static</span> tcp
+   <span class="arg">172.16.0.10 443 75.120.30.12 443</span></pre>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent4);">Le lezioni si incastrano</h3>
+        <ul>
+          <li><strong>Firewall + ACL</strong> (L3) applicano la matrice</li>
+          <li>Il <strong>reverse proxy</strong> (L4) spesso vive in DMZ davanti ai server web</li>
+          <li><strong>Static NAT</strong> (L5) pubblica i server, il <strong>PAT</strong> fa uscire la LAN</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — ESERCIZIO DI SINTESI ═══ -->
+<div class="slide" data-section="eser">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">Esercizio di sintesi — Pixelworks S.r.l.</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <div class="card" style="border-left:3px solid var(--accent3);">
+        <h3 style="color:var(--accent3);">Lo scenario</h3>
+        <p>La software house <strong>Pixelworks</strong> ha:</p>
+        <ul style="margin-top:4px;">
+          <li><strong>40 PC</strong> per i dipendenti</li>
+          <li>un <strong>sito web</strong> pubblico (HTTPS) che legge i dati da un <strong>database clienti</strong> MySQL</li>
+          <li>un <strong>server di posta</strong> che deve ricevere email da Internet</li>
+        </ul>
+        <p style="margin-top:6px;">L'ISP fornisce <strong>tre indirizzi pubblici</strong>: <code>75.120.30.12</code>, <code>.13</code>, <code>.14</code>. La direzione vuole la massima sicurezza per il database clienti.</p>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent4);">Consegne</h3>
+        <ol style="padding-left:18px;font-size:0.88rem;color:var(--ct);line-height:1.6;">
+          <li>Scegli il tipo di DMZ e assegna ogni server a una zona</li>
+          <li>Proponi un indirizzamento privato per LAN e DMZ</li>
+          <li>Decidi quale tipo di NAT usare per i PC e per i server</li>
+          <li>Scrivi la policy del firewall, in ordine</li>
+          <li>Spiega perché la regola verso il database non usa <code>any</code></li>
+        </ol>
+      </div>
+    </div>
+    <div class="col" style="gap:7px;">
+      <details class="qa" style="--qc:var(--accent3);">
+        <summary>Soluzione 1 — DMZ e zone</summary>
+        <div class="ans"><strong>Zona cuscinetto</strong> (due firewall), visto che il database è prezioso. In <strong>DMZ</strong>: web server e server SMTP (front-end). In <strong>LAN</strong>: i 40 PC, il database clienti e le caselle di posta (back-end).</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent3);">
+        <summary>Soluzione 2 — Indirizzamento</summary>
+        <div class="ans">LAN <code>192.168.10.0/24</code> (DB <code>192.168.10.50</code>) · DMZ <code>172.16.0.0/24</code>: web <code>172.16.0.10</code>, mail <code>172.16.0.20</code>. Due blocchi privati diversi rendono le regole più leggibili.</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent3);">
+        <summary>Soluzione 3 — NAT</summary>
+        <div class="ans"><strong>PAT</strong> (overload) su <code>75.120.30.12</code> per tutti i PC. <strong>Static NAT</strong> per i server: <code>75.120.30.13 ↔ 172.16.0.10</code> (web), <code>75.120.30.14 ↔ 172.16.0.20</code> (mail).</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent3);">
+        <summary>Soluzione 4 — Policy del firewall</summary>
+        <div class="ans">
+          <table class="stp-table" style="margin-top:2px;">
+            <tr><th>#</th><th>Azione</th><th>Da</th><th>A</th><th>Porta</th></tr>
+            <tr><td>1</td><td class="ok-cell">permit</td><td class="mono">any</td><td class="mono">172.16.0.10</td><td class="mono">TCP 443</td></tr>
+            <tr><td>2</td><td class="ok-cell">permit</td><td class="mono">any</td><td class="mono">172.16.0.20</td><td class="mono">TCP 25</td></tr>
+            <tr><td>3</td><td class="ok-cell">permit</td><td class="mono">172.16.0.10</td><td class="mono">192.168.10.50</td><td class="mono">TCP 3306</td></tr>
+            <tr><td>4</td><td class="ok-cell">permit</td><td class="mono">192.168.10.0/24</td><td class="mono">any</td><td class="mono">any</td></tr>
+            <tr><td>5</td><td class="bad-cell">deny</td><td class="mono">any</td><td class="mono">any</td><td class="mono">any</td></tr>
+          </table>
+          Con un firewall <strong>stateful</strong> le risposte alle connessioni aperte passano da sole.
+        </div>
+      </details>
+      <details class="qa" style="--qc:var(--accent3);">
+        <summary>Soluzione 5 — Perché non <code>any</code>?</summary>
+        <div class="ans">Principio del <strong>minimo privilegio</strong>: solo il web server deve leggere il database, e solo sulla porta 3306. Se venisse violato il server di posta, non avrebbe comunque una strada verso il database.</div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — FISSA LE CONOSCENZE 3–4 ═══ -->
+<div class="slide" data-section="eser">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">Fissa le conoscenze — Lezioni 3 e 4</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col" style="gap:7px;">
+      <div class="book-ref" style="color:var(--accent2);">LEZIONE 3 — FIREWALL E ACL</div>
+      <details class="qa" style="--qc:var(--accent2);">
+        <summary>A che cosa serve il firewall?</summary>
+        <div class="ans">Protegge la rete nel punto in cui si collega all'esterno: filtra i pacchetti in entrata e in uscita secondo una policy, bloccando intrusioni e traffico non consentito.</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent2);">
+        <summary>Quali sono le 3 categorie di firewall, in base al livello TCP/IP in cui operano?</summary>
+        <div class="ans"><strong>Application Level</strong> (livello Application, analizza il contenuto, es. il proxy); <strong>Packet Filter</strong> (Network e Transport, solo gli header); <strong>Stateful Packet Inspection</strong> (Transport, tiene traccia dello stato delle connessioni in una tabella).</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent2);">
+        <summary>Che cosa sono le ACL?</summary>
+        <div class="ans">Elenchi ordinati di istruzioni <code>permit</code>/<code>deny</code> applicati alle interfacce di un router per filtrare i pacchetti in entrata e in uscita.</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent2);">
+        <summary>Per quali motivi si usano le ACL?</summary>
+        <div class="ans">Dare un livello base di sicurezza (limitare l'accesso a reti o sottoreti), gestire il traffico migliorando le prestazioni, decidere quali tipi di traffico ammettere (es. email sì, Telnet no).</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent2);">
+        <summary>Perché è importante l'ordine in cui sono scritte?</summary>
+        <div class="ans">Il router le legge in sequenza e si ferma alla <strong>prima</strong> che corrisponde: le altre vengono ignorate. Le condizioni più specifiche e restrittive vanno quindi in cima.</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent2);">
+        <summary>Che differenza c'è tra ACL standard ed estese?</summary>
+        <div class="ans"><strong>Standard</strong>: controllano solo l'IP sorgente e vanno vicino alla destinazione. <strong>Estese</strong>: controllano sorgente, destinazione, protocollo e porta e vanno vicino alla sorgente.</div>
+      </details>
+    </div>
+    <div class="col" style="gap:7px;">
+      <div class="book-ref" style="color:var(--accent4);">LEZIONE 4 — IL PROXY SERVER</div>
+      <details class="qa" style="--qc:var(--accent4);">
+        <summary>Che cos'è un Proxy Server?</summary>
+        <div class="ans">Un programma (o apparato) che fa da intermediario tra client e server: riceve la richiesta del client, la inoltra al server e gli restituisce la risposta. Lavora di solito a livello Application.</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent4);">
+        <summary>Quali compiti può svolgere?</summary>
+        <div class="ans">Connettività, privacy (nasconde l'IP del client), caching, monitoraggio, amministrazione (regole, banda, filtri sulle pagine), filtraggio a livello Application, restrizioni (creazione di una terza zona, la DMZ).</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent4);">
+        <summary>Quali sono le 3 categorie principali di Proxy Server?</summary>
+        <div class="ans"><strong>Single Proxy Topology</strong> (un proxy per tutta la rete, per pochi client); <strong>Multiple Proxy Vertically</strong> (proxy secondari collegati a un primario, gerarchia); <strong>Multiple Proxy Horizontally</strong> (proxy di pari livello con bilanciamento del carico e repository sincronizzati).</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent4);">
+        <summary>Domanda in più: cache HIT o MISS? Il proxy riceve la richiesta di una pagina che ha già salvato 5 minuti fa e che vale ancora un'ora.</summary>
+        <div class="ans"><strong>HIT</strong>: risponde subito dalla cache, senza generare traffico verso Internet.</div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — FISSA LE CONOSCENZE 5–6 ═══ -->
+<div class="slide" data-section="eser">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">Fissa le conoscenze — Lezioni 5 e 6</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col">
+    <div class="col" style="gap:7px;">
+      <div class="book-ref" style="color:var(--accent1);">LEZIONE 5 — NAT E PAT</div>
+      <details class="qa" style="--qc:var(--accent1);">
+        <summary>In che cosa consiste la tecnica NAT attuata dai router?</summary>
+        <div class="ans">Il router sostituisce nell'header IP l'indirizzo sorgente o destinazione con un altro e registra la corrispondenza in una tabella. Uso tipico: far uscire su Internet una LAN privata con un solo IP pubblico.</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent1);">
+        <summary>Quali sono le 3 funzionalità del NAT?</summary>
+        <div class="ans"><strong>Static NAT</strong>, <strong>Dynamic NAT</strong>, <strong>PAT</strong>. In senso Cisco: corrispondenza fissa 1:1; pool di indirizzi pubblici assegnati dinamicamente; molti host su un IP distinti dalla porta.</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent1);">
+        <summary>In che cosa consiste la tecnica PAT?</summary>
+        <div class="ans">Traduce anche le porte: con un solo IP pubblico gestisce fino a 2<sup>16</sup> connessioni, distinguendo i client dalla porta esterna. Rapporto 1:N fra IP del server di destinazione e IP dei client.</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent1);">
+        <summary>Quali sono i 3 meccanismi di convivenza IPv4/IPv6?</summary>
+        <div class="ans">Dual-stack, conversion (NAT-PT), tunneling.</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent1);">
+        <summary>Che cosa consente di fare NAT-PT? E quando il NAT con IPv6 non serve?</summary>
+        <div class="ans">Fa comunicare direttamente reti solo IPv6 e reti solo IPv4 traducendo indirizzi e header. Non serve se la rete è interamente IPv6 e si collega a un provider IPv6.</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent1);">
+        <summary>Che cosa si intende per 4to6 e per 6to4?</summary>
+        <div class="ans"><strong>4to6</strong>: pacchetti IPv6 incapsulati in IPv4, con il multicast IPv4 usato come LAN virtuale (RFC 2529). <strong>6to4</strong>: tunnel automatico in cui l'indirizzo IPv6 (prefisso <code>2002</code>) contiene l'IPv4 pubblico del sito, che riceve un blocco /48 (RFC 3056).</div>
+      </details>
+    </div>
+    <div class="col" style="gap:7px;">
+      <div class="book-ref" style="color:var(--accent2);">LEZIONE 6 — LA DMZ</div>
+      <details class="qa" style="--qc:var(--accent2);">
+        <summary>Perché la DMZ è detta terza zona?</summary>
+        <div class="ans">Perché si aggiunge alle due zone che stanno ai lati del firewall, LAN e WAN: è un'area intermedia in cui il traffico proveniente da entrambe è fortemente limitato e controllato.</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent2);">
+        <summary>In quali due modi si può realizzare una DMZ e in che cosa differiscono?</summary>
+        <div class="ans"><strong>Vicolo cieco</strong>: un solo firewall con porte verso WAN, LAN e DMZ; dalla DMZ non si entra in LAN. <strong>Zona cuscinetto</strong>: due firewall, external (Internet–DMZ) e internal (DMZ–LAN); per arrivare alla LAN bisogna superarli entrambi.</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent2);">
+        <summary>Per che cosa viene normalmente utilizzata la DMZ?</summary>
+        <div class="ans">Per ospitare i server che offrono servizi all'esterno (web, posta SMTP, application server front-end) senza esporre la rete interna e i dati in LAN.</div>
+      </details>
+      <details class="qa" style="--qc:var(--accent2);">
+        <summary>Domanda in più: un server web in DMZ ha IP 172.16.0.10. Come lo raggiungono gli utenti su Internet?</summary>
+        <div class="ans">Con uno <strong>Static NAT</strong> (o un port forwarding della 443) che associa un IP pubblico all'indirizzo privato del server, più una regola del firewall che ammette HTTPS verso quel server.</div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — MAPPA CONCETTUALE ═══ -->
+<div class="slide" data-section="mappa">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">Mappa concettuale — Lezioni 3–6</h2>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px;flex:1;">
+    <div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px;flex:1;align-items:center;">
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div class="card" style="border-left:3px solid var(--accent2);">
+          <h3 style="font-size:0.82rem;color:var(--accent2);">Firewall (L3)</h3>
+          <p style="font-size:0.75rem;">Separa LAN e WAN · policy · Application Level · Packet Filter · Stateful</p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--accent3);">
+          <h3 style="font-size:0.82rem;color:var(--accent3);">ACL (L3)</h3>
+          <p style="font-size:0.75rem;">Regole in sequenza · primo match · deny any implicito · standard / estese</p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--accent4);">
+          <h3 style="font-size:0.82rem;color:var(--accent4);">Proxy Server (L4)</h3>
+          <p style="font-size:0.75rem;">Intermediario · caching · privacy · single / vertical / horizontal</p>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+        <div style="background:rgba(217,119,6,0.15);border:2px solid var(--accent3);border-radius:12px;padding:14px 24px;text-align:center;">
+          <div style="font-size:1.1rem;font-weight:800;color:var(--accent3);letter-spacing:-1px;">RETE AZIENDALE</div>
+          <div style="font-size:1.1rem;font-weight:800;color:var(--accent3);letter-spacing:-1px;">SICURA ED EFFICIENTE</div>
+          <div style="font-size:0.72rem;color:var(--muted);margin-top:3px;">Unità 2 · Lezioni 3–6</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;">
+          <div style="background:rgba(220,38,38,0.1);border:1px solid rgba(220,38,38,0.3);border-radius:8px;padding:8px;text-align:center;">
+            <div style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accent2);font-size:0.72rem;">FILTRARE</div>
+            <div style="font-size:0.65rem;color:var(--muted);">firewall e ACL decidono<br>cosa passa</div>
+          </div>
+          <div style="background:rgba(37,99,235,0.1);border:1px solid rgba(37,99,235,0.3);border-radius:8px;padding:8px;text-align:center;">
+            <div style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accent4);font-size:0.72rem;">INTERMEDIARE</div>
+            <div style="font-size:0.65rem;color:var(--muted);">il proxy parla<br>al posto del client</div>
+          </div>
+          <div style="background:rgba(5,150,105,0.1);border:1px solid rgba(5,150,105,0.3);border-radius:8px;padding:8px;text-align:center;">
+            <div style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accent1);font-size:0.72rem;">TRADURRE</div>
+            <div style="font-size:0.65rem;color:var(--muted);">NAT e PAT: privato ↔ pubblico<br>NAT-PT: IPv6 ↔ IPv4</div>
+          </div>
+          <div style="background:rgba(217,119,6,0.1);border:1px solid rgba(217,119,6,0.3);border-radius:8px;padding:8px;text-align:center;">
+            <div style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accent3);font-size:0.72rem;">SEPARARE</div>
+            <div style="font-size:0.65rem;color:var(--muted);">la DMZ isola i servizi<br>pubblici dalla LAN</div>
+          </div>
+        </div>
+        <div style="background:rgba(37,99,235,0.1);border:1px solid rgba(37,99,235,0.3);border-radius:8px;padding:8px 20px;text-align:center;">
+          <div style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accent4);font-size:0.72rem;">→ LABORATORI PACKET TRACER</div>
+          <div style="font-size:0.65rem;color:var(--muted);">L8 ACL standard ed estese · L9 NAT statico e dinamico</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div class="card" style="border-left:3px solid var(--accent1);">
+          <h3 style="font-size:0.82rem;color:var(--accent1);">NAT e PAT (L5)</h3>
+          <p style="font-size:0.75rem;">Tabella delle socket · Static · Dynamic · PAT · 1:1 contro 1:N</p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--accent4);">
+          <h3 style="font-size:0.82rem;color:var(--accent4);">NAT per IPv6 (L5)</h3>
+          <p style="font-size:0.75rem;">Dual-stack · NAT-PT · tunneling 4to6 e 6to4 (2002::/16)</p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--accent2);">
+          <h3 style="font-size:0.82rem;color:var(--accent2);">DMZ (L6)</h3>
+          <p style="font-size:0.75rem;">Terza zona · front-end / back-end · vicolo cieco · zona cuscinetto</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE — RIEPILOGO ═══ -->
+<div class="slide" data-section="riepilogo">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent1)"></div>
+    <h2 style="color:var(--accent1)">Riepilogo — Lezioni 3–6</h2>
+  </div>
+  <div class="two-col">
+    <div style="display:flex;flex-direction:column;gap:9px;">
+      <div class="card" style="border-top:3px solid var(--accent2);">
+        <h3 style="color:var(--accent2);">🔴 L3 — Firewall e ACL</h3>
+        <ul>
+          <li>Il firewall filtra il traffico <strong>in entrata e in uscita</strong> tra LAN e WAN secondo una <strong>policy</strong></li>
+          <li>Categorie: <strong>Application Level</strong> (contenuto, lento), <strong>Packet Filter</strong> (header, veloce), <strong>Stateful</strong> (header + stato delle connessioni)</li>
+          <li>Whitelist ≈ default deny, blacklist ≈ default allow</li>
+          <li>ACL: lette in <strong>sequenza</strong>, vince il <strong>primo match</strong>, in fondo <code>deny any</code></li>
+          <li>Standard (solo sorgente) → vicino alla destinazione · Estese → vicino alla sorgente</li>
+        </ul>
+      </div>
+      <div class="card" style="border-top:3px solid var(--accent4);">
+        <h3 style="color:var(--accent4);">🔵 L4 — Proxy Server</h3>
+        <ul>
+          <li>Intermediario tra client e server, di solito a livello Application</li>
+          <li>Compiti: connettività, privacy, <strong>caching</strong>, monitoraggio, amministrazione, filtraggio, restrizioni</li>
+          <li>Topologie: <strong>single</strong>, <strong>multiple vertically</strong> (primario e secondari), <strong>multiple horizontally</strong> (pari livello, bilanciamento)</li>
+        </ul>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:9px;">
+      <div class="card" style="border-top:3px solid var(--accent1);">
+        <h3 style="color:var(--accent1);">🟢 L5 — NAT, PAT e IPv6</h3>
+        <ul>
+          <li>NAT: il router riscrive gli indirizzi e tiene la <strong>tabella delle socket</strong>; il traffico non registrato viene scartato</li>
+          <li>NAT con rapporto <strong>1:1</strong>; PAT con rapporto <strong>1:N</strong> grazie alle porte (2<sup>16</sup>)</li>
+          <li>Cisco: Static (1:1 fisso) · Dynamic (pool) · PAT/overload (N:1)</li>
+          <li>IPv4 ↔ IPv6: <strong>dual-stack</strong>, <strong>NAT-PT</strong>, <strong>tunneling</strong>; 6to4 = <code>2002:</code> + IPv4 in esadecimale → /48</li>
+        </ul>
+      </div>
+      <div class="card" style="border-top:3px solid var(--accent3);">
+        <h3 style="color:var(--accent3);">🟡 L6 — DMZ</h3>
+        <ul>
+          <li>Terza zona fra LAN e WAN per i server che offrono servizi all'esterno</li>
+          <li><strong>Front-end</strong> in DMZ, <strong>back-end</strong> in LAN, solo le porte necessarie</li>
+          <li><strong>Vicolo cieco</strong>: 1 firewall a 3 porte · <strong>Zona cuscinetto</strong>: external + internal firewall</li>
+        </ul>
+      </div>
+      <div class="callout callout-green">
+        <span class="callout-icon">🚀</span>
+        <span><strong>Prossimi passi:</strong> i laboratori Packet Tracer dell'Unità — Lezione 8 (ACL standard ed estese) e Lezione 9 (NAT statico e dinamico).</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /stage -->
+
+<div id="nav">
+  <button id="btn-prev" disabled>← Indietro</button>
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+  <button id="btn-next">Avanti →</button>
+  <div id="section-label"></div>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let current = 0;
+
+  const sectionNames = {
+    'intro':     'Introduzione',
+    'fw':        'L3 · Firewall',
+    'acl':       'L3 · ACL',
+    'proxy':     'L4 · Proxy Server',
+    'nat':       'L5 · NAT',
+    'pat':       'L5 · PAT',
+    'ipv6':      'L5 · NAT per IPv6',
+    'dmz':       'L6 · DMZ',
+    'eser':      'Esercizi e verifica',
+    'mappa':     'Mappa Concettuale',
+    'riepilogo': 'Riepilogo'
+  };
+
+  // numerazione automatica nell'intestazione delle slide (es. "L3 · 05/34")
+  slides.forEach(function (s, i) {
+    var num = s.querySelector('.section-num');
+    if (!num) return;
+    var n = String(i + 1).padStart(2, '0') + '/' + String(total).padStart(2, '0');
+    num.textContent = s.dataset.l ? s.dataset.l + ' · ' + n : n;
+  });
+
+  function goTo(idx) {
+    if (idx < 0 || idx >= total) return;
+    const prev = current;
+    slides[prev].classList.remove('active');
+    slides[prev].classList.add('exit');
+    setTimeout(() => slides[prev].classList.remove('exit'), 420);
+    current = idx;
+    slides[current].classList.add('active');
+
+    document.getElementById('slide-counter').textContent =
+      String(current + 1).padStart(2,'0') + ' / ' + String(total).padStart(2,'0');
+    document.getElementById('progress-fill').style.width =
+      ((current + 1) / total * 100) + '%';
+    document.getElementById('btn-prev').disabled = current === 0;
+    document.getElementById('btn-next').disabled = current === total - 1;
+
+    const sec = slides[current].dataset.section || '';
+    document.getElementById('section-label').textContent = sectionNames[sec] || '';
+  }
+
+  document.getElementById('btn-prev').addEventListener('click', () => goTo(current - 1));
+  document.getElementById('btn-next').addEventListener('click', () => goTo(current + 1));
+
+  document.addEventListener('keydown', e => {
+    // nei campi di testo le frecce servono a muovere il cursore
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') goTo(current + 1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   goTo(current - 1);
+  });
+
+  goTo(0);
+
+  function toggleTheme() {
+    const html = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    document.getElementById('theme-btn').textContent = isDark ? '◐ Dark' : '◑ Light';
+  }
+
+  let _touchStartX = 0, _touchStartY = 0;
+  document.addEventListener('touchstart', function(e) {
+    _touchStartX = e.touches[0].clientX;
+    _touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', function(e) {
+    var dx = e.changedTouches[0].clientX - _touchStartX;
+    var dy = e.changedTouches[0].clientY - _touchStartY;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
+      if (dx < 0) goTo(current + 1);
+      else        goTo(current - 1);
+    }
+  }, { passive: true });
+
+  // collegamenti cliccabili: data-goto="sezione", "numero" oppure "#id-slide"
+  (function () {
+    var all = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    function jump(i) { goTo(i); }
+    document.querySelectorAll('[data-goto]').forEach(function (el) {
+      var v = el.getAttribute('data-goto'), t = -1;
+      if (/^[0-9]+$/.test(v)) {
+        t = parseInt(v, 10) - 1;
+      } else if (v.charAt(0) === '#') {
+        for (var j = 0; j < all.length; j++) { if ('#' + all[j].id === v) { t = j; break; } }
+      } else {
+        for (var k = 0; k < all.length; k++) {
+          if (all[k].dataset.section === v) { t = k; break; }
+        }
+      }
+      if (t < 0 || t >= all.length) return;
+      el.classList.add('ov-link');
+      el.setAttribute('role', 'link');
+      el.setAttribute('tabindex', '0');
+      el.addEventListener('click', function () { jump(t); });
+      el.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jump(t); }
+      });
+    });
+  })();
+
+  /* ═══ SIMULATORE ACL — il primo match vince ═══ */
+  (function () {
+    var listEl = document.getElementById('acl-list');
+    var pktEl  = document.getElementById('pkt-list');
+    var verdictEl = document.querySelector('#acl-verdict .verdict');
+    var verdictBox = document.getElementById('acl-verdict');
+    if (!listEl) return;
+
+    var BASE = [
+      { act: 'deny',   proto: 'tcp', src: '192.168.1.66/32', dst: 'any',          port: 80,
+        txt: 'tcp host 192.168.1.66 any eq 80' },
+      { act: 'permit', proto: 'tcp', src: '192.168.1.0/24',  dst: '10.0.0.80/32', port: 80,
+        txt: 'tcp 192.168.1.0 0.0.0.255 host 10.0.0.80 eq 80' },
+      { act: 'permit', proto: 'tcp', src: '192.168.1.0/24',  dst: 'any',          port: 443,
+        txt: 'tcp 192.168.1.0 0.0.0.255 any eq 443' },
+      { act: 'deny',   proto: 'tcp', src: 'any',             dst: 'any',          port: 23,
+        txt: 'tcp any any eq 23' }
+    ];
+    var IMPLICIT = { act: 'deny', proto: 'ip', src: 'any', dst: 'any', implicit: true, txt: 'ip any any   (implicito)' };
+
+    var PKTS = [
+      { id: 'A', src: '192.168.1.20', dst: '10.0.0.80',    proto: 'tcp', port: 80,  label: 'web interno (HTTP)' },
+      { id: 'B', src: '192.168.1.66', dst: '10.0.0.80',    proto: 'tcp', port: 80,  label: 'web interno dal PC .66' },
+      { id: 'C', src: '192.168.1.66', dst: '151.101.1.69', proto: 'tcp', port: 443, label: 'sito esterno HTTPS' },
+      { id: 'D', src: '192.168.1.20', dst: '10.0.0.80',    proto: 'tcp', port: 23,  label: 'Telnet al server' },
+      { id: 'E', src: '192.168.1.20', dst: '8.8.8.8',      proto: 'udp', port: 53,  label: 'richiesta DNS' },
+      { id: 'F', src: '192.168.1.20', dst: '151.101.1.69', proto: 'tcp', port: 80,  label: 'sito esterno HTTP' }
+    ];
+
+    var rules = BASE.slice();
+    var swapped = false;
+    var token = 0;
+
+    function ipInt(s) { return s.split('.').reduce(function (a, o) { return a * 256 + (+o); }, 0); }
+    function inNet(ip, cidr) {
+      if (cidr === 'any') return true;
+      var p = cidr.split('/'), bits = +p[1];
+      var mask = bits === 0 ? 0 : (0xFFFFFFFF << (32 - bits)) >>> 0;
+      return ((ipInt(ip) & mask) >>> 0) === ((ipInt(p[0]) & mask) >>> 0);
+    }
+    function matches(r, k) {
+      if (r.proto !== 'ip' && r.proto !== k.proto) return false;
+      if (!inNet(k.src, r.src) || !inNet(k.dst, r.dst)) return false;
+      if (r.port !== undefined && r.port !== k.port) return false;
+      return true;
+    }
+
+    function render() {
+      var all = rules.concat([IMPLICIT]);
+      listEl.innerHTML = '';
+      all.forEach(function (r, i) {
+        var row = document.createElement('div');
+        row.className = 'acl-row' + (r.implicit ? ' implicit' : '');
+        row.innerHTML = '<span class="n">' + (r.implicit ? '∗' : (i + 1)) + '</span>' +
+          '<span><span class="' + (r.act === 'permit' ? 'p' : 'd') + '">' + r.act + '</span> ' + r.txt + '</span>' +
+          '<span class="st"></span>';
+        listEl.appendChild(row);
+      });
+    }
+
+    var ICONS = { green: '✅', red: '⛔', yellow: '⏳', blue: '👉' };
+    function say(html, kind) {
+      verdictBox.className = 'callout callout-' + kind;
+      verdictBox.querySelector('.callout-icon').textContent = ICONS[kind] || '👉';
+      verdictEl.innerHTML = html;
+    }
+
+    function run(k, btn) {
+      var my = ++token;
+      pktEl.querySelectorAll('.btn-s').forEach(function (b) { b.classList.remove('sel'); });
+      btn.classList.add('sel');
+      render();
+      var rows = listEl.querySelectorAll('.acl-row');
+      var all = rules.concat([IMPLICIT]);
+      say('Pacchetto <strong>' + k.id + '</strong>: <span class="mono">' + k.src + ' → ' + k.dst + ' ' +
+          k.proto.toUpperCase() + '/' + k.port + '</span> … confronto con le regole', 'yellow');
+      var i = 0;
+      (function step() {
+        if (my !== token) return;
+        var r = all[i], row = rows[i];
+        row.classList.add('checking');
+        setTimeout(function () {
+          if (my !== token) return;
+          row.classList.remove('checking');
+          if (matches(r, k)) {
+            row.classList.add(r.act === 'permit' ? 'm-permit' : 'm-deny');
+            row.querySelector('.st').textContent = r.act === 'permit' ? '✓ MATCH' : '✕ MATCH';
+            finish(k, r, i);
+          } else {
+            row.classList.add('nomatch');
+            row.querySelector('.st').textContent = 'no';
+            i++;
+            step();
+          }
+        }, 420);
+      })();
+    }
+
+    function finish(k, r, idx) {
+      var ok = r.act === 'permit';
+      var head = 'Pacchetto <strong>' + k.id + '</strong> (' + k.label + '): ' +
+        (r.implicit ? 'nessuna regola corrisponde → <strong>deny any implicito</strong>: ' : 'corrisponde alla regola <strong>' + (idx + 1) + '</strong> → ') +
+        (ok ? '<strong>PERMESSO</strong>.' : '<strong>SCARTATO</strong>.');
+      var note = '';
+      if (k.id === 'B' && !swapped) note = ' Le regole successive non vengono neppure lette: la 2 lo avrebbe permesso. Ora prova a <strong>scambiare</strong> le regole 1 e 2.';
+      if (k.id === 'B' && swapped)  note = ' Con la regola generica in cima, il PC .66 passa: la regola che doveva bloccarlo non viene mai raggiunta. Per questo le regole <strong>più specifiche</strong> vanno prima.';
+      if (k.id === 'E') note = ' Nessuno l\'ha vietato esplicitamente, ma nessuno l\'ha permesso: i PC non risolvono i nomi e "Internet non va"! Serve una regola <code>permit udp … eq 53</code>.';
+      if (k.id === 'F') note = ' La regola 3 permette solo la porta 443: il semplice HTTP verso l\'esterno resta bloccato.';
+      if (k.id === 'C') note = ' La regola 1 riguarda solo la porta 80, quindi il PC .66 può comunque usare HTTPS.';
+      say(head + note, ok ? 'green' : 'red');
+    }
+
+    PKTS.forEach(function (k) {
+      var b = document.createElement('button');
+      b.className = 'btn-s';
+      b.innerHTML = '<strong>' + k.id + '</strong> · ' + k.src + ' → ' + k.dst + ' · ' + k.proto.toUpperCase() + '/' + k.port +
+        '<br><span style="color:var(--muted);">' + k.label + '</span>';
+      b.addEventListener('click', function () { run(k, b); });
+      pktEl.appendChild(b);
+    });
+
+    document.getElementById('acl-swap').addEventListener('click', function () {
+      token++;
+      var t = rules[0]; rules[0] = rules[1]; rules[1] = t;
+      swapped = !swapped;
+      render();
+      pktEl.querySelectorAll('.btn-s').forEach(function (b) { b.classList.remove('sel'); });
+      say(swapped ? 'Regole 1 e 2 <strong>scambiate</strong>: ora la regola generica sulla rete viene letta per prima. Riprova il pacchetto <strong>B</strong>.'
+                  : 'Ordine originale ripristinato.', 'blue');
+    });
+    document.getElementById('acl-reset').addEventListener('click', function () {
+      token++;
+      rules = BASE.slice(); swapped = false;
+      render();
+      pktEl.querySelectorAll('.btn-s').forEach(function (b) { b.classList.remove('sel'); });
+      say('Scegli un pacchetto: il router confronta le regole <strong>una alla volta, dall\'alto</strong>, e si ferma alla prima che corrisponde.', 'blue');
+    });
+
+    render();
+  })();
+
+  /* ═══ NAT PASSO PER PASSO ═══ */
+  (function () {
+    var dot = document.getElementById('nat-pkt-dot');
+    if (!dot) return;
+    var rect = document.getElementById('nat-pkt-rect');
+    var srcEl = document.getElementById('nat-src'), dstEl = document.getElementById('nat-dst'), dataEl = document.getElementById('nat-data');
+    var row = document.getElementById('nat-row'), textEl = document.getElementById('nat-text');
+    var prevB = document.getElementById('nat-prev'), nextB = document.getElementById('nat-next'), cnt = document.getElementById('nat-count');
+    var Y = 64, CLIENT = 62, ROUTER = 223, SERVER = 487, CLOUD = 360;
+
+    var STEPS = [
+      { text: 'Premi <strong>Passo →</strong> per seguire la richiesta del client.' },
+      { from: CLIENT, to: ROUTER, src: '192.168.1.1:2000', dst: '200.92.10.10:80', data: 'GET /', c: 'var(--accent3)',
+        text: '① Il client <strong>192.168.1.1</strong> chiede una pagina al server <strong>200.92.10.10</strong> sulla porta 80 (HTTP), usando come porta di origine la <strong>2000</strong>.' },
+      { from: ROUTER, to: ROUTER, src: '75.120.30.12:3000', dst: '200.92.10.10:80', data: 'GET /', c: 'var(--accent3)', flash: ['src'], row: true,
+        text: '② Il router NAT sostituisce la <strong>sorgente</strong> con il proprio indirizzo pubblico <strong>75.120.30.12</strong> e la porta <strong>3000</strong>, poi registra la corrispondenza nella tabella.' },
+      { from: ROUTER, to: SERVER, src: '75.120.30.12:3000', dst: '200.92.10.10:80', data: 'GET /', c: 'var(--accent3)', row: true,
+        text: '③ Il pacchetto attraversa Internet. Il server vede arrivare la richiesta dal router: il client resta <strong>nascosto</strong>.' },
+      { from: SERVER, to: ROUTER, src: '200.92.10.10:80', dst: '75.120.30.12:3000', data: 'pagina', c: 'var(--accent1)', flash: ['src', 'dst'], row: true,
+        text: '④ Il server risponde all\'indirizzo da cui ha ricevuto la richiesta: <strong>75.120.30.12</strong>, porta <strong>3000</strong>.' },
+      { from: ROUTER, to: CLIENT, src: '200.92.10.10:80', dst: '192.168.1.1:2000', data: 'pagina', c: 'var(--accent1)', flash: ['dst'], row: true, rowHl: true,
+        text: '⑤ Il router cerca <strong>75.120.30.12:3000</strong> nella tabella, trova la riga e ripristina la <strong>destinazione</strong> originale <strong>192.168.1.1:2000</strong>. Il client riceve la pagina.' },
+      { from: CLOUD, to: ROUTER + 14, src: '203.0.113.9:5555', dst: '75.120.30.12:3389', data: '?', c: 'var(--accent2)', flash: ['src', 'dst'], row: true, drop: true,
+        text: '⑥ Un host esterno prova a collegarsi di sua iniziativa: <strong>nessuna riga</strong> della tabella corrisponde, quindi il router <strong>scarta</strong> il pacchetto.' }
+    ];
+    var cur = 0;
+
+    function place(x, animate) {
+      dot.style.transition = animate ? 'transform 0.7s ease, opacity 0.3s' : 'none';
+      dot.style.transform = 'translate(' + x + 'px,' + Y + 'px)';
+    }
+    function flash(el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+
+    function show(i) {
+      var s = STEPS[i];
+      cur = i;
+      textEl.innerHTML = s.text;
+      cnt.textContent = i + ' / ' + (STEPS.length - 1);
+      prevB.disabled = i === 0;
+      nextB.disabled = i === STEPS.length - 1;
+      [srcEl, dstEl].forEach(function (el) { el.classList.remove('flash', 'hl-yel'); });
+      if (i === 0) {
+        srcEl.textContent = '—'; dstEl.textContent = '—'; dataEl.textContent = '—';
+        row.style.visibility = 'hidden';
+        dot.style.opacity = 0; place(CLIENT, false);
+        return;
+      }
+      srcEl.textContent = s.src; dstEl.textContent = s.dst; dataEl.textContent = s.data;
+      (s.flash || []).forEach(function (f) { var el = f === 'src' ? srcEl : dstEl; el.classList.add('hl-yel'); flash(el); });
+      row.style.visibility = s.row ? 'visible' : 'hidden';
+      row.querySelectorAll('td').forEach(function (td) { td.style.background = s.rowHl ? 'rgba(5,150,105,0.18)' : ''; });
+      rect.style.fill = s.c;
+      dot.style.opacity = 1;
+      place(s.from, false);
+      void dot.getBoundingClientRect();
+      requestAnimationFrame(function () {
+        place(s.to, true);
+        if (s.drop) setTimeout(function () { if (cur === i) dot.style.opacity = 0.25; }, 750);
+      });
+    }
+
+    nextB.addEventListener('click', function () { if (cur < STEPS.length - 1) show(cur + 1); });
+    prevB.addEventListener('click', function () { if (cur > 0) show(cur - 1); });
+    document.getElementById('nat-reset').addEventListener('click', function () { show(0); });
+    show(0);
+  })();
+
+  /* ═══ CALCOLATORE 6TO4 ═══ */
+  (function () {
+    var inp = document.getElementById('c64-in'), out = document.getElementById('c64-out');
+    if (!inp) return;
+    function hex2(n) { return n.toString(16).toUpperCase().padStart(2, '0'); }
+    function calc() {
+      var m = inp.value.trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+      var o = m ? m.slice(1).map(Number) : null;
+      if (!o || o.some(function (x) { return x > 255; })) {
+        out.innerHTML = '<span class="err">Indirizzo IPv4 non valido.</span> Scrivilo nella forma <code>a.b.c.d</code> con valori da 0 a 255.';
+        return;
+      }
+      var warn = '';
+      if (o[0] === 10 || (o[0] === 172 && o[1] >= 16 && o[1] <= 31) || (o[0] === 192 && o[1] === 168))
+        warn = '<span class="err">⚠ Indirizzo privato (RFC 1918): non utilizzabile per 6to4.</span> Il calcolo è mostrato solo per esercizio.<br>';
+      else if (o[0] === 127 || o[0] === 0 || o[0] >= 224 || (o[0] === 169 && o[1] === 254) || (o[0] === 100 && o[1] >= 64 && o[1] <= 127))
+        warn = '<span class="err">⚠ Indirizzo riservato, non pubblico:</span> non utilizzabile per 6to4. Calcolo solo per esercizio.<br>';
+      var h = o.map(hex2);
+      var g1 = h[0] + h[1], g2 = h[2] + h[3];
+      var shortG = function (g) { return parseInt(g, 16).toString(16); };
+      out.innerHTML = warn +
+        o.map(function (x, i) { return x + ' → ' + h[i]; }).join(' &nbsp;·&nbsp; ') + '<br>' +
+        'gruppi: <strong>' + g1 + '</strong> e <strong>' + g2 + '</strong><br>' +
+        '<span class="res">2002:' + g1 + ':' + g2 + '::/48</span><br>' +
+        'forma abbreviata: <span class="mono">2002:' + shortG(g1) + ':' + shortG(g2) + '::/48</span>';
+    }
+    document.getElementById('c64-btn').addEventListener('click', calc);
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') calc(); });
+    calc();
+  })();
+</script>
+</body>
+</html>
