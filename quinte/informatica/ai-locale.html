@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI in locale · Laboratorio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: laboratorio di scuola, chiaro e un po' giocoso, mai banale
+IDEA: banco di lavoro di elettronica: chip, memoria, terminale
+PICTURE: SVG (portatile + telefono + chip, rete neurale, bus di memoria) e widget che funzionano davvero
+COLOUR and TYPE: ardesia notte con corallo, verde acqua e giallo; giorno bianco. Space Grotesk + IBM Plex Sans + JetBrains Mono
+LAYOUT: deck orizzontale a scatto, barra in alto (indice, schermo intero, sole/luna), pager in basso
+*/
+:root{
+  color-scheme:dark;
+  --bg:#0f1418;--bg2:#141b21;--card:#18212a;--card2:#212d38;--line:#2c3a48;
+  --ink:#eaf0f4;--mute:#9db0be;--acc:#ff7a59;--acc2:#36c5b5;--acc3:#ffd166;
+  --ok:#3ddc97;--warn:#ffc04d;--bad:#ff6b78;--code:#0a0f13;--codeink:#d8e3ea;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:#f4f6f8;--bg2:#ffffff;--card:#ffffff;--card2:#eaf0f4;--line:#d6dee6;
+  --ink:#141a20;--mute:#53626d;--acc:#dc4f28;--acc2:#0d8a7e;--acc3:#a8730c;
+  --ok:#17935c;--warn:#b2730a;--bad:#cc3346;--code:#14212b;--codeink:#e3edf3;
+  --shadow:0 8px 22px rgba(20,30,40,.09);
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{font-size:clamp(15px,.55vw + 10px,19px)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 1rem/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;transition:background .3s,color .3s}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.08;margin:0 0 .5em;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(2.2rem,5vw,3.9rem);font-weight:700}
+h2{font-size:clamp(1.6rem,3.1vw,2.6rem);font-weight:700}
+h3{font-size:1.18rem;font-weight:700;margin-bottom:.4em}
+p{margin:.3em 0 .8em}
+a{color:var(--acc2);font-weight:600}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.88em}
+code{background:var(--card2);padding:.08em .38em;border-radius:6px;overflow-wrap:anywhere}
+b,strong{font-weight:600}
+.mute{color:var(--mute)}
+.acc{color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+
+/* ---------- struttura del deck ---------- */
+#deck{position:fixed;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+#deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;display:flex;padding:64px max(4.5vw,16px) 74px}
+.wrap{margin:auto;width:100%;max-width:1200px}
+.js .slide .wrap>*{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}
+.js .slide.on .wrap>*{opacity:1;transform:none}
+.js .slide.on .wrap>*:nth-child(2){transition-delay:.07s}
+.js .slide.on .wrap>*:nth-child(3){transition-delay:.14s}
+.js .slide.on .wrap>*:nth-child(4){transition-delay:.21s}
+.js .slide.on .wrap>*:nth-child(n+5){transition-delay:.28s}
+@media (prefers-reduced-motion:reduce){.js .slide .wrap>*{opacity:1;transform:none;transition:none}}
+
+.topbar{position:fixed;top:0;left:0;right:0;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 max(2vw,10px);z-index:20;background:linear-gradient(var(--bg) 55%,transparent);pointer-events:none}
+.topbar>*{pointer-events:auto}
+.brand{font:700 .95rem "Space Grotesk";display:flex;gap:.45em;align-items:center;white-space:nowrap}
+.tools{display:flex;gap:8px}
+.ibtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ibtn:hover{border-color:var(--acc)}
+.ibtn svg{width:22px;height:22px}
+.sun{color:var(--acc3)}.moon{display:none;color:#5b6b8c}
+:root[data-theme=light] .moon{display:block}:root[data-theme=light] .sun{display:none}
+#progress{position:fixed;top:0;left:0;height:4px;width:0;background:var(--acc);z-index:30;transition:width .3s}
+.pager{position:fixed;bottom:12px;right:max(2vw,10px);display:flex;align-items:center;gap:4px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:var(--shadow)}
+.pager button{width:42px;height:42px;border-radius:50%;border:0;background:var(--card2);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.pager button:hover{background:var(--acc);color:#fff}
+.pager svg{width:20px;height:20px}
+#count{font:600 .85rem "JetBrains Mono";min-width:4.6em;text-align:center}
+@media(max-width:600px){.slide{padding-bottom:84px}}
+.toc{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;justify-content:flex-end}
+.toc[hidden]{display:none}
+.toc nav{width:min(430px,92vw);height:100%;background:var(--bg2);border-left:1px solid var(--line);padding:18px;overflow-y:auto}
+.toc ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.toc li button{width:100%;min-height:44px;display:flex;gap:12px;align-items:center;text-align:left;border:0;border-radius:10px;background:transparent;color:var(--ink);font:500 .95rem "IBM Plex Sans";padding:6px 10px;cursor:pointer}
+.toc li button span{font:600 .8rem "JetBrains Mono";color:var(--mute);width:2em}
+.toc li button:hover,.toc li button.cur{background:var(--card2)}
+.toc li button.cur span{color:var(--acc)}
+
+/* ---------- mattoncini ---------- */
+.kicker{display:inline-flex;gap:.5em;align-items:center;font-weight:600;color:var(--acc);margin-bottom:.7em;font-size:.95rem}
+.lead{font-size:1.18rem;color:var(--mute);max-width:60ch}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2vw,26px);align-items:start}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.8vw,24px);align-items:start}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.5vw,20px);align-items:stretch}
+.split{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(18px,3vw,44px);align-items:center}
+.stretch{align-items:stretch}
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,1.6vw,22px);box-shadow:var(--shadow)}
+.card.hl{border:2px solid var(--acc)}
+.card.hl2{border:2px solid var(--acc2)}
+.card h3 .e{margin-right:.3em}
+.tag{display:inline-block;padding:.18em .65em;border-radius:999px;background:var(--card2);font-size:.85rem;font-weight:600;margin:.15em .2em .15em 0;white-space:nowrap}
+.li{display:flex;gap:.65em;align-items:flex-start;padding:.28em 0}
+.li>.e{flex:none;width:1.45em;text-align:center}
+.callout{border-left:4px solid var(--acc3);background:var(--card2);padding:12px 16px;border-radius:0 12px 12px 0;margin-top:14px}
+.callout.red{border-color:var(--bad)}
+.note{font-size:.8rem;color:var(--mute);margin-top:10px}
+.big{font:700 clamp(2.3rem,5vw,3.5rem)/1 "Space Grotesk";color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:600 .95rem "IBM Plex Sans";min-height:44px;padding:.45em 1em;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--acc2)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{min-height:40px;padding:.3em .75em;font-size:.86rem}
+.btn[aria-pressed=true]{background:var(--acc2);border-color:var(--acc2);color:#fff}
+.meter{display:block;height:12px;border-radius:999px;background:var(--card2);overflow:hidden}
+.meter>b{display:block;height:100%;border-radius:inherit;background:var(--acc2);transition:width .4s}
+figure{margin:0}
+.fig svg{width:100%;height:auto;display:block}
+.memsvg{width:100%;height:auto;max-height:96px;display:block;margin-bottom:6px}
+/* classi per gli SVG */
+.f-card{fill:var(--card)}.f-card2{fill:var(--card2)}.f-bg2{fill:var(--bg2)}.f-code{fill:var(--code)}
+.f-acc{fill:var(--acc)}.f-acc2{fill:var(--acc2)}.f-acc3{fill:var(--acc3)}.f-ink{fill:var(--ink)}.f-mute{fill:var(--mute)}
+.st-line{stroke:var(--line)}.st-acc{stroke:var(--acc)}.st-acc2{stroke:var(--acc2)}.st-bad{stroke:var(--bad)}.st-mute{stroke:var(--mute)}
+.t-mono{font:600 13px "JetBrains Mono",monospace}
+.t-lbl{font:700 15px "Space Grotesk",sans-serif;fill:var(--ink)}
+.t-sm{font:500 12px "IBM Plex Sans",sans-serif;fill:var(--mute)}
+
+/* titolo */
+.hero svg{max-height:60vh}
+/* scaletta */
+.agenda{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px}
+.agenda li{display:grid;grid-template-columns:3.4em 1.8em minmax(0,1fr) 3em;align-items:center;gap:10px;padding:6px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden}
+.agenda li::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:var(--w);background:var(--acc2)}
+.agenda li.lab{border-color:var(--acc)}.agenda li.lab::after{background:var(--acc)}
+.agenda time{font:600 .88rem "JetBrains Mono";color:var(--mute)}
+.agenda small{display:inline;color:var(--mute);font-size:.84rem;margin-left:.35em}
+.agenda em{font-style:normal;font-weight:700;text-align:right;color:var(--acc);white-space:nowrap}
+/* rete neurale */
+.nn line{stroke:var(--line);stroke-width:1.6;transition:stroke .4s,stroke-width .4s}
+.nn line.hot{stroke:var(--acc);stroke-width:3}
+.nn circle{fill:var(--card2);stroke:var(--acc2);stroke-width:3}
+.nn circle.in{stroke:var(--acc3)}.nn circle.out{stroke:var(--acc)}
+/* prossimo token */
+.nt-text{font:500 1.02rem/1.65 "JetBrains Mono",monospace;background:var(--code);color:var(--codeink);padding:16px;border-radius:12px;min-height:8em}
+.nt-prompt{color:#9fb2c0}
+#ntOut span{color:#ffd2c2}#ntOut span.new{background:rgba(255,122,89,.32);border-radius:4px}
+.caret{color:var(--acc);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.nt-cands{display:grid;gap:7px;margin:14px 0}
+.cand{display:grid;grid-template-columns:9em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:.9rem}
+.cand code{white-space:pre}
+.cand .p{text-align:right;font:600 .85rem "JetBrains Mono"}
+.cand:first-child .meter b{background:var(--acc)}
+/* memoria */
+.formula{font:600 clamp(1.15rem,2.3vw,1.8rem)/1.3 "Space Grotesk";padding:16px 22px;border-radius:16px;background:var(--card);border:2px dashed var(--acc2);margin:4px 0 12px}
+.formula small{font-size:.65em;color:var(--mute);font-weight:500}
+.bars{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:10.5em minmax(0,1fr) 5.6em;gap:12px;align-items:center}
+.bar .tr{height:30px;border-radius:8px;background:var(--card2);position:relative}
+.bar .tr>b{position:absolute;inset:0 auto 0 0;border-radius:8px;background:linear-gradient(90deg,var(--acc),var(--acc3))}
+.bar .v{font:700 1rem "JetBrains Mono";text-align:right;white-space:nowrap}
+.mk{position:absolute;top:-5px;bottom:-5px;width:3px;border-radius:2px}
+.mk.a{background:var(--warn)}.mk.b{background:var(--acc2)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 4.6em}.bar .tr{grid-column:1/-1;order:3}}
+/* calcolatore */
+.calc{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media(max-width:900px){.calc{grid-template-columns:minmax(0,1fr)}}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px;margin:0}
+.lbl{font-weight:600;margin:9px 0 5px;font-size:.92rem}
+.dev{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr) minmax(0,1.15fr);gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+.dev:last-child{border-bottom:0}
+.dev.ok .meter b{background:var(--ok)}.dev.warn .meter b{background:var(--warn)}.dev.bad .meter b{background:var(--bad)}
+.dv{font-weight:600;white-space:nowrap;text-align:right}
+@media(max-width:600px){.dev{grid-template-columns:minmax(0,1fr) auto}.dev .meter{grid-column:1/-1;order:3}}
+/* modelli su Mac */
+.mrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 4.6em 1.6em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.mrow:last-child{border-bottom:0}
+.mrow .n{font:600 .88rem "JetBrains Mono";text-align:right;white-space:nowrap}
+.mrow .meter{position:relative;overflow:visible}
+.mrow .meter i{position:absolute;left:100%;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.5}
+.mrow.ok .meter b{background:var(--ok)}.mrow.warn .meter b{background:var(--warn)}.mrow.bad .meter b{background:var(--bad)}
+.memstack{display:flex;height:42px;border-radius:12px;overflow:hidden;font:600 .82rem "IBM Plex Sans";margin:8px 0 14px}
+.memstack span{display:grid;place-items:center;color:#fff;padding:0 6px;text-align:center;line-height:1.1}
+/* MoE */
+.router{margin:6px auto 0;width:max-content;padding:8px 16px;border-radius:12px;background:var(--acc3);color:#1d1604;font-weight:700}
+.experts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.ex{aspect-ratio:1.5;border-radius:12px;border:2px solid var(--line);display:grid;place-items:center;font:700 .95rem "JetBrains Mono";background:var(--card2);transition:all .3s}
+.ex.on{background:var(--acc2);border-color:var(--acc2);color:#fff;transform:scale(1.06);box-shadow:0 0 0 6px color-mix(in srgb,var(--acc2) 25%,transparent)}
+.moetok{font:600 1.05rem "JetBrains Mono";text-align:center;min-height:1.6em}
+.moetok b{color:var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;font-size:.9rem;margin-top:8px}
+/* quantizzazione */
+.qtab td,.qtab th{padding:7px 10px}
+.qfig{position:relative;height:clamp(210px,36vh,330px);background:var(--card);border:1px solid var(--line);border-radius:16px}
+.qfig svg{position:absolute;inset:0;width:100%;height:100%}
+.qbar{fill:var(--acc);opacity:.85}.qdot{fill:var(--ink)}.qlvl{stroke:var(--acc3);stroke-dasharray:3 5;opacity:.7}.q0{stroke:var(--mute);opacity:.6}
+.qstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.stat b{display:block;font:700 1.45rem "Space Grotesk"}
+.stat span{font-size:.8rem;color:var(--mute)}
+@media(max-width:600px){.qstats{grid-template-columns:minmax(0,1fr)}}
+/* tabelle */
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:.8rem}
+td.n,th.n{text-align:right;white-space:nowrap;font-family:"JetBrains Mono",monospace}
+tr.best td{background:color-mix(in srgb,var(--acc2) 15%,transparent)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){
+  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+  .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}
+  .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-family:"IBM Plex Sans"}
+  .cmp.stack td:first-child{padding-inline-start:0;color:var(--acc);font-size:1rem}
+  .cmp.stack td:first-child::before{content:none}
+  .cmp td:nth-child(3){background:none}
+}
+/* terminale e comandi */
+.term{background:var(--code);color:var(--codeink);border-radius:14px;border:1px solid var(--line);overflow:hidden;box-shadow:var(--shadow)}
+.term .bar2{display:flex;align-items:center;gap:6px;padding:7px 10px 7px 12px;background:rgba(255,255,255,.05);font:600 .78rem "JetBrains Mono";color:#9fb2c0}
+.term .bar2 i{width:11px;height:11px;border-radius:50%;background:#ff5f57}.term .bar2 i:nth-child(2){background:#febc2e}.term .bar2 i:nth-child(3){background:#28c840}
+.term .bar2 .cp{margin-left:auto}
+.term pre{margin:0;padding:14px 16px;overflow-x:auto;font:400 .84rem/1.6 "JetBrains Mono",monospace}
+.term .c{color:#7f95a5}.term .k{color:#ffd166}.term .s{color:#7ee0c3}.term .f{color:#ff9b7d}
+.cp{font:600 .78rem "IBM Plex Sans";padding:.3em .8em;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#d8e3ea;cursor:pointer;min-height:36px;white-space:nowrap}
+.cp:hover{border-color:#ffd166}
+.cmds{display:grid;gap:6px}
+.cmd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--code);color:var(--codeink);border-radius:12px;padding:5px 6px 5px 14px;border:1px solid var(--line)}
+.cmd code{background:none;padding:0;color:#ffd2c2;font-size:.9rem}
+.cmd small{display:block;color:#93a8b6;font-size:.78rem;margin-top:0}
+.cmd .cp{min-height:34px}
+/* laboratorio */
+.head-row{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:flex-start}
+.tmr{display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.tmr .tt{font:700 1.1rem "JetBrains Mono";min-width:4.3em}
+.tmr button{width:40px;height:40px;border-radius:50%;border:0;background:var(--card2);color:var(--ink);cursor:pointer;font:600 .9rem "IBM Plex Sans"}
+.tmr button:hover{background:var(--acc);color:#fff}
+.tmr.end .tt{color:var(--bad)}
+.mis{position:relative;padding-top:22px;margin-top:10px}
+.mis .num{position:absolute;top:-12px;left:16px;background:var(--acc);color:#fff;font:700 .82rem "Space Grotesk";padding:3px 11px;border-radius:999px}
+.cl{display:block;background:var(--code);color:#ffd2c2;padding:8px 12px;border-radius:10px;margin:8px 0;font:500 .84rem "JetBrains Mono",monospace;overflow-x:auto;white-space:nowrap}
+#resTab td[contenteditable]{outline:none;min-width:3em}
+#resTab td[contenteditable]:focus{background:var(--card2)}
+#resTab td:empty::before{content:"…";color:var(--mute)}
+.steps{margin:0;padding-left:1.4em}
+.steps li{padding:.25em 0}
+.steps li::marker{color:var(--acc);font-weight:700}
+.minis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.mini{background:var(--card2);border-radius:12px;padding:6px 12px;font-size:.88rem;color:var(--mute)}
+.mini b{display:block;color:var(--ink)}
+@media(max-width:600px){.minis{grid-template-columns:minmax(0,1fr)}}
+.term pre.wrapt{white-space:pre-wrap;font-size:.8rem;padding:10px 14px}
+.term pre.tall{max-height:47vh;overflow:auto}
+.term.mini{margin:8px 0;box-shadow:none}
+.term.mini .bar2{padding:4px 6px 4px 10px}
+.term.mini .cp{min-height:30px;padding:.2em .7em}
+.term.mini pre{font-size:.74rem;padding:8px 12px;line-height:1.5}
+.wtab td,.wtab th{padding:6px 8px}
+.gpures{margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--card2);min-height:6em;font-size:.95rem;border:2px solid transparent}
+.gpures:empty::before{content:"Il risultato comparirà qui.";color:var(--mute)}
+.gpures.ok{border-color:var(--ok)}.gpures.bad{border-color:var(--bad)}.gpures.warn{border-color:var(--warn)}
+.gpures dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:10px 0 0}
+.gpures dt{color:var(--mute)}.gpures dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.cmp th{font-size:.88rem;color:var(--ink);vertical-align:bottom}
+.cmp th .mute{font-weight:400;font-size:.8rem}
+.cmp td:first-child{font-weight:600;color:var(--mute);white-space:nowrap}
+.cmp td:nth-child(3){background:color-mix(in srgb,var(--acc2) 10%,transparent)}
+/* quiz */
+.quiz{max-width:860px;margin-inline:auto}
+.qhead{font-weight:600;color:var(--mute);margin-bottom:6px}
+.qq{font-size:clamp(1.2rem,2.2vw,1.6rem)}
+.qopts{display:grid;gap:10px;margin:14px 0}
+.qo{display:flex;gap:12px;align-items:center;text-align:left;min-height:52px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:500 1rem "IBM Plex Sans";cursor:pointer}
+.qo b{flex:none;width:2em;height:2em;border-radius:50%;display:grid;place-items:center;background:var(--card2)}
+.qo:hover:not(:disabled){border-color:var(--acc2)}
+.qo:disabled{cursor:default;color:var(--ink)}
+.qo.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--card))}
+.qo.ko{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,var(--card))}
+.qx{padding:12px 14px;border-radius:12px;background:var(--card2);margin-bottom:12px}
+.qend{text-align:center;padding:20px}
+/* risorse */
+.links{display:grid;gap:8px}
+.links a{display:block;padding:8px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.links a:hover{border-color:var(--acc2)}
+.links a small{display:block;color:var(--mute);font-weight:400}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<header class="topbar">
+  <div class="brand">🏠🧠 AI in locale</div>
+  <div class="tools">
+    <button class="ibtn" id="tocBtn" aria-label="Indice delle slide" title="Indice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h11"/></svg>
+    </button>
+    <button class="ibtn" id="fsBtn" aria-label="Schermo intero" title="Schermo intero (F)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <button class="ibtn" id="themeBtn" aria-label="Cambia tema" title="Tema chiaro / scuro (T)">
+      <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="currentColor"/><path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="deck">
+
+<!-- 1 TITOLO -->
+<section class="slide" data-title="L'AI in locale">
+  <div class="wrap split">
+    <div>
+      <div class="kicker">🧪 Laboratorio pomeridiano · ITT Ulderico Midossi</div>
+      <h1>L'intelligenza artificiale in locale 🏠</h1>
+      <p class="lead">Far girare un modello linguistico sul tuo PC e sul tuo smartphone: niente cloud, niente abbonamento, anche senza internet.</p>
+      <div class="row" style="margin-top:16px"><span class="tag">⏱️ 2 ore</span><span class="tag">🦙 Ollama</span><span class="tag">💾 Memoria e VRAM</span><span class="tag">🗜️ Quantizzazione</span><span class="tag">📱 Smartphone</span></div>
+      <p class="note">prof. Massimiliano Boni · ← → o scorri per navigare · ☀️/🌙 in alto a destra per il tema</p>
+    </div>
+    <figure class="fig hero">
+      <svg viewBox="0 0 560 420" role="img" aria-label="Un portatile e uno smartphone collegati a un chip di intelligenza artificiale, con il cloud barrato">
+        <circle cx="290" cy="220" r="190" class="f-acc2" opacity=".07"/>
+        <circle cx="290" cy="220" r="128" class="f-acc2" opacity=".07"/>
+        <g transform="translate(30,30)">
+          <g class="f-card2"><circle cx="38" cy="52" r="22"/><circle cx="70" cy="36" r="30"/><circle cx="102" cy="54" r="20"/><rect x="38" y="48" width="64" height="26" rx="6"/></g>
+          <line x1="12" y1="88" x2="130" y2="4" class="st-bad" stroke-width="7" stroke-linecap="round"/>
+        </g>
+        <path d="M296 156 C 290 180 250 178 236 206" class="st-acc2" stroke-width="3" fill="none" stroke-dasharray="6 7"/>
+        <path d="M364 100 C 400 104 432 118 446 140" class="st-acc2" stroke-width="3" fill="none" stroke-dasharray="6 7"/>
+        <g transform="translate(250,44)">
+          <path d="M20 -13V0M40 -13V0M60 -13V0M80 -13V0M20 100v13M40 100v13M60 100v13M80 100v13M-13 20H0M-13 40H0M-13 60H0M-13 80H0M100 20h13M100 40h13M100 60h13M100 80h13" class="st-acc" stroke-width="5" stroke-linecap="round"/>
+          <rect width="100" height="100" rx="18" class="f-acc"/>
+          <g stroke="#fff" stroke-opacity=".75" stroke-width="2"><path d="M28 34L50 26M28 34L50 50M28 34L50 74M28 66L50 26M28 66L50 50M28 66L50 74M50 26L72 40M50 50L72 40M50 74L72 40M50 26L72 62M50 50L72 62M50 74L72 62"/></g>
+          <g fill="#fff"><circle cx="28" cy="34" r="6"/><circle cx="28" cy="66" r="6"/><circle cx="50" cy="26" r="6"/><circle cx="50" cy="50" r="6"/><circle cx="50" cy="74" r="6"/><circle cx="72" cy="40" r="6"/><circle cx="72" cy="62" r="6"/></g>
+        </g>
+        <g transform="translate(52,190)">
+          <rect width="300" height="186" rx="14" class="f-card st-line" stroke-width="3"/>
+          <rect x="14" y="14" width="272" height="156" rx="6" class="f-code"/>
+          <text x="28" y="44" class="t-mono" fill="#ffd166">$ ollama run qwen3.5:4b</text>
+          <text x="28" y="72" class="t-mono" fill="#9fb2c0">&gt;&gt;&gt; Cos'è la VRAM?</text>
+          <rect x="28" y="88" width="210" height="9" rx="4" fill="#36c5b5" opacity=".9"/>
+          <rect x="28" y="106" width="236" height="9" rx="4" fill="#36c5b5" opacity=".6"/>
+          <rect x="28" y="124" width="160" height="9" rx="4" fill="#36c5b5" opacity=".45"/>
+          <rect x="28" y="146" width="10" height="15" fill="#ff7a59"/>
+          <path d="M-26 186 H326 L342 210 H-42 Z" class="f-card2 st-line" stroke-width="3"/>
+        </g>
+        <g transform="translate(396,140)">
+          <rect width="128" height="250" rx="22" class="f-card st-line" stroke-width="3"/>
+          <rect x="9" y="26" width="110" height="206" rx="10" class="f-bg2"/>
+          <text x="18" y="19" class="t-sm">✈️ offline</text>
+          <rect x="18" y="40" width="76" height="26" rx="10" class="f-card2"/>
+          <rect x="44" y="76" width="66" height="22" rx="10" class="f-acc"/>
+          <rect x="18" y="108" width="88" height="40" rx="10" class="f-card2"/>
+          <rect x="52" y="158" width="58" height="22" rx="10" class="f-acc"/>
+          <text x="64" y="222" text-anchor="middle" class="t-sm">Gemma 4 E2B</text>
+          <rect x="44" y="238" width="40" height="4" rx="2" class="f-mute"/>
+        </g>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<!-- 2 SCALETTA -->
+<section class="slide" data-title="Scaletta della lezione">
+  <div class="wrap">
+    <div class="kicker">🗺️ Il piano di oggi</div>
+    <h2>Un po' di teoria, poi mani sulla tastiera</h2>
+    <ol class="agenda">
+      <li style="--w:17%"><time>0:00</time><span>🔁</span><div><b>Ripasso lampo</b><small>reti neurali, pesi, inferenza</small></div><em>5′</em></li>
+      <li style="--w:17%"><time>0:05</time><span>☁️</span><div><b>Cloud contro locale</b><small>e come «parla» un LLM</small></div><em>5′</em></li>
+      <li style="--w:50%"><time>0:10</time><span>💾</span><div><b>Memoria, hardware e taglie dei modelli</b><small>RAM, VRAM, memoria unificata, MoE</small></div><em>15′</em></li>
+      <li style="--w:50%"><time>0:25</time><span>🗜️</span><div><b>Quantizzazione</b><small>e il caso DwarfStar 4</small></div><em>15′</em></li>
+      <li style="--w:33%"><time>0:40</time><span>🧰</span><div><b>Gli strumenti</b><small>Ollama, LM Studio, smartphone e browser</small></div><em>10′</em></li>
+      <li class="lab" style="--w:100%"><time>0:50</time><span>🧪</span><div><b>Laboratorio A: Ollama e smartphone</b><small>missioni a scelta</small></div><em>30′</em></li>
+      <li class="lab" style="--w:100%"><time>1:20</time><span>🌐</span><div><b>Laboratorio B: l'AI nel browser</b><small>costruisci un'app con WebLLM, niente da installare</small></div><em>30′</em></li>
+      <li style="--w:33%"><time>1:50</time><span>🏁</span><div><b>Quiz finale</b><small>e domande</small></div><em>10′</em></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 3 RIPASSO -->
+<section class="slide" data-title="Ripasso lampo">
+  <div class="wrap split">
+    <div>
+      <div class="kicker">🔁 Ripasso lampo · 5 minuti</div>
+      <h2>Cosa sappiamo già</h2>
+      <div class="li"><span class="e">🧩</span><div><b>Machine learning</b>: invece di scrivere le regole a mano, il programma <i>impara</i> una funzione dagli esempi.</div></div>
+      <div class="li"><span class="e">🕸️</span><div><b>Rete neurale</b>: neuroni a strati; ognuno calcola <code>y = f(Σ wᵢ·xᵢ + b)</code>. I numeri <code>w</code> e <code>b</code> sono i <b>parametri</b> (pesi).</div></div>
+      <div class="li"><span class="e">🏋️</span><div><b>Addestramento</b>: si cercano i pesi giusti, su migliaia di GPU per settimane.</div></div>
+      <div class="li"><span class="e">🏃</span><div><b>Inferenza</b>: si usano i pesi già trovati per rispondere. <b>È quello che faremo oggi.</b></div></div>
+      <div class="callout">💡 Un modello è, in pratica, un <b>enorme file di numeri</b>. «Qwen 9B» = circa <b>9 miliardi</b> di pesi.</div>
+    </div>
+    <figure class="fig card">
+      <svg class="nn" id="nn" viewBox="0 0 360 270" role="img" aria-label="Rete neurale con strato di input, due strati nascosti e strato di output"></svg>
+    </figure>
+  </div>
+</section>
+
+<!-- 4 PROSSIMO TOKEN -->
+<section class="slide" data-title="Un LLM prevede il prossimo token">
+  <div class="wrap split">
+    <div>
+      <div class="kicker">🔮 Come «parla» un LLM</div>
+      <h2>Indovina il prossimo pezzetto di testo, poi ripete</h2>
+      <p>LLM = <i>Large Language Model</i>: una rete neurale (Transformer) addestrata a prevedere il <b>token</b> successivo, cioè una parola o un pezzo di parola. Per scrivere una risposta ripete la previsione, token dopo token.</p>
+      <div class="callout">⚠️ Per <b>ogni</b> token il modello deve leggere dalla memoria i suoi pesi. Ricordatevelo: è il motivo per cui la memoria conta così tanto.</div>
+    </div>
+    <div class="card">
+      <div class="nt-text"><span class="nt-prompt">Il protocollo che garantisce la consegna ordinata dei dati è il</span><span id="ntOut"></span><span class="caret">▍</span></div>
+      <div class="nt-cands" id="ntCands" aria-live="polite"></div>
+      <div class="row"><button class="btn pri" id="ntNext">▶ Prossimo token</button><button class="btn" id="ntAuto">⏩ Automatico</button><button class="btn" id="ntReset">↺ Ricomincia</button></div>
+      <p class="note">Probabilità inventate a scopo illustrativo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 CLOUD VS LOCALE -->
+<section class="slide" data-title="Cloud contro locale">
+  <div class="wrap">
+    <div class="kicker">⚖️ Due modi di usare l'AI</div>
+    <h2>Nel cloud o sul tuo dispositivo?</h2>
+    <div class="g2 stretch">
+      <div class="card">
+        <h3><span class="e">☁️</span>Nel cloud <span class="mute" style="font-weight:500;font-size:.8em">ChatGPT, Claude, Gemini…</span></h3>
+        <div class="li"><span class="e">🏆</span><div>I modelli più potenti in assoluto</div></div>
+        <div class="li"><span class="e">🌐</span><div>Serve sempre internet</div></div>
+        <div class="li"><span class="e">📤</span><div>Quello che scrivi passa dai server di un'azienda</div></div>
+        <div class="li"><span class="e">💳</span><div>Limiti di utilizzo o abbonamento</div></div>
+        <div class="li"><span class="e">🪶</span><div>Funziona anche su un telefono vecchio</div></div>
+      </div>
+      <div class="card hl2">
+        <h3><span class="e">🏠</span>In locale <span class="mute" style="font-weight:500;font-size:.8em">Ollama, LM Studio, browser, telefono</span></h3>
+        <div class="li"><span class="e">🔒</span><div>I dati restano sul tuo dispositivo</div></div>
+        <div class="li"><span class="e">✈️</span><div>Funziona offline, anche in modalità aereo</div></div>
+        <div class="li"><span class="e">💸</span><div>Gratis dopo il download (paghi hardware e corrente)</div></div>
+        <div class="li"><span class="e">🛠️</span><div>Scegli tu il modello e lo colleghi ai tuoi programmi</div></div>
+        <div class="li"><span class="e">🐢</span><div>Modelli più piccoli: sanno meno, sbagliano di più e chiedono memoria</div></div>
+      </div>
+    </div>
+    <div class="callout">🎯 <b>Quando conviene il locale?</b> Dati riservati (verbali, dati personali), assenza di rete, prototipi di app, e per capire come funziona davvero un LLM.</div>
+  </div>
+</section>
+
+<!-- 6 MEMORIA COLLO DI BOTTIGLIA -->
+<section class="slide" data-title="Il collo di bottiglia: la memoria">
+  <div class="wrap">
+    <div class="kicker">💾 Hardware</div>
+    <h2>Il vero collo di bottiglia è la memoria</h2>
+    <div class="g3 stretch">
+      <div class="card">
+        <svg class="memsvg" viewBox="0 0 260 112" role="img" aria-label="CPU collegata alla RAM con un bus sottile">
+          <rect x="6" y="18" width="86" height="76" rx="12" class="f-card2 st-line" stroke-width="2"/><text x="49" y="62" text-anchor="middle" class="t-lbl">CPU</text>
+          <rect x="92" y="52" width="76" height="8" class="f-acc2"/>
+          <rect x="168" y="18" width="86" height="76" rx="12" class="f-card2 st-line" stroke-width="2"/>
+          <g class="f-acc3"><rect x="180" y="30" width="12" height="52" rx="2"/><rect x="198" y="30" width="12" height="52" rx="2"/><rect x="216" y="30" width="12" height="52" rx="2"/><rect x="234" y="30" width="10" height="52" rx="2"/></g>
+          <text x="211" y="110" text-anchor="middle" class="t-sm">RAM</text>
+        </svg>
+        <h3>🖥️ PC normale: CPU + RAM</h3>
+        <p><span class="tag">≈ 40–100 GB/s</span></p>
+        <p class="mute">Tanta RAM (8–32 GB) ma «lenta» per l'AI.</p>
+      </div>
+      <div class="card">
+        <svg class="memsvg" viewBox="0 0 260 112" role="img" aria-label="GPU collegata alla VRAM con un bus largo">
+          <rect x="6" y="18" width="86" height="76" rx="12" class="f-card2 st-line" stroke-width="2"/><text x="49" y="62" text-anchor="middle" class="t-lbl">GPU</text>
+          <rect x="92" y="43" width="76" height="26" class="f-acc2"/>
+          <rect x="168" y="18" width="86" height="76" rx="12" class="f-card2 st-line" stroke-width="2"/>
+          <g class="f-acc"><rect x="182" y="32" width="24" height="22" rx="3"/><rect x="216" y="32" width="24" height="22" rx="3"/><rect x="182" y="60" width="24" height="22" rx="3"/><rect x="216" y="60" width="24" height="22" rx="3"/></g>
+          <text x="211" y="110" text-anchor="middle" class="t-sm">VRAM</text>
+        </svg>
+        <h3>🎮 Scheda video: GPU + VRAM</h3>
+        <p><span class="tag">≈ 300–1000+ GB/s</span></p>
+        <p class="mute">Velocissima, ma la VRAM è poca: spesso 8–16 GB.</p>
+      </div>
+      <div class="card">
+        <svg class="memsvg" viewBox="0 0 260 112" role="img" aria-label="Chip Apple con CPU, GPU e memoria unificata nello stesso pacchetto">
+          <rect x="4" y="8" width="252" height="92" rx="16" fill="none" class="st-acc2" stroke-width="2" stroke-dasharray="5 5"/>
+          <rect x="16" y="20" width="84" height="68" rx="12" class="f-card2 st-line" stroke-width="2"/><text x="58" y="52" text-anchor="middle" class="t-lbl">CPU</text><text x="58" y="72" text-anchor="middle" class="t-lbl">GPU</text>
+          <rect x="100" y="46" width="60" height="16" class="f-acc2"/>
+          <rect x="160" y="20" width="84" height="68" rx="12" class="f-card2 st-line" stroke-width="2"/>
+          <g class="f-acc3"><rect x="172" y="32" width="12" height="44" rx="2"/><rect x="190" y="32" width="12" height="44" rx="2"/><rect x="208" y="32" width="12" height="44" rx="2"/><rect x="226" y="32" width="10" height="44" rx="2"/></g>
+          <text x="130" y="111" text-anchor="middle" class="t-sm">stesso chip</text>
+        </svg>
+        <h3>🍏 Apple Silicon: memoria unificata</h3>
+        <p><span class="tag">≈ 120–550 GB/s</span></p>
+        <p class="mute">CPU e GPU usano la stessa memoria: un Mac da 16 GB ha circa 11–12 GB «come VRAM».</p>
+      </div>
+    </div>
+    <div class="callout">⚡ <b>token al secondo ≈ banda di memoria ÷ GB da leggere per ogni token.</b> Esempio: modello da 5 GB, memoria a 100 GB/s → al massimo ~20 token/s. Se il modello non entra tutto nella VRAM, una parte resta nella RAM e la velocità crolla.</div>
+    <p class="note">Valori di banda indicativi (ordini di grandezza): dipendono dal modello di CPU, GPU o chip.</p>
+  </div>
+</section>
+
+<!-- 7 FORMULA -->
+<section class="slide" data-title="Quanta RAM (o VRAM) serve?">
+  <div class="wrap">
+    <div class="kicker">🧮 Conti alla mano</div>
+    <h2>Quanta RAM (o VRAM) serve? Una formula da tenere in tasca</h2>
+    <div class="formula">GB ≈ miliardi di parametri × bit per peso ÷ 8 <small>+ extra (contesto e programma, di solito 1–3 GB)</small></div>
+    <p>Prova con un modello vero, <b>Qwen3.6 27B</b>, scaricato da Ollama in tre versioni. 💽 Il file pesa <b>su disco</b> più o meno quanto occuperà <b>in RAM</b>, perché all'avvio viene caricato tutto; l'extra serve solo mentre il modello lavora.</p>
+    <div class="bars" role="img" aria-label="Qwen3.6 27B: 56 GB a 16 bit, 30 GB a 8 bit, 17 GB a circa 4,8 bit">
+      <div class="bar"><span>16 bit · BF16</span><span class="tr"><b style="width:100%"></b><i class="mk a" style="left:20.5%"></i><i class="mk b" style="left:42.9%"></i></span><span class="v">56 GB</span></div>
+      <div class="bar"><span>8 bit · Q8_0</span><span class="tr"><b style="width:53.6%"></b><i class="mk a" style="left:20.5%"></i><i class="mk b" style="left:42.9%"></i></span><span class="v">30 GB</span></div>
+      <div class="bar"><span>~4,8 bit · Q4_K_M</span><span class="tr"><b style="width:30.4%"></b><i class="mk a" style="left:20.5%"></i><i class="mk b" style="left:42.9%"></i></span><span class="v">17 GB</span></div>
+    </div>
+    <p class="note" style="font-size:.88rem"><span class="sw" style="background:var(--warn)"></span>11,5 GB: quanto un MacBook da 16 GB lascia all'AI &nbsp; <span class="sw" style="background:var(--acc2)"></span>24 GB: una scheda video di fascia alta</p>
+    <div class="callout">✔️ Verifica: 27 × 16 ÷ 8 = 54 → <b>56 GB</b> reali · 27 × 4,8 ÷ 8 ≈ 16 → <b>17 GB</b> reali. La piccola differenza sta già nel file (vocabolario, parte per le immagini…), non nel contesto.</div>
+    <p class="note">Dimensioni dei download di <code>qwen3.6:27b</code> su ollama.com/library (novembre 2026).</p>
+  </div>
+</section>
+
+<!-- 8 CALCOLATORE -->
+<section class="slide" data-title="Calcolatore: ci sta?">
+  <div class="wrap">
+    <div class="kicker">🎛️ Proviamo insieme</div>
+    <h2>Calcolatore: questo modello ci sta?</h2>
+    <div class="calc">
+      <div class="card">
+        <div class="lbl" style="margin-top:0">Modelli pronti</div>
+        <div class="row" id="presets">
+          <button class="btn sm" data-p="0.8">Qwen3.5 0.8B</button>
+          <button class="btn sm" data-p="4">Qwen3.5 4B</button>
+          <button class="btn sm" data-p="9">Qwen3.5 9B</button>
+          <button class="btn sm" data-p="12">Gemma 4 12B</button>
+          <button class="btn sm" data-p="27">Qwen3.6 27B</button>
+          <button class="btn sm" data-p="35" data-a="3">Qwen3.6 35B-A3B</button>
+          <button class="btn sm" data-p="284" data-a="13">DeepSeek V4 Flash</button>
+        </div>
+        <label class="lbl" for="pRange" style="display:block">Parametri: <b id="pVal">9</b> miliardi <span id="moeChip" class="tag" hidden></span></label>
+        <input type="range" id="pRange" min="0" max="1000" step="1" value="500">
+        <div class="lbl">Precisione (bit per peso)</div>
+        <div class="row" id="bitBtns">
+          <button class="btn sm" data-b="16">16 · BF16</button>
+          <button class="btn sm" data-b="8.5">8 · Q8_0</button>
+          <button class="btn sm" data-b="6.6">6 · Q6_K</button>
+          <button class="btn sm" data-b="4.8">4 · Q4_K_M</button>
+          <button class="btn sm" data-b="3.9">3 · Q3_K_M</button>
+          <button class="btn sm" data-b="2.6">2 · Q2_K</button>
+        </div>
+        <div class="lbl">Lunghezza della conversazione (contesto)</div>
+        <div class="row" id="ctxBtns">
+          <button class="btn sm" data-c="0.3">4K token</button>
+          <button class="btn sm" data-c="1.5">32K token</button>
+          <button class="btn sm" data-c="5">128K token</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="mute" style="font-weight:600">RAM (o VRAM) necessaria</div>
+        <div class="big"><span id="needGB">6</span> GB</div>
+        <div class="mute" id="needTxt" style="margin:6px 0 10px;font-size:.88rem"></div>
+        <div id="devList"></div>
+      </div>
+    </div>
+    <p class="note">Stime didattiche: memoria disponibile e velocità sono approssimate (velocità ≈ 60% di banda ÷ GB letti per token). Nei modelli MoE si leggono solo i parametri attivi.</p>
+  </div>
+</section>
+
+<!-- 9 MACBOOK 16 -->
+<section class="slide" data-title="MacBook 16 GB: cosa ci gira?">
+  <div class="wrap split stretch">
+    <div>
+      <div class="kicker">💻 Caso pratico</div>
+      <h2>Un MacBook da 16 GB: cosa ci gira davvero?</h2>
+      <p>macOS lascia alla GPU circa <b>il 75%</b> della memoria unificata: su 16 GB restano <b>≈ 11–12 GB</b> per modello e contesto. Il resto serve a macOS, al browser, alle altre app.</p>
+      <div class="memstack" aria-label="16 GB: circa 4,5 per il sistema e 11,5 per l'AI"><span style="flex:4.5;background:#6b7b88">macOS e app ≈ 4,5 GB</span><span style="flex:11.5;background:var(--acc2)">spazio per l'AI ≈ 11,5 GB</span></div>
+      <div class="card" style="margin-top:6px">
+        <h3>🪟🐧 E su un PC Windows o Linux?</h3>
+        <p style="margin:0">Con una scheda NVIDIA conta la <b>VRAM</b>: 8 GB → fino a ~8B in Q4 · 12 GB → fino a ~12–14B · 24 GB → 27–35B in Q4. Se non entra, Ollama divide il modello fra GPU e CPU (si vede con <code>ollama ps</code>) e rallenta molto.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Modelli contro 11,5 GB disponibili</h3>
+      <div class="mrow ok"><span>Qwen3.5 4B</span><span class="meter"><b style="width:29.6%"></b></span><span class="n">3,4 GB</span><span>✅</span></div>
+      <div class="mrow ok"><span>Qwen3.5 9B</span><span class="meter"><b style="width:57.4%"></b></span><span class="n">6,6 GB</span><span>✅</span></div>
+      <div class="mrow ok"><span>Gemma 4 12B</span><span class="meter"><b style="width:66.1%"></b></span><span class="n">7,6 GB</span><span>✅</span></div>
+      <div class="mrow warn"><span>Qwen3.6 27B a 2 bit*</span><span class="meter"><b style="width:76.5%"></b></span><span class="n">~8,8 GB</span><span>⚠️</span></div>
+      <div class="mrow bad"><span>Qwen3.6 27B</span><span class="meter"><b style="width:100%"></b><i></i></span><span class="n">17 GB</span><span>❌</span></div>
+      <div class="mrow bad"><span>Gemma 4 26B (MoE)</span><span class="meter"><b style="width:100%"></b><i></i></span><span class="n">18 GB</span><span>❌</span></div>
+      <div class="mrow bad"><span>Qwen3.6 35B-A3B</span><span class="meter"><b style="width:100%"></b><i></i></span><span class="n">24 GB</span><span>❌</span></div>
+      <p class="note">Download Ollama con quantizzazione predefinita. *Stima con la formula (27 × 2,6 ÷ 8): ci starebbe, ma a 2 bit la qualità cala molto: è proprio il tema della quantizzazione.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 10 TAGLIE -->
+<section class="slide" data-title="Le taglie dei modelli">
+  <div class="wrap">
+    <div class="kicker">📦 Il catalogo</div>
+    <h2>Le «taglie» dei modelli aperti</h2>
+    <div class="g4">
+      <div class="card">
+        <h3>🐭 Mini<br><span class="mute" style="font-size:.8em">fino a 2B</span></h3>
+        <div class="li"><span class="e">•</span><div>Qwen3.5 0.8B · <b>1,0 GB</b></div></div>
+        <div class="li"><span class="e">•</span><div>Qwen3.5 2B · <b>2,7 GB</b></div></div>
+        <div class="li"><span class="e">•</span><div>Gemma 4 E2B · per i telefoni</div></div>
+        <p class="mute" style="margin-top:8px">📱 Smartphone, PC vecchi. Risposte brevi, riassunti, traduzioni semplici.</p>
+      </div>
+      <div class="card">
+        <h3>🐱 Piccoli<br><span class="mute" style="font-size:.8em">4–12B</span></h3>
+        <div class="li"><span class="e">•</span><div>Qwen3.5 4B · <b>3,4 GB</b></div></div>
+        <div class="li"><span class="e">•</span><div>Qwen3.5 9B · <b>6,6 GB</b></div></div>
+        <div class="li"><span class="e">•</span><div>Gemma 4 12B · <b>7,6 GB</b></div></div>
+        <div class="li"><span class="e">•</span><div>Gemma 4 E4B · telefoni top</div></div>
+        <p class="mute" style="margin-top:8px">💻 PC 8–16 GB, MacBook 16 GB, GPU 8–12 GB. Chat, spiegazioni, codice semplice, immagini.</p>
+      </div>
+      <div class="card">
+        <h3>🐺 Medi<br><span class="mute" style="font-size:.8em">26–35B</span></h3>
+        <div class="li"><span class="e">•</span><div>Qwen3.6 27B · <b>17 GB</b></div></div>
+        <div class="li"><span class="e">•</span><div>Gemma 4 26B MoE · <b>18 GB</b></div></div>
+        <div class="li"><span class="e">•</span><div>Gemma 4 31B · <b>20 GB</b></div></div>
+        <div class="li"><span class="e">•</span><div>Qwen3.6 35B-A3B · <b>24 GB</b></div></div>
+        <p class="mute" style="margin-top:8px">🎮 GPU 24 GB, Mac 32 GB o più. Programmazione seria, agenti.</p>
+      </div>
+      <div class="card">
+        <h3>🐘 Grandi<br><span class="mute" style="font-size:.8em">oltre 100B</span></h3>
+        <div class="li"><span class="e">•</span><div>Qwen3.5 122B · <b>81 GB</b></div></div>
+        <div class="li"><span class="e">•</span><div>DeepSeek V4 Flash · <b>284B</b> (13B attivi)</div></div>
+        <p class="mute" style="margin-top:8px">🧪 Mac 96–128 GB, workstation. Qualità vicina ai modelli del cloud.</p>
+      </div>
+    </div>
+    <p class="note">Dimensioni = file scaricato da Ollama con la quantizzazione predefinita (di solito 4 bit), novembre 2026: è lo spazio su disco e, più o meno, la RAM che servirà, più 1–3 GB mentre il modello lavora. I nomi cambiano ogni pochi mesi: controllate sempre ollama.com/library. Licenze: Qwen e Gemma 4 Apache 2.0, DeepSeek V4 MIT.</p>
+  </div>
+</section>
+
+<!-- 11 MOE -->
+<section class="slide" data-title="Modelli densi e MoE">
+  <div class="wrap split">
+    <div>
+      <div class="kicker">⚡ Leggere le sigle</div>
+      <h2>Cosa vuol dire «35B-A3B»?</h2>
+      <p><b>35B</b> = 35 miliardi di parametri <b>totali</b> · <b>A3B</b> = circa 3 miliardi <b>attivi</b> per ogni token.</p>
+      <div class="li"><span class="e">🧱</span><div><b>Modello denso</b>: ogni token passa per tutti i pesi.</div></div>
+      <div class="li"><span class="e">🧭</span><div><b>Mixture of Experts (MoE)</b>: un <i>router</i> sceglie pochi «esperti» per ogni token.</div></div>
+      <div class="li"><span class="e">💾</span><div>Memoria: serve spazio per <b>tutti</b> i 35B.</div></div>
+      <div class="li"><span class="e">🏎️</span><div>Velocità: simile a un modello da 3B, perché per ogni token si leggono pochi pesi.</div></div>
+      <p class="mute">Altri esempi: Gemma 4 26B A4B (3,8B attivi), DeepSeek V4 Flash (284B totali, 13B attivi).</p>
+    </div>
+    <div class="card">
+      <div class="moetok">token: <b id="moeTok">—</b></div>
+      <div class="router">🧭 Router</div>
+      <div class="experts" id="experts"></div>
+      <div class="row" style="justify-content:center"><button class="btn pri" id="moeBtn">▶ Nuovo token</button></div>
+      <div class="legend"><span>🧠 In memoria: <b>8/8</b> esperti</span><span>⚡ Al lavoro: <b>2/8</b></span></div>
+      <p class="note" style="text-align:center">Schema semplificato: i modelli veri hanno decine o centinaia di esperti per strato.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 QUANTIZZAZIONE IDEA -->
+<section class="slide" data-title="Quantizzazione: l'idea">
+  <div class="wrap split stretch">
+    <div>
+      <div class="kicker">🗜️ Quantizzazione</div>
+      <h2>Meno bit per ogni peso, stesso modello</h2>
+      <p>Di solito ogni peso è salvato in <b>16 bit</b>. Quantizzare vuol dire salvarlo con <b>8, 4 o anche 2 bit</b>: meno «sfumature» possibili, ma il modello occupa molto meno.</p>
+      <div class="li"><span class="e">📏</span><div><b>Come si fa:</b> per ogni blocco di pesi (ad es. 32) si mette un «righello» con 2<sup>b</sup> tacche, dal peso più piccolo al più grande. Di ogni peso si salva solo il <b>numero della tacca</b> più vicina; del blocco, inizio e distanza fra le tacche: <code style="white-space:nowrap">w ≈ minimo + numero × scala</code>.</div></div>
+      <div class="li"><span class="e">🎨</span><div><b>Come una foto</b> con meno colori: da milioni di sfumature a 256, poi a 16. Si riconosce ancora… fino a un certo punto.</div></div>
+      <div class="li"><span class="e">🚀</span><div><b>Doppio vantaggio:</b> meno memoria e più velocità, perché per ogni token si leggono meno byte.</div></div>
+      <div class="callout">🏆 <b>Regola pratica:</b> spesso un modello <b>grande a 4 bit</b> batte un modello <b>piccolo a 16 bit</b> che occupa la stessa memoria. Sotto i 3 bit, invece, la qualità crolla (a meno di trucchi speciali).</div>
+    </div>
+    <div class="card">
+      <h3>📏 Un peso, tre righelli</h3>
+      <p class="mute" style="margin-top:0">Con <b>b</b> bit il righello ha <b>2<sup>b</sup> tacche</b> fra −1 e +1: il peso <code>0,6187</code> finisce sulla tacca più vicina.</p>
+      <svg class="memsvg" style="max-height:none" viewBox="0 0 400 218" role="img" aria-label="Tre righelli da −1 a +1 con 4, 16 e 256 tacche: il peso 0,6187 viene salvato come 0,3333, 0,6000 e 0,6157"><line x1="30" y1="12" x2="46" y2="12" class="st-acc" stroke-width="3"/><text x="52" y="12" dominant-baseline="central" class="t-sm">peso vero 0,6187</text><circle cx="196" cy="12" r="5" class="f-acc2"/><text x="206" y="12" dominant-baseline="central" class="t-sm">valore salvato (tacca più vicina)</text><text x="30" y="42" dominant-baseline="central" class="t-lbl">2 bit · 4 tacche</text><text x="370" y="42" text-anchor="end" dominant-baseline="central" class="t-sm" style="fill:var(--ink)">→ 0,3333 · errore 0,285</text><line x1="30" y1="68" x2="370" y2="68" class="st-mute" stroke-width="1"/><g class="st-mute" stroke-width="1.5"><line x1="30.0" y1="60" x2="30.0" y2="76"/><line x1="143.3" y1="60" x2="143.3" y2="76"/><line x1="256.7" y1="60" x2="256.7" y2="76"/><line x1="370.0" y1="60" x2="370.0" y2="76"/></g><line x1="305.2" y1="54" x2="305.2" y2="82" class="st-acc" stroke-width="3"/><circle cx="256.7" cy="68" r="6" class="f-acc2"/><text x="30" y="98" dominant-baseline="central" class="t-lbl">4 bit · 16 tacche</text><text x="370" y="98" text-anchor="end" dominant-baseline="central" class="t-sm" style="fill:var(--ink)">→ 0,6000 · errore 0,019</text><line x1="30" y1="124" x2="370" y2="124" class="st-mute" stroke-width="1"/><g class="st-mute" stroke-width="1.5"><line x1="30.0" y1="116" x2="30.0" y2="132"/><line x1="52.7" y1="116" x2="52.7" y2="132"/><line x1="75.3" y1="116" x2="75.3" y2="132"/><line x1="98.0" y1="116" x2="98.0" y2="132"/><line x1="120.7" y1="116" x2="120.7" y2="132"/><line x1="143.3" y1="116" x2="143.3" y2="132"/><line x1="166.0" y1="116" x2="166.0" y2="132"/><line x1="188.7" y1="116" x2="188.7" y2="132"/><line x1="211.3" y1="116" x2="211.3" y2="132"/><line x1="234.0" y1="116" x2="234.0" y2="132"/><line x1="256.7" y1="116" x2="256.7" y2="132"/><line x1="279.3" y1="116" x2="279.3" y2="132"/><line x1="302.0" y1="116" x2="302.0" y2="132"/><line x1="324.7" y1="116" x2="324.7" y2="132"/><line x1="347.3" y1="116" x2="347.3" y2="132"/><line x1="370.0" y1="116" x2="370.0" y2="132"/></g><line x1="305.2" y1="110" x2="305.2" y2="138" class="st-acc" stroke-width="3"/><circle cx="302.0" cy="124" r="6" class="f-acc2"/><text x="30" y="154" dominant-baseline="central" class="t-lbl">8 bit · 256 tacche</text><text x="370" y="154" text-anchor="end" dominant-baseline="central" class="t-sm" style="fill:var(--ink)">→ 0,6157 · errore 0,003</text><line x1="30" y1="180" x2="370" y2="180" class="st-mute" stroke-width="1"/><rect x="30" y="173" width="340" height="14" class="f-mute" opacity=".3"/><line x1="305.2" y1="166" x2="305.2" y2="194" class="st-acc" stroke-width="3"/><circle cx="304.7" cy="180" r="6" class="f-acc2"/><text x="30" y="204" text-anchor="middle" dominant-baseline="central" class="t-sm">−1</text><text x="200" y="204" text-anchor="middle" dominant-baseline="central" class="t-sm">0</text><text x="370" y="204" text-anchor="middle" dominant-baseline="central" class="t-sm">+1</text></svg>
+      <div class="callout" style="margin-top:10px">💾 Nel file si salva <b>solo il numero della tacca</b>. Con 4 bit il peso cade sulla tacca <b>12</b>: −1 + 12 × 0,1333 = <b>0,6000</b>.</div>
+      <p class="note">Anche il modello originale a 16 bit (BF16) arrotonda un po': lì 0,6187 diventa 0,6172. Ma è un float, non un righello a tacche uguali.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 13 QUANT VISUALIZER -->
+<section class="slide" data-title="Quantizzazione dal vivo">
+  <div class="wrap">
+    <div class="kicker">🔬 Esperimento</div>
+    <h2>Guarda cosa succede ai pesi togliendo bit</h2>
+    <div class="row" id="qBtns" style="margin-bottom:12px">
+      <button class="btn" data-q="16">16 bit</button><button class="btn" data-q="8">8 bit</button><button class="btn" data-q="4">4 bit</button><button class="btn" data-q="3">3 bit</button><button class="btn" data-q="2">2 bit</button>
+    </div>
+    <div class="qfig"><svg id="qsvg" role="img" aria-label="Quaranta pesi: i punti sono i valori originali, le barre quelli quantizzati"></svg></div>
+    <div class="qstats">
+      <div class="stat"><b id="qLv">16</b><span>livelli possibili per ogni peso</span></div>
+      <div class="stat"><b id="qErr">0%</b><span>errore medio rispetto ai pesi originali</span></div>
+      <div class="stat"><b id="qSz">13,5 GB</b><span>pesi di un modello da 27B a questa precisione</span></div>
+    </div>
+    <p class="note">● punti = pesi originali · barre = pesi quantizzati · linee tratteggiate = livelli disponibili (mostrati fino a 16).</p>
+  </div>
+</section>
+
+<!-- 14 SIGLE -->
+<section class="slide" data-title="GGUF, Q4_K_M e le altre sigle">
+  <div class="wrap split stretch">
+    <div class="card">
+      <h3>📋 Le sigle che troverai sui siti dei modelli</h3>
+      <table class="stack">
+        <thead><tr><th>Sigla</th><th class="n">Bit per peso</th><th>Qualità</th><th class="n">27B, solo pesi</th></tr></thead>
+        <tbody>
+          <tr><td data-l="Sigla"><b>BF16 / F16</b></td><td class="n" data-l="Bit per peso">16</td><td data-l="Qualità">originale</td><td class="n" data-l="27B, solo pesi">54 GB</td></tr>
+          <tr><td data-l="Sigla"><b>Q8_0</b></td><td class="n" data-l="Bit per peso">~8,5</td><td data-l="Qualità">praticamente identica</td><td class="n" data-l="27B, solo pesi">29 GB</td></tr>
+          <tr><td data-l="Sigla"><b>Q6_K</b></td><td class="n" data-l="Bit per peso">~6,6</td><td data-l="Qualità">ottima</td><td class="n" data-l="27B, solo pesi">22 GB</td></tr>
+          <tr><td data-l="Sigla"><b>Q5_K_M</b></td><td class="n" data-l="Bit per peso">~5,7</td><td data-l="Qualità">molto buona</td><td class="n" data-l="27B, solo pesi">19 GB</td></tr>
+          <tr class="best"><td data-l="Sigla"><b>Q4_K_M</b> ✅</td><td class="n" data-l="Bit per peso">~4,8</td><td data-l="Qualità">buona: il compromesso più usato</td><td class="n" data-l="27B, solo pesi">16 GB</td></tr>
+          <tr><td data-l="Sigla"><b>Q3_K_M</b></td><td class="n" data-l="Bit per peso">~3,9</td><td data-l="Qualità">calo visibile</td><td class="n" data-l="27B, solo pesi">13 GB</td></tr>
+          <tr><td data-l="Sigla"><b>Q2_K · IQ2_XXS</b></td><td class="n" data-l="Bit per peso">~2–3</td><td data-l="Qualità">calo forte, salvo trucchi</td><td class="n" data-l="27B, solo pesi">7–9 GB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="kicker">🔤 Come si leggono</div>
+      <div class="li"><span class="e">📄</span><div><b>GGUF</b>: il formato a file unico di llama.cpp, usato da Ollama e LM Studio.</div></div>
+      <div class="li"><span class="e">🔢</span><div><b>Q4</b> = circa 4 bit · <b>K</b> = «k-quant», a blocchi · <b>_S/_M/_L</b> = quanti tensori importanti restano a più bit.</div></div>
+      <div class="li"><span class="e">🎯</span><div><b>imatrix</b>: quantizzazione «calibrata» su testi di esempio, per proteggere i pesi più importanti. Le <b>IQ</b> la usano di solito.</div></div>
+      <div class="li"><span class="e">🍏</span><div><b>MLX</b>: il formato del motore di Apple per i Mac (Ollama ha tag <code>-mlx</code>).</div></div>
+      <div class="li"><span class="e">🟩</span><div><b>NVFP4 · MXFP8</b>: numeri «in virgola mobile» a 4 o 8 bit per le GPU recenti; li trovate già fra i tag di Ollama.</div></div>
+      <p class="note">Bit per peso indicativi (llama.cpp). In Ollama: <code>qwen3.5:9b-q4_K_M</code>, <code>qwen3.5:2b-bf16</code>…</p>
+    </div>
+  </div>
+</section>
+
+<!-- 15 DS4 -->
+<section class="slide" data-title="DwarfStar 4 di Salvatore Sanfilippo">
+  <div class="wrap split stretch">
+    <div>
+      <div class="kicker">⭐ Caso studio · made in Italy</div>
+      <h2>DwarfStar 4 (ds4) di Salvatore Sanfilippo</h2>
+      <p><b>antirez</b>, il siciliano che nel 2009 ha creato <b>Redis</b>, a maggio 2026 ha pubblicato un motore di inferenza in <b>C</b>, open source (licenza MIT), pensato per far girare <b>DeepSeek V4 Flash</b> (284 miliardi di parametri, 13 attivi) su un singolo computer.</p>
+      <div class="li"><span class="e">🎯</span><div><b>Volutamente «stretto»</b>: gira solo con i file GGUF preparati dal progetto. Oggi supporta anche DeepSeek V4 PRO, GLM 5.x e Qwen3.8 Flash Next.</div></div>
+      <div class="li"><span class="e">🗜️</span><div><b>Quantizzazione asimmetrica 2/8 bit</b>: gli esperti (la maggior parte dei pesi, usati a turno) a 2 bit; le parti usate per ogni token restano ad alta precisione.</div></div>
+      <div class="li"><span class="e">💽</span><div><b>KV cache su disco</b>: le conversazioni lunghe si salvano sull'SSD e si riprendono senza ricalcolare tutto.</div></div>
+      <div class="li"><span class="e">🤖</span><div><b>Server per agenti</b>: si collega a strumenti come Claude Code, Codex o OpenCode.</div></div>
+    </div>
+    <div class="card">
+      <h3>284 miliardi di pesi: quanto pesano?</h3>
+      <div class="bars">
+        <div class="bar"><span>Tutto a 16 bit</span><span class="tr"><b style="width:100%"></b></span><span class="v">≈ 570 GB</span></div>
+        <div class="bar"><span>Ricetta ds4 2/8 bit</span><span class="tr"><b style="width:20%;background:var(--acc2)"></b></span><span class="v">&lt; 128 GB</span></div>
+      </div>
+      <p class="note">284 × 16 ÷ 8 ≈ 570 GB. Con la ricetta di ds4 il modello gira su Mac da 96 GB o più, su NVIDIA DGX Spark o su AMD Strix Halo.</p>
+      <div class="callout red">⚠️ <b>Attenzione:</b> non è un programma per PC deboli. Porta un modello quasi «da datacenter» su <b>un</b> computer di fascia alta.</div>
+      <div class="callout">💡 <b>La lezione per noi:</b> non tutti i pesi sono uguali. Si comprime di più ciò che si usa di meno e si protegge ciò che si usa sempre.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 STRUMENTI -->
+<section class="slide" data-title="Gli strumenti per PC">
+  <div class="wrap">
+    <div class="kicker">🧰 Gli attrezzi</div>
+    <h2>Tre strumenti per far girare i modelli sul PC</h2>
+    <div class="g3 stretch">
+      <div class="card hl">
+        <h3>🦙 Ollama</h3>
+        <p class="mute" style="margin-top:0">Il più semplice · Windows, macOS, Linux</p>
+        <div class="li"><span class="e">⌨️</span><div>Un comando scarica e avvia un modello</div></div>
+        <div class="li"><span class="e">💬</span><div>App con chat su Windows e macOS</div></div>
+        <div class="li"><span class="e">🔌</span><div>API su <code>localhost:11434</code>, anche compatibile OpenAI</div></div>
+        <div class="li"><span class="e">🍏</span><div>Sui Mac può usare MLX, il motore di Apple</div></div>
+      </div>
+      <div class="card">
+        <h3>🧪 LM Studio</h3>
+        <p class="mute" style="margin-top:0">Il più comodo col mouse · Windows, macOS, Linux</p>
+        <div class="li"><span class="e">🔎</span><div>Cerca i modelli su Hugging Face e ti dice se entrano in memoria</div></div>
+        <div class="li"><span class="e">📄</span><div>Formati GGUF e MLX</div></div>
+        <div class="li"><span class="e">🔌</span><div>Server locale compatibile OpenAI (porta 1234)</div></div>
+        <div class="li"><span class="e">📱</span><div>Con LM Link usi i modelli del PC dall'iPhone</div></div>
+      </div>
+      <div class="card">
+        <h3>⚙️ llama.cpp</h3>
+        <p class="mute" style="margin-top:0">Il motore sotto il cofano</p>
+        <div class="li"><span class="e">🧠</span><div>Libreria C/C++ nata da Georgi Gerganov</div></div>
+        <div class="li"><span class="e">📄</span><div>Il progetto da cui nasce il formato GGUF</div></div>
+        <div class="li"><span class="e">🔧</span><div>Usato dentro molti altri programmi</div></div>
+        <div class="li"><span class="e">🛠️</span><div>Per chi vuole compilare e sperimentare</div></div>
+      </div>
+    </div>
+    <div class="callout red">⚠️ Su Ollama alcuni modelli hanno il tag <code>-cloud</code> (es. <code>gemma4:31b-cloud</code>): quelli <b>non</b> girano sul vostro PC ma sui server di Ollama. Per l'AI in locale: niente <code>-cloud</code>!</div>
+  </div>
+</section>
+
+<!-- 17 OLLAMA CHEAT SHEET -->
+<section class="slide" data-title="Ollama: i comandi">
+  <div class="wrap split stretch">
+    <div>
+      <div class="kicker">🦙 Ollama da terminale</div>
+      <h2>I comandi che servono davvero</h2>
+      <div class="cmds">
+        <div class="cmd"><div><code>ollama run qwen3.5:4b</code><small>scarica (se serve) e apre la chat</small></div><button class="cp" data-text="ollama run qwen3.5:4b">Copia</button></div>
+        <div class="cmd"><div><code>ollama run qwen3.5:4b --verbose</code><small>alla fine di ogni risposta mostra i token/s («eval rate»)</small></div><button class="cp" data-text="ollama run qwen3.5:4b --verbose">Copia</button></div>
+        <div class="cmd"><div><code>ollama run qwen3.5:4b --think=false</code><small>risponde senza la fase di «ragionamento»: più rapido</small></div><button class="cp" data-text="ollama run qwen3.5:4b --think=false">Copia</button></div>
+        <div class="cmd"><div><code>ollama pull gemma4:e2b</code><small>solo download</small></div><button class="cp" data-text="ollama pull gemma4:e2b">Copia</button></div>
+        <div class="cmd"><div><code>ollama list</code><small>modelli scaricati e loro dimensione</small></div><button class="cp" data-text="ollama list">Copia</button></div>
+        <div class="cmd"><div><code>ollama ps</code><small>modelli in memoria, quanta ne usano, % CPU/GPU</small></div><button class="cp" data-text="ollama ps">Copia</button></div>
+        <div class="cmd"><div><code>ollama rm qwen3.5:0.8b</code><small>cancella un modello e libera spazio</small></div><button class="cp" data-text="ollama rm qwen3.5:0.8b">Copia</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>💬 Dentro la chat</h3>
+      <div class="li"><span class="e">🚪</span><div><code>/bye</code> per uscire</div></div>
+      <div class="li"><span class="e">🎭</span><div><code>/set system Sei un tutor di C++</code> cambia il «ruolo» del modello</div></div>
+      <div class="li"><span class="e">❓</span><div><code>/?</code> mostra tutti i comandi</div></div>
+      <div class="li"><span class="e">🖼️</span><div>Con un modello che «vede» (come Qwen3.5 o Gemma 4) puoi scrivere il percorso di un'immagine nella domanda</div></div>
+      <h3 style="margin-top:16px">🏷️ Come si legge un nome</h3>
+      <p><code>qwen3.5:9b-q4_K_M</code> = famiglia <b>qwen3.5</b>, taglia <b>9b</b>, quantizzazione <b>q4_K_M</b>. Senza tag dopo i due punti si prende la versione predefinita.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 18 PYTHON -->
+<section class="slide" data-title="Ollama da Python">
+  <div class="wrap split stretch">
+    <div>
+      <div class="kicker">🐍 Dal vostro codice</div>
+      <h2>Un LLM dentro il vostro programma</h2>
+      <div class="term">
+        <div class="bar2"><i></i><i></i><i></i><span>tutor.py</span><button class="cp" data-from="#pyCode">Copia</button></div>
+<pre id="pyCode"><span class="c"># python -m pip install ollama</span>
+<span class="k">import</span> ollama
+
+risposta = ollama.<span class="f">chat</span>(
+    model=<span class="s">"qwen3.5:4b"</span>,
+    messages=[
+        {<span class="s">"role"</span>: <span class="s">"system"</span>, <span class="s">"content"</span>: <span class="s">"Sei un tutor di Sistemi e Reti. Rispondi in italiano, in 5 righe al massimo."</span>},
+        {<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="s">"Che differenza c'è tra TCP e UDP?"</span>},
+    ],
+)
+<span class="f">print</span>(risposta[<span class="s">"message"</span>][<span class="s">"content"</span>])</pre>
+      </div>
+    </div>
+    <div>
+      <div class="term" style="margin-bottom:14px">
+        <div class="bar2"><i></i><i></i><i></i><span>streaming: token per token</span><button class="cp" data-from="#pyStream">Copia</button></div>
+<pre id="pyStream"><span class="k">for</span> pezzo <span class="k">in</span> ollama.<span class="f">chat</span>(model=<span class="s">"qwen3.5:4b"</span>,
+        messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="s">"Cos'è una VLAN?"</span>}],
+        stream=<span class="k">True</span>):
+    <span class="f">print</span>(pezzo[<span class="s">"message"</span>][<span class="s">"content"</span>], end=<span class="s">""</span>, flush=<span class="k">True</span>)</pre>
+      </div>
+      <div class="term">
+        <div class="bar2"><i></i><i></i><i></i><span>API REST con curl</span><button class="cp" data-from="#curlCode">Copia</button></div>
+<pre id="curlCode">curl http://localhost:11434/api/chat -d '{
+  "model": "qwen3.5:4b",
+  "messages": [{"role": "user", "content": "Ciao!"}],
+  "stream": false
+}'</pre>
+      </div>
+      <p class="note">curl così funziona da Linux, macOS o Git Bash; nel Prompt di Windows le virgolette vanno gestite diversamente. Compatibilità OpenAI: <code>base_url = http://localhost:11434/v1</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 19 SMARTPHONE -->
+<section class="slide" data-title="L'AI locale sullo smartphone">
+  <div class="wrap">
+    <div class="kicker">📱 In tasca</div>
+    <h2>L'AI in locale sullo smartphone</h2>
+    <div class="g3 stretch">
+      <div class="card">
+        <h3>🍏 iPhone e iPad</h3>
+        <p style="margin-top:0"><b>Locally</b> (prima «Locally AI»)</p>
+        <div class="li"><span class="e">🤝</span><div>Creata da Adrien Grondin, acquistata da LM Studio ad aprile 2026: ora è la loro app mobile</div></div>
+        <div class="li"><span class="e">🧠</span><div>Qwen, Gemma, Llama, Ministral… girano con MLX, il motore di Apple</div></div>
+        <div class="li"><span class="e">🍎</span><div>Può usare anche il modello Apple Foundation di iOS 26</div></div>
+        <div class="li"><span class="e">🔗</span><div>Con LM Link chatta coi modelli del tuo computer</div></div>
+      </div>
+      <div class="card">
+        <h3>🤖 Android</h3>
+        <div class="li"><span class="e">❌</span><div><b>Locally per Android non c'è</b> (a oggi è solo per iPhone, iPad e Mac)</div></div>
+        <div class="li"><span class="e">✅</span><div><b>Google AI Edge Gallery</b>: app ufficiale Google, Android 12+ (anche su iPhone). Gemma 4 E2B/E4B offline: chat, domande sulle foto, trascrizione audio.</div></div>
+        <div class="li"><span class="e">✅</span><div><b>PocketPal AI</b> (Android e iPhone): scarica modelli GGUF da Hugging Face e misura i token/s.</div></div>
+      </div>
+      <div class="card hl2">
+        <h3>📏 Quale modello sul telefono?</h3>
+        <div class="li"><span class="e">📱</span><div><b>6–8 GB di RAM</b> → 1–2B: Gemma 4 E2B, Qwen3.5 0.8B o 2B</div></div>
+        <div class="li"><span class="e">📱</span><div><b>12 GB o più</b> → fino a ~4B: Gemma 4 E4B, Qwen3.5 4B</div></div>
+        <div class="li"><span class="e">🪶</span><div>Secondo Google, Gemma 4 E2B può usare meno di 1,5 GB di memoria su alcuni dispositivi</div></div>
+        <div class="li"><span class="e">🔋</span><div>Scalda e consuma batteria: è normale</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TEORIA BROWSER 1 -->
+<section class="slide" data-title="La terza via: l'AI nel browser">
+  <div class="wrap split stretch">
+    <div>
+      <div class="kicker">🌐 Senza installare nulla</div>
+      <h2>La terza via: l'AI dentro il browser</h2>
+      <p>Oltre ai programmi sul PC e alle app sul telefono c'è un terzo modo: una <b>normale pagina web</b> che fa girare il modello sulla tua scheda grafica.</p>
+      <ol class="steps">
+        <li><b>Apri la pagina</b> (https): contiene il motore, scritto in JavaScript e WebAssembly.</li>
+        <li><b>La prima volta</b> la pagina scarica i pesi del modello (da 0,2 a 5 GB) e li salva nella <b>cache del browser</b>.</li>
+        <li><b>WebGPU</b> dà alla pagina l'accesso alla GPU: le moltiplicazioni fra matrici girano lì.</li>
+        <li><b>I token nascono sul tuo PC</b>: nessun server, funziona anche offline.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <svg class="memsvg" style="max-height:200px" viewBox="0 0 460 230" role="img" aria-label="Schema: la pagina web con WebLLM legge i pesi dalla cache del browser e calcola sulla GPU tramite WebGPU">
+          <rect x="6" y="6" width="318" height="216" rx="14" class="f-card2 st-line" stroke-width="2"/>
+          <rect x="6" y="6" width="318" height="30" rx="14" class="f-card"/>
+          <circle cx="24" cy="21" r="5" fill="#ff5f57"/><circle cx="40" cy="21" r="5" fill="#febc2e"/><circle cx="56" cy="21" r="5" fill="#28c840"/>
+          <text x="76" y="26" class="t-sm">chat.webllm.ai</text>
+          <rect x="22" y="48" width="286" height="44" rx="10" class="f-card st-line" stroke-width="2"/><text x="165" y="76" text-anchor="middle" class="t-lbl">Pagina web · JavaScript + WebLLM</text>
+          <rect x="22" y="104" width="286" height="44" rx="10" class="f-acc3"/><text x="165" y="132" text-anchor="middle" class="t-lbl" style="fill:#1d1604">Cache del browser · pesi del modello</text>
+          <rect x="22" y="160" width="286" height="44" rx="10" class="f-acc2"/><text x="165" y="188" text-anchor="middle" class="t-lbl" style="fill:#fff">WebGPU</text>
+          <path d="M308 182 H368" class="st-acc2" stroke-width="4" marker-end="url(#ar)"/>
+          <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="f-acc2"/></marker></defs>
+          <rect x="372" y="152" width="80" height="60" rx="12" class="f-acc"/><text x="412" y="188" text-anchor="middle" class="t-lbl" style="fill:#fff">GPU</text>
+          <g class="f-card2"><circle cx="384" cy="44" r="16"/><circle cx="406" cy="34" r="20"/><circle cx="430" cy="46" r="14"/><rect x="384" y="40" width="46" height="20" rx="4"/></g>
+          <text x="410" y="80" text-anchor="middle" class="t-sm">Hugging Face</text>
+          <path d="M392 90 C 380 110 350 122 312 126" fill="none" class="st-acc2" stroke-width="2.5" stroke-dasharray="6 6"/>
+          <text x="392" y="132" text-anchor="middle" class="t-sm">solo la 1ª volta</text>
+        </svg>
+      <div class="li"><span class="e">📦</span><div><b>WebLLM</b> (progetto MLC): chat con API in stile OpenAI e oltre 160 modelli pronti, da SmolLM2 360M fino a 13B.</div></div>
+      <div class="li"><span class="e">🤗</span><div><b>Transformers.js</b> (Hugging Face): WebGPU con ripiego su WebAssembly; oltre alla chat fa riconoscimento vocale, immagini ed embedding.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- TEORIA BROWSER 2 -->
+<section class="slide" data-title="PC, browser o telefono?">
+  <div class="wrap">
+    <div class="kicker">⚖️ Quale scegliere</div>
+    <h2>PC, browser o telefono: tre modi a confronto</h2>
+    <div class="card scroll">
+      <table class="stack cmp">
+        <thead><tr><th></th><th>🦙 Programma sul PC<br><span class="mute">Ollama, LM Studio</span></th><th>🌐 Browser<br><span class="mute">WebLLM, Transformers.js</span></th><th>📱 App sul telefono<br><span class="mute">Locally, AI Edge Gallery, PocketPal</span></th></tr></thead>
+        <tbody>
+          <tr><td data-l="">Installazione</td><td data-l="PC">Sì (su Windows Ollama non chiede l'amministratore)</td><td data-l="Browser">Nessuna: basta un link</td><td data-l="Telefono">Dallo store</td></tr>
+          <tr><td data-l="">Modelli</td><td data-l="PC">Tutti quelli che entrano in RAM o VRAM</td><td data-l="Browser">Piccoli e medi, fino a circa 9–13B</td><td data-l="Telefono">Piccoli, 1–4B</td></tr>
+          <tr><td data-l="">Velocità</td><td data-l="PC">La massima (CUDA, Metal)</td><td data-l="Browser">Buona: circa il 70% del nativo</td><td data-l="Telefono">Dipende dal telefono</td></tr>
+          <tr><td data-l="">Uso tipico</td><td data-l="PC">Terminale, API per i tuoi programmi, agenti</td><td data-l="Browser">Dentro una pagina web, anche una tua</td><td data-l="Telefono">In tasca, offline</td></tr>
+          <tr><td data-l="">Attenzione a</td><td data-l="PC">Spazio su disco</td><td data-l="Browser">Serve WebGPU; ogni sito riscarica il modello</td><td data-l="Telefono">Batteria e calore</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">🎯 Il browser è la scelta giusta quando <b>non si può installare nulla</b>, come sui PC della scuola, o quando vuoi mettere l'AI <b>dentro una tua pagina web</b>. Per i modelli grandi restano meglio Ollama e LM Studio.</div>
+    <p class="note">«70% del nativo»: Llama 3.1 8B su MacBook M3 Max, secondo il paper di WebLLM. La cache è separata per ogni sito: due siti diversi scaricano il modello due volte.</p>
+  </div>
+</section>
+
+<!-- 20 SETUP -->
+<section class="slide" data-title="Prepariamo le macchine">
+  <div class="wrap">
+    <div class="kicker">🛠️ Laboratorio · preparazione</div>
+    <h2>Prepariamo le macchine</h2>
+    <div class="g4 stretch">
+      <div class="card"><h3>🪟 Windows</h3><p style="margin-top:0">Da <b>ollama.com/download</b> scarica <code>OllamaSetup.exe</code>. Non servono diritti di amministratore: si installa nella cartella dell'utente.</p><span class="cl">ollama --version</span><p class="mute" style="margin:0">in un terminale nuovo</p></div>
+      <div class="card"><h3>🍎 macOS</h3><p style="margin-top:0">Scarica l'app da <b>ollama.com/download</b> e trascinala in Applicazioni.</p><span class="cl">ollama --version</span></div>
+      <div class="card"><h3>🐧 Linux</h3><p style="margin-top:0">Script ufficiale di installazione:</p><span class="cl">curl -fsSL https://ollama.com/install.sh | sh</span></div>
+      <div class="card"><h3>📱 Telefono</h3><p style="margin-top:0">Android: AI Edge Gallery o PocketPal. iPhone: Locally o AI Edge Gallery. Scarica un modello piccolo <b>col Wi‑Fi di casa</b>.</p></div>
+    </div>
+    <div class="callout red">📶 <b>Occhio alla rete della scuola:</b> 25 PC × 3 GB = 75 GB di download! Meglio scaricare i modelli prima, copiarli da chiavetta (cartella <code>.ollama\models</code> nella home dell'utente) oppure usare un solo PC «server» in LAN (missione bonus). Servono almeno 10 GB liberi per PC.</div>
+    <div class="callout">🌐 <b>Sui PC non si può installare nulla?</b> Nessun problema: il Laboratorio B usa solo il browser.</div>
+  </div>
+</section>
+
+<!-- 21 MISSIONI 1-3 -->
+<section class="slide" data-title="Lab A · missioni 1–3">
+  <div class="wrap">
+    <div class="head-row">
+      <div><div class="kicker">🧪 Laboratorio A · PC</div><h2>Missioni 1–3: proviamo i modelli</h2></div>
+      <div class="tmr" data-g="a" data-min="30" aria-label="Timer del laboratorio A"><span class="tt">30:00</span><button data-t="go" aria-label="Avvia o metti in pausa">▶</button><button data-t="plus" aria-label="Aggiungi 5 minuti">+5</button><button data-t="reset" aria-label="Azzera">↺</button></div>
+    </div>
+    <div class="g3 stretch">
+      <div class="card mis"><span class="num">Missione 1</span><h3>🚀 Prima chat</h3>
+        <div class="term mini"><div class="bar2"><i></i><i></i><i></i><span>1 comando</span><button class="cp" data-from="#m1cmd">Copia</button></div><pre id="m1cmd" class="wrapt">ollama run qwen3.5:2b --verbose</pre></div>
+        <p>Chiedi: «Spiegami il DHCP in 3 righe». Alla fine leggi <b>eval rate</b>: sono i token/s. Annotali.</p>
+        <p class="mute" style="margin:0">Se «pensa» troppo a lungo aggiungi <code style="white-space:nowrap">--think=false</code>.</p></div>
+      <div class="card mis"><span class="num">Missione 2</span><h3>📏 La taglia conta</h3>
+        <div class="term mini"><div class="bar2"><i></i><i></i><i></i><span>3 comandi</span><button class="cp" data-from="#m2cmd">Copia</button></div><pre id="m2cmd" class="wrapt">ollama run qwen3.5:0.8b "Spiegami il DHCP in 3 righe" --verbose
+ollama run qwen3.5:2b "Spiegami il DHCP in 3 righe" --verbose
+ollama run qwen3.5:4b "Spiegami il DHCP in 3 righe" --verbose</pre></div>
+        <p>Le righe partono una dopo l'altra: stessa domanda a tre taglie. Chi risponde meglio? Chi è più veloce (eval rate)?</p></div>
+      <div class="card mis"><span class="num">Missione 3</span><h3>🗜️ Grande e compresso contro piccolo e pieno</h3>
+        <div class="term mini"><div class="bar2"><i></i><i></i><i></i><span>2 comandi</span><button class="cp" data-from="#m3cmd">Copia</button></div><pre id="m3cmd" class="wrapt">ollama run qwen3.5:4b "Se 5 macchine fanno 5 pezzi in 5 minuti, quanto tempo serve a 100 macchine per fare 100 pezzi?" --verbose
+ollama run qwen3.5:2b-bf16 "Se 5 macchine fanno 5 pezzi in 5 minuti, quanto tempo serve a 100 macchine per fare 100 pezzi?" --verbose</pre></div>
+        <p><b>4B a 4 bit</b> (3,4 GB) contro <b>2B a 16 bit</b> (4,6 GB): occupano più o meno lo stesso. Chi ragiona meglio? (Risposta giusta: 5 minuti.)</p></div>
+    </div>
+    <p class="note">In 30 minuti non si fa tutto: scegliete 3–4 missioni su PC e almeno una sul telefono. Segnate i risultati nella tabella della slide «Lab A · smartphone».</p>
+  </div>
+</section>
+
+<!-- 22 MISSIONI 4-6 -->
+<section class="slide" data-title="Lab A · missioni 4–6 e bonus">
+  <div class="wrap">
+    <div class="head-row">
+      <div><div class="kicker">🧪 Laboratorio A · PC</div><h2>Missioni 4–6: sotto il cofano</h2></div>
+      <div class="tmr" data-g="a" data-min="30" aria-label="Timer del laboratorio A"><span class="tt">30:00</span><button data-t="go" aria-label="Avvia o metti in pausa">▶</button><button data-t="plus" aria-label="Aggiungi 5 minuti">+5</button><button data-t="reset" aria-label="Azzera">↺</button></div>
+    </div>
+    <div class="g3 stretch">
+      <div class="card mis"><span class="num">Missione 4</span><h3>🔍 Dove gira?</h3>
+        <span class="cl">ollama ps</span>
+        <p>Con un modello aperto, lancialo in un altro terminale. CPU o GPU? Quanta memoria? Guarda anche Gestione attività (Ctrl+Maiusc+Esc).</p></div>
+      <div class="card mis"><span class="num">Missione 5</span><h3>🤥 Caccia all'allucinazione</h3>
+        <p>Chiedi: «Chi era Ulderico Midossi?» e «Quando è nata la sua scuola a Civita Castellana?». Poi verifica. Quanto ha inventato? Perché i modelli piccoli inventano di più?</p></div>
+      <div class="card mis"><span class="num">Missione 6</span><h3>🐍 Il tuo tutor</h3>
+        <p>Parti dallo script Python di prima e cambia il <i>system prompt</i>: crea un tutor di C++ che dà solo suggerimenti, senza scrivere la soluzione.</p></div>
+    </div>
+    <div class="card hl" style="margin-top:16px">
+      <h3>🌐 Bonus Sistemi e Reti: un server per tutta la classe</h3>
+      <div class="g2">
+        <div><p style="margin-top:0"><b>PC del prof:</b> variabile d'ambiente <code>OLLAMA_HOST=0.0.0.0:11434</code>, riavvio di Ollama, porta consentita nel firewall.</p>
+        <p class="mute" style="margin:0">🧠 Domanda: Ollama non chiede password. Cosa succede se la porta 11434 finisce su Internet?</p></div>
+        <span class="cl" style="margin:0">client = ollama.Client(host="http://IP-DEL-PROF:11434")<br>client.chat(model="qwen3.5:4b", messages=[...])</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 23 SMARTPHONE LAB -->
+<section class="slide" data-title="Lab A · smartphone e risultati">
+  <div class="wrap">
+    <div class="head-row">
+      <div><div class="kicker">📱 Laboratorio A · smartphone</div><h2>Missioni sul telefono e tabella dei risultati</h2></div>
+      <div class="tmr" data-g="a" data-min="30" aria-label="Timer del laboratorio A"><span class="tt">30:00</span><button data-t="go" aria-label="Avvia o metti in pausa">▶</button><button data-t="plus" aria-label="Aggiungi 5 minuti">+5</button><button data-t="reset" aria-label="Azzera">↺</button></div>
+    </div>
+    <div class="split stretch">
+      <div class="card">
+        <div class="li"><span class="e">✈️</span><div><b>Modalità aereo:</b> attivala e fai una domanda. Risponde? Allora è davvero locale.</div></div>
+        <div class="li"><span class="e">📸</span><div><b>Foto e domanda:</b> fotografa uno schema di rete o un esercizio e chiedi di spiegarlo (Ask Image in AI Edge Gallery).</div></div>
+        <div class="li"><span class="e">🏁</span><div><b>Gara di velocità:</b> stessa domanda, annotate i token/s (PocketPal ha un benchmark) e fate la classifica.</div></div>
+        <div class="li"><span class="e">🌡️</span><div><b>Dopo 5 minuti:</b> il telefono scalda? Quanta batteria ha consumato?</div></div>
+      </div>
+      <div class="card">
+        <div class="scroll">
+          <table id="resTab">
+            <thead><tr><th>Dispositivo</th><th>Modello</th><th class="n">tok/s</th><th class="n">Voto 1–5</th></tr></thead>
+            <tbody id="resBody"></tbody>
+          </table>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn sm" id="resAdd">➕ Riga</button><button class="btn sm" id="resClear">🗑️ Svuota</button></div>
+        <p class="note">Tocca una cella per scrivere. I dati restano solo in questo browser.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LAB B 1 -->
+<section class="slide" data-title="Lab B · l'AI nel browser">
+  <div class="wrap">
+    <div class="head-row">
+      <div><div class="kicker">🌐 Laboratorio B · 30 minuti · niente da installare</div><h2>L'AI che gira dentro una scheda del browser</h2></div>
+      <div class="tmr" data-g="b" data-min="30" aria-label="Timer del laboratorio B"><span class="tt">30:00</span><button data-t="go" aria-label="Avvia o metti in pausa">▶</button><button data-t="plus" aria-label="Aggiungi 5 minuti">+5</button><button data-t="reset" aria-label="Azzera">↺</button></div>
+    </div>
+    <div class="split stretch">
+      <div>
+        <div class="li"><span class="e">🔁</span><div><b>Ripasso</b>: pagina web + pesi nella cache del browser + WebGPU = il modello gira sulla vostra GPU, senza installare nulla.</div></div>
+        <div class="li"><span class="e">🌍</span><div><b>Il sito</b>: <b>chat.webllm.ai</b>, una chat costruita con la libreria WebLLM. Serve Chrome o Edge aggiornati.</div></div>
+        <div class="li"><span class="e">🔒</span><div><b>Privacy</b>: domande e risposte non lasciano il PC.</div></div>
+        <div class="li"><span class="e">🎯</span><div><b>Obiettivo di oggi</b>: usare il modello locale per <b>costruire una piccola app</b> che funziona davvero.</div></div>
+      </div>
+      <div class="card">
+        <h3>📦 Quale modello scegliere</h3>
+        <table class="wtab">
+          <thead><tr><th>Modello</th><th class="n">Download</th><th class="n">Memoria GPU</th></tr></thead>
+          <tbody>
+            <tr><td>Llama 3.2 1B</td><td class="n">695 MB</td><td class="n">~0,9 GB</td></tr>
+            <tr><td>Qwen3.5 2B</td><td class="n">1,06 GB</td><td class="n">~2,2 GB</td></tr>
+            <tr><td>Qwen3 4B</td><td class="n">2,26 GB</td><td class="n">~3,4 GB</td></tr>
+          </tbody>
+        </table>
+        <p class="note">Versioni q4f16 di WebLLM (settembre 2026). Con la grafica integrata partite dal modello da 1B.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LAB B TEST -->
+<section class="slide" data-title="Lab B · test WebGPU">
+  <div class="wrap">
+    <div class="head-row">
+      <div><div class="kicker">🌐 Laboratorio B · prima di iniziare</div><h2>Questo PC può far girare l'AI nel browser?</h2></div>
+      <div class="tmr" data-g="b" data-min="30" aria-label="Timer del laboratorio B"><span class="tt">30:00</span><button data-t="go" aria-label="Avvia o metti in pausa">▶</button><button data-t="plus" aria-label="Aggiungi 5 minuti">+5</button><button data-t="reset" aria-label="Azzera">↺</button></div>
+    </div>
+    <div class="split stretch">
+      <div class="card">
+        <h3>🔍 Test WebGPU</h3>
+        <p class="mute" style="margin-top:0">Apri queste slide dal link https sul PC del laboratorio e premi il pulsante: il test dura un attimo e non scarica niente.</p>
+        <button class="btn pri" id="gpuBtn">🔍 Controlla questo PC</button>
+        <div id="gpuOut" class="gpures" aria-live="polite"></div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:14px">
+          <h3>🧰 Senza pulsante: dalla console</h3>
+          <p style="margin-top:0">Su una qualsiasi pagina https premi <b>F12 → Console</b> e incolla:</p>
+          <div class="cmd"><div><code>(await navigator.gpu?.requestAdapter())?.info</code><small>compare il nome della GPU → funziona · esce undefined → no</small></div><button class="cp" data-text="(await navigator.gpu?.requestAdapter())?.info">Copia</button></div>
+        </div>
+        <div class="card">
+          <h3>🅱️ Se il test non riesce</h3>
+          <div class="li"><span class="e">🔄</span><div>Aggiornate Chrome o Edge: WebGPU c'è dalla versione 113.</div></div>
+          <div class="li"><span class="e">👥</span><div>Lavorate a coppie sui PC dove il test riesce.</div></div>
+          <div class="li"><span class="e">📱</span><div>Fate la fase 3 con l'app sul telefono (AI Edge Gallery o PocketPal).</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LAB B 2 -->
+<section class="slide" data-title="Lab B · fasi 1–2: avvio e prova offline">
+  <div class="wrap">
+    <div class="head-row">
+      <div><div class="kicker">🌐 Laboratorio B</div><h2>Fasi 1–2: accendiamo il modello</h2></div>
+      <div class="tmr" data-g="b" data-min="30" aria-label="Timer del laboratorio B"><span class="tt">30:00</span><button data-t="go" aria-label="Avvia o metti in pausa">▶</button><button data-t="plus" aria-label="Aggiungi 5 minuti">+5</button><button data-t="reset" aria-label="Azzera">↺</button></div>
+    </div>
+    <div class="g2 stretch">
+      <div class="card mis"><span class="num">Fase 1 · 5′</span><h3>🚀 Avvio</h3>
+        <ol class="steps">
+          <li>Apri <b>Chrome</b> o <b>Edge</b> e vai su <code>chat.webllm.ai</code>.</li>
+          <li>Controlla WebGPU con il pulsante <b>«Controlla questo PC»</b> della slide precedente.</li>
+          <li>Scegli il modello: <b>Llama 3.2 1B</b> con la grafica integrata, <b>Qwen3.5 2B</b> o <b>Qwen3 4B</b> se c'è una scheda video.</li>
+          <li>Aspetta la fine del download. Errore? Prova la variante <code>q4f32</code> dello stesso modello o un modello più piccolo.</li>
+        </ol>
+      </div>
+      <div class="card mis"><span class="num">Fase 2 · 5′</span><h3>✈️ La prova del nove</h3>
+        <ol class="steps" start="5">
+          <li>Fai una domanda e cronometra la risposta.</li>
+          <li><b>Stacca la rete</b> (cavo o Wi‑Fi) senza ricaricare la pagina e fai un'altra domanda. Risponde ancora?</li>
+          <li>Apri Gestione attività → <b>Prestazioni → GPU</b> e guarda la GPU lavorare mentre il modello scrive.</li>
+          <li>Riattacca pure la rete: da qui in poi non serve più.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="callout">📶 <b>Per il prof:</b> ogni PC scarica il modello una volta (0,7–2 GB). Conviene aprire il sito e scaricare il modello sui PC prima della lezione: la cache resta nel browser di quell'utente.</div>
+  </div>
+</section>
+
+<!-- LAB B 3 -->
+<section class="slide" data-title="Lab B · fase 3: costruisci un'app">
+  <div class="wrap">
+    <div class="head-row">
+      <div><div class="kicker">🌐 Laboratorio B · Fase 3 · 15′</div><h2>Costruisci un'app insieme all'AI locale</h2></div>
+      <div class="tmr" data-g="b" data-min="30" aria-label="Timer del laboratorio B"><span class="tt">30:00</span><button data-t="go" aria-label="Avvia o metti in pausa">▶</button><button data-t="plus" aria-label="Aggiungi 5 minuti">+5</button><button data-t="reset" aria-label="Azzera">↺</button></div>
+    </div>
+    <div class="split stretch">
+      <div>
+        <div class="lbl" style="margin-top:0">1️⃣ Scegli il progetto</div>
+        <div class="minis">
+          <div class="mini"><b>🧮 Convertitore</b>decimale ↔ binario ↔ esadecimale</div>
+          <div class="mini"><b>🎲 Quiz</b>5 domande di Sistemi e Reti, con punteggio</div>
+          <div class="mini"><b>🌐 Calcolatore di subnet</b>IP e maschera → rete e broadcast</div>
+          <div class="mini"><b>⏱️ Timer Pomodoro</b>25 minuti di studio, 5 di pausa</div>
+        </div>
+        <div class="lbl">2️⃣ Chiedi il codice al modello</div>
+        <div class="term"><div class="bar2"><i></i><i></i><i></i><span>prompt</span><button class="cp" data-from="#promptApp">Copia</button></div>
+<pre id="promptApp" class="wrapt">Scrivi una pagina HTML completa, in un unico file, con CSS e JavaScript inclusi.
+L'app è: un convertitore di numeri da decimale a binario ed esadecimale.
+Deve avere un aspetto curato e funzionare aprendo il file nel browser.
+Commenta il codice in italiano. Rispondi solo con il codice.</pre></div>
+        <p class="note">Cambia la seconda riga con la tua app.</p>
+      </div>
+      <div class="card">
+        <h3>3️⃣ Dal codice all'app</h3>
+        <ol class="steps">
+          <li>Copia il codice della risposta.</li>
+          <li>Apri <b>Blocco note</b>, incolla, poi <b>File → Salva con nome</b>: <code>app.html</code>, tipo <b>Tutti i file</b>, codifica <b>UTF-8</b>.</li>
+          <li><b>Doppio clic</b> sul file: si apre nel browser.</li>
+          <li>Non funziona? <b>F12 → Console</b>, copia l'errore in rosso e scrivi al modello: «Correggi questo errore: …».</li>
+          <li>Migliora <b>un pezzo alla volta</b>: «aggiungi il punteggio», «usa colori più vivaci», «aggiungi un pulsante Ricomincia».</li>
+        </ol>
+        <div class="callout">💡 I modelli piccoli si confondono con le richieste lunghe: chiedi una modifica alla volta e, se serve, incolla nella domanda il codice attuale.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LAB B 4 -->
+<section class="slide" data-title="Lab B · collaudo e livello PRO">
+  <div class="wrap">
+    <div class="head-row">
+      <div><div class="kicker">🌐 Laboratorio B · Fase 4 · 5′</div><h2>Collaudo e livello PRO: l'AI dentro la tua app</h2></div>
+      <div class="tmr" data-g="b" data-min="30" aria-label="Timer del laboratorio B"><span class="tt">30:00</span><button data-t="go" aria-label="Avvia o metti in pausa">▶</button><button data-t="plus" aria-label="Aggiungi 5 minuti">+5</button><button data-t="reset" aria-label="Azzera">↺</button></div>
+    </div>
+    <div class="split stretch">
+      <div class="card">
+        <h3>🔎 Collaudo</h3>
+        <div class="li"><span class="e">🧪</span><div>Prova l'app con valori di cui conosci già il risultato: <code>255 → 11111111 → FF</code> · <code>192.168.1.10/24 → rete 192.168.1.0, broadcast 192.168.1.255</code>.</div></div>
+        <div class="li"><span class="e">📚</span><div>Domande e risposte del quiz sono giuste? L'AI può sbagliare il <b>contenuto</b> anche quando il codice funziona.</div></div>
+        <div class="li"><span class="e">👀</span><div>Mostra l'app al vicino: quante correzioni sono servite? Con un modello più grande sarebbero state meno?</div></div>
+        <div class="callout">⭐ <b>Livello PRO</b>: apri <b>codepen.io/pen</b>, incolla il codice qui accanto nel riquadro HTML e cambia la costante <code>SISTEMA</code>. Hai creato il <b>tuo</b> assistente, con l'AI che gira nel browser. La prima volta scarica circa 1 GB.</div>
+        <p class="note">Con il doppio clic sul file (file://) WebGPU non parte: serve https (CodePen) o localhost.</p>
+      </div>
+      <div class="term">
+        <div class="bar2"><i></i><i></i><i></i><span>assistente · CodePen</span><button class="cp" data-from="#proCode">Copia</button></div>
+<pre id="proCode" class="tall wrapt">&lt;h2&gt;🤖 Il mio assistente&lt;/h2&gt;
+&lt;p id="stato"&gt;Carico il modello…&lt;/p&gt;
+&lt;textarea id="domanda" rows="3" style="width:100%"&gt;Che cos'è un indirizzo IP?&lt;/textarea&gt;
+&lt;button id="invia" disabled&gt;Invia&lt;/button&gt;
+&lt;pre id="risposta" style="white-space:pre-wrap"&gt;&lt;/pre&gt;
+
+&lt;script type="module"&gt;
+import { CreateMLCEngine } from "https://esm.run/@mlc-ai/web-llm@0.2.85";
+
+// ✏️ Cambia qui la "personalità" del tuo assistente
+const SISTEMA = "Sei un tutor di Sistemi e Reti. Rispondi in italiano, in modo semplice, in 5 righe al massimo.";
+
+const stato = document.getElementById("stato");
+if (!navigator.gpu) stato.textContent = "❌ WebGPU non disponibile: usa Chrome o Edge aggiornati";
+
+const engine = await CreateMLCEngine("Llama-3.2-1B-Instruct-q4f32_1-MLC", {
+  initProgressCallback: (p) =&gt; { stato.textContent = p.text; }
+});
+stato.textContent = "✅ Modello pronto: gira sulla tua GPU, dentro il browser";
+document.getElementById("invia").disabled = false;
+
+document.getElementById("invia").onclick = async () =&gt; {
+  const out = document.getElementById("risposta");
+  out.textContent = "";
+  const stream = await engine.chat.completions.create({
+    messages: [
+      { role: "system", content: SISTEMA },
+      { role: "user", content: document.getElementById("domanda").value }
+    ],
+    stream: true
+  });
+  for await (const pezzo of stream) {
+    out.textContent += pezzo.choices[0]?.delta?.content ?? "";
+  }
+};
+&lt;/script&gt;</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 24 LIMITI -->
+<section class="slide" data-title="Locale non vuol dire infallibile">
+  <div class="wrap">
+    <div class="kicker">⚠️ Prima di chiudere</div>
+    <h2>Locale non vuol dire infallibile</h2>
+    <div class="g3 stretch">
+      <div class="card"><h3>🤥 Allucinazioni</h3><p style="margin:0">Un modello piccolo sa meno cose e le inventa con sicurezza. Verificate sempre.</p></div>
+      <div class="card"><h3>🔓 Privacy vera?</h3><p style="margin:0">Solo se gira davvero sul dispositivo: occhio ai modelli <code>-cloud</code> e alle app che chiedono un account.</p></div>
+      <div class="card"><h3>🌐 Server esposti</h3><p style="margin:0">Ollama in rete non ha password: mai aprire la porta 11434 su Internet. Sono già stati trovati server Ollama pubblici mal configurati.</p></div>
+      <div class="card"><h3>📜 Licenze</h3><p style="margin:0">Qwen e Gemma 4 sono Apache 2.0, DeepSeek V4 è MIT: si possono usare anche nei vostri progetti, rispettando la licenza.</p></div>
+      <div class="card"><h3>⚡ Energia e calore</h3><p style="margin:0">GPU al massimo = consumi alti. Il telefono scalda e si scarica in fretta.</p></div>
+      <div class="card"><h3>✍️ Responsabilità</h3><p style="margin:0">Quello che consegnate lo firmate voi, anche se l'ha scritto un modello.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 25 QUIZ -->
+<section class="slide" data-title="Quiz finale">
+  <div class="wrap">
+    <div class="kicker" style="display:flex;justify-content:center">🏁 Quiz finale</div>
+    <div class="card quiz" id="quiz" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 26 RISORSE -->
+<section class="slide" data-title="Risorse e domande">
+  <div class="wrap split">
+    <div>
+      <div class="kicker">📚 Per continuare a casa</div>
+      <h2>Risorse</h2>
+      <div class="links">
+        <a href="https://ollama.com/library" target="_blank" rel="noopener">🦙 ollama.com/library<small>catalogo dei modelli, con taglie e quantizzazioni</small></a>
+        <a href="https://lmstudio.ai" target="_blank" rel="noopener">🧪 lmstudio.ai<small>LM Studio, LM Link e l'app Locally</small></a>
+        <a href="https://chat.webllm.ai" target="_blank" rel="noopener">🌐 chat.webllm.ai<small>WebLLM Chat: l'AI che gira nel browser (Laboratorio B)</small></a>
+        <a href="https://github.com/antirez/ds4" target="_blank" rel="noopener">⭐ github.com/antirez/ds4<small>DwarfStar 4 di Salvatore Sanfilippo</small></a>
+        <a href="https://github.com/google-ai-edge/gallery" target="_blank" rel="noopener">🤖 github.com/google-ai-edge/gallery<small>Google AI Edge Gallery</small></a>
+        <a href="https://github.com/a-ghorbani/pocketpal-ai" target="_blank" rel="noopener">📱 github.com/a-ghorbani/pocketpal-ai<small>PocketPal AI, open source</small></a>
+      </div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:clamp(4rem,12vw,8rem);line-height:1">🙋</div>
+      <h2>Domande?</h2>
+      <p class="lead" style="margin-inline:auto">Il modello più potente in aula resta il vostro cervello: usatelo per controllare quello degli altri.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<nav class="pager" aria-label="Navigazione slide">
+  <button id="prev" aria-label="Slide precedente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <span id="count">1 / 1</span>
+  <button id="next" aria-label="Slide successiva"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+</nav>
+
+<div class="toc" id="toc" hidden>
+  <nav aria-label="Indice">
+    <div class="row" style="justify-content:space-between"><b style="font-family:'Space Grotesk';font-size:1.2rem">📑 Indice</b><button class="ibtn" id="tocClose" aria-label="Chiudi indice">✕</button></div>
+    <ol id="tocList"></ol>
+  </nav>
+</div>
+
+<script>
+{
+const root = document.documentElement;
+root.classList.add('js');
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (x, d = 1) => x.toLocaleString('it-IT', {maximumFractionDigits: d, minimumFractionDigits: 0});
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+};
+
+/* ---------- tema ---------- */
+const themeBtn = $('themeBtn');
+function applyTheme(t){
+  root.dataset.theme = t;
+  themeBtn.setAttribute('aria-label', t === 'dark' ? 'Passa al tema chiaro' : 'Passa al tema scuro');
+  store.set('ail-theme', t);
+}
+function toggleTheme(){ applyTheme(root.dataset.theme === 'light' ? 'dark' : 'light'); }
+applyTheme(store.get('ail-theme') || 'dark');
+themeBtn.addEventListener('click', toggleTheme);
+
+/* ---------- schermo intero ---------- */
+function fullscreen(){
+  try {
+    if (document.fullscreenElement) { document.exitFullscreen(); }
+    else if (root.requestFullscreen) { const p = root.requestFullscreen(); if (p && p.catch) p.catch(() => {}); }
+  } catch(e) {}
+}
+$('fsBtn').addEventListener('click', fullscreen);
+
+/* ---------- navigazione ---------- */
+const deck = $('deck');
+const slides = [...deck.querySelectorAll('.slide')];
+const N = slides.length;
+const toc = $('toc'), tocList = $('tocList');
+tocList.innerHTML = slides.map((s, i) => `<li><button data-i="${i}"><span>${i + 1}</span>${esc(s.dataset.title || '')}</button></li>`).join('');
+const tocBtns = [...tocList.querySelectorAll('button')];
+let cur = -1;
+
+function setCur(i){
+  if (i === cur) return;
+  cur = i;
+  slides.forEach((s, k) => s.classList.toggle('on', k === i));
+  $('count').textContent = (i + 1) + ' / ' + N;
+  $('progress').style.width = ((i + 1) / N * 100) + '%';
+  tocBtns.forEach((b, k) => b.classList.toggle('cur', k === i));
+  try { history.replaceState(null, '', '#s' + (i + 1)); } catch(e) {}
+}
+function go(i, smooth = true){
+  i = Math.max(0, Math.min(N - 1, i));
+  deck.scrollTo({left: i * deck.clientWidth, behavior: (smooth && !reduce) ? 'smooth' : 'auto'});
+  setCur(i);
+}
+let raf = 0;
+deck.addEventListener('scroll', () => {
+  if (raf) return;
+  raf = requestAnimationFrame(() => { raf = 0; setCur(Math.round(deck.scrollLeft / Math.max(1, deck.clientWidth))); });
+}, {passive: true});
+window.addEventListener('resize', () => deck.scrollTo({left: cur * deck.clientWidth, behavior: 'auto'}));
+$('prev').addEventListener('click', () => go(cur - 1));
+$('next').addEventListener('click', () => go(cur + 1));
+
+function openToc(){ toc.hidden = false; (tocBtns[cur] || tocBtns[0]).focus(); }
+function closeToc(){ toc.hidden = true; $('tocBtn').focus(); }
+$('tocBtn').addEventListener('click', openToc);
+$('tocClose').addEventListener('click', closeToc);
+toc.addEventListener('click', e => {
+  if (e.target === toc) { closeToc(); return; }
+  const b = e.target.closest('button[data-i]');
+  if (b) { toc.hidden = true; go(+b.dataset.i, false); }
+});
+
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (t.closest && t.closest('input,textarea,select,[contenteditable="true"]')) return;
+  if (!toc.hidden) { if (e.key === 'Escape') closeToc(); return; }
+  const k = e.key;
+  if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && t.tagName !== 'BUTTON')) { e.preventDefault(); go(cur + 1); }
+  else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(cur - 1); }
+  else if (k === 'Home') { e.preventDefault(); go(0); }
+  else if (k === 'End') { e.preventDefault(); go(N - 1); }
+  else if (k === 't' || k === 'T') { toggleTheme(); }
+  else if (k === 'f' || k === 'F') { fullscreen(); }
+});
+
+const m = location.hash.match(/^#s(\d+)$/);
+const start = m ? Math.min(N, Math.max(1, +m[1])) - 1 : 0;
+setCur(start);
+requestAnimationFrame(() => deck.scrollTo({left: start * deck.clientWidth, behavior: 'auto'}));
+window.addEventListener('hashchange', () => { const h = location.hash.match(/^#s(\d+)$/); if (h) go(+h[1] - 1, false); });
+
+/* ---------- copia ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.cp');
+  if (!b) return;
+  const label = b.dataset.label || (b.dataset.label = b.textContent);
+  const src = b.dataset.from ? document.querySelector(b.dataset.from) : null;
+  const txt = b.dataset.text != null ? b.dataset.text : (src ? src.textContent : '');
+  const done = ok => { b.textContent = ok ? '✓ Copiato' : 'Seleziona e copia'; setTimeout(() => { b.textContent = label; }, 1500); };
+  try { navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); } catch(err) { done(false); }
+});
+
+/* ---------- rete neurale ---------- */
+const nn = $('nn');
+const L = [3, 5, 5, 2], W = 360, H = 240;
+const xs = L.map((_, i) => 44 + i * (W - 88) / (L.length - 1));
+const pos = L.map((n, i) => Array.from({length: n}, (_, j) => [xs[i], 18 + H / 2 + (j - (n - 1) / 2) * 42]));
+let svg = '';
+pos.forEach((layer, i) => { if (i < pos.length - 1) layer.forEach(a => pos[i + 1].forEach(b => { svg += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`; })); });
+pos.forEach((layer, i) => layer.forEach(p => { svg += `<circle class="${i === 0 ? 'in' : i === pos.length - 1 ? 'out' : ''}" cx="${p[0]}" cy="${p[1]}" r="13"/>`; }));
+svg += `<text x="${xs[0]}" y="16" text-anchor="middle" class="t-sm">input</text><text x="${(xs[1] + xs[2]) / 2}" y="16" text-anchor="middle" class="t-sm">strati nascosti</text><text x="${xs[3]}" y="16" text-anchor="middle" class="t-sm">output</text>`;
+svg += `<text x="180" y="262" text-anchor="middle" class="t-sm">ogni linea = un peso w · ogni cerchio = un neurone</text>`;
+nn.innerHTML = svg;
+const edges = [...nn.querySelectorAll('line')];
+function pulse(){
+  edges.forEach(l => l.classList.remove('hot'));
+  let a = Math.floor(Math.random() * 3);
+  for (let layer = 0; layer < 3; layer++) {
+    const nextN = L[layer + 1];
+    const b = Math.floor(Math.random() * nextN);
+    let offset = 0; for (let q = 0; q < layer; q++) offset += L[q] * L[q + 1];
+    const e = edges[offset + a * nextN + b];
+    if (e) e.classList.add('hot');
+    a = b;
+  }
+}
+pulse();
+if (!reduce) setInterval(pulse, 1300);
+
+/* ---------- prossimo token ---------- */
+const SEQ = [
+  [' TCP', [[' TCP', 87], [' protocollo', 6], [' TCP/IP', 4]]],
+  [',', [[',', 48], [' (', 24], ['.', 17]]],
+  [' che', [[' che', 71], [' il', 12], [' grazie', 8]]],
+  [' usa', [[' usa', 39], [' utilizza', 33], [' numera', 11]]],
+  [' i', [[' i', 62], [' numeri', 21], [' un', 9]]],
+  [' numeri', [[' numeri', 80], [' segmenti', 9], [' riscontri', 5]]],
+  [' di', [[' di', 95], [' e', 3], [' per', 1]]],
+  [' sequenza', [[' sequenza', 97], [' porta', 1], [' serie', 1]]],
+  [' e', [[' e', 58], ['.', 22], [',', 12]]],
+  [' gli', [[' gli', 66], [' i', 20], [' le', 6]]],
+  [' ACK', [[' ACK', 74], [' acknowledgment', 14], [' riscontri', 8]]],
+  ['.', [['.', 91], [' per', 4], [',', 3]]]
+];
+let nti = 0, ntTimer = null;
+const ntOut = $('ntOut'), ntC = $('ntCands');
+function ntRender(){
+  ntOut.innerHTML = SEQ.slice(0, nti).map((s, i) => `<span class="${i === nti - 1 ? 'new' : ''}">${esc(s[0])}</span>`).join('');
+  if (nti >= SEQ.length) { ntC.innerHTML = '<div class="mute">✅ Fine della frase (token di stop).</div>'; return; }
+  ntC.innerHTML = '<div class="mute" style="font-size:.85rem">Candidati per il prossimo token:</div>' + SEQ[nti][1].map(c => `<div class="cand"><code>${esc(c[0].replace(/^ /, '␣'))}</code><span class="meter"><b style="width:${c[1]}%"></b></span><span class="p">${c[1]}%</span></div>`).join('');
+}
+function ntStep(){ if (nti < SEQ.length) { nti++; ntRender(); } if (nti >= SEQ.length) ntStop(); }
+function ntStop(){ if (ntTimer) { clearInterval(ntTimer); ntTimer = null; $('ntAuto').textContent = '⏩ Automatico'; } }
+$('ntNext').addEventListener('click', () => { ntStop(); ntStep(); });
+$('ntReset').addEventListener('click', () => { ntStop(); nti = 0; ntRender(); });
+$('ntAuto').addEventListener('click', () => {
+  if (ntTimer) { ntStop(); return; }
+  if (nti >= SEQ.length) { nti = 0; ntRender(); }
+  $('ntAuto').textContent = '⏸ Pausa';
+  ntTimer = setInterval(ntStep, 700);
+});
+ntRender();
+
+/* ---------- calcolatore ---------- */
+const DEV = [
+  {n: '📱 Smartphone 8 GB', b: 3.5, bw: 50},
+  {n: '🖥️ PC 8 GB, solo CPU', b: 5, bw: 35},
+  {n: '🖥️ PC 16 GB, solo CPU', b: 11, bw: 50},
+  {n: '🎮 GPU con 12 GB VRAM', b: 11, bw: 360},
+  {n: '💻 MacBook 16 GB', b: 11.5, bw: 120},
+  {n: '💻 Mac 32 GB', b: 24, bw: 273},
+  {n: '🖥️ Mac 64 GB', b: 48, bw: 410},
+  {n: '🧪 Mac 128 GB', b: 96, bw: 546}
+];
+const pR = $('pRange');
+let P = 9, A = null, B = 4.8, C = 0.3;
+const toV = p => Math.round(1000 * Math.log(p / 0.5) / Math.log(600));
+const toP = v => 0.5 * Math.pow(600, v / 1000);
+function press(group, attr, val){ group.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(val !== null && +b.dataset[attr] === val))); }
+function calc(){
+  $('pVal').textContent = fmt(P, P < 10 ? 1 : 0);
+  const chip = $('moeChip'); chip.hidden = !A; if (A) chip.textContent = 'MoE · ' + fmt(A) + 'B attivi';
+  const w = P * B / 8, need = w + C + 0.5;
+  $('needGB').textContent = fmt(need, need < 10 ? 1 : 0);
+  $('needTxt').textContent = `pesi ≈ ${fmt(w, 1)} GB + contesto e programma ≈ ${fmt(C + 0.5, 1)} GB`;
+  const act = (A || P) * B / 8;
+  $('devList').innerHTML = DEV.map(d => {
+    const r = need / d.b;
+    const cls = r <= 0.8 ? 'ok' : r <= 1 ? 'warn' : 'bad';
+    const v = cls === 'ok' ? '✅ ci sta' : cls === 'warn' ? '⚠️ al limite' : '❌ non entra';
+    const sp = cls === 'bad' ? '' : ` · ~${fmt(Math.max(1, d.bw / act * 0.6), 0)} tok/s`;
+    return `<div class="dev ${cls}"><span>${d.n}</span><span class="meter"><b style="width:${Math.min(100, r * 100).toFixed(1)}%"></b></span><span class="dv">${v}${sp}</span></div>`;
+  }).join('');
+}
+pR.addEventListener('input', () => { P = toP(+pR.value); A = null; press($('presets'), 'p', null); calc(); });
+$('presets').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  P = +b.dataset.p; A = b.dataset.a ? +b.dataset.a : null; pR.value = toV(P);
+  $('presets').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  calc();
+});
+$('bitBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; B = +b.dataset.b; press($('bitBtns'), 'b', B); calc(); });
+$('ctxBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; C = +b.dataset.c; press($('ctxBtns'), 'c', C); calc(); });
+pR.value = toV(P);
+press($('presets'), 'p', 9); press($('bitBtns'), 'b', B); press($('ctxBtns'), 'c', C);
+calc();
+
+/* ---------- MoE ---------- */
+const exBox = $('experts');
+exBox.innerHTML = Array.from({length: 8}, (_, i) => `<div class="ex">E${i + 1}</div>`).join('');
+const exs = [...exBox.children];
+const WORDS = ['Il', 'pacchetto', 'IP', 'arriva', 'al', 'router', 'che', 'lo', 'inoltra', 'verso', 'la', 'destinazione'];
+let wi = 0;
+$('moeBtn').addEventListener('click', () => {
+  exs.forEach(x => x.classList.remove('on'));
+  const a = Math.floor(Math.random() * 8);
+  let b = Math.floor(Math.random() * 7); if (b >= a) b++;
+  exs[a].classList.add('on'); exs[b].classList.add('on');
+  $('moeTok').textContent = '«' + WORDS[wi % WORDS.length] + '»';
+  wi++;
+});
+
+/* ---------- quantizzazione ---------- */
+const qs = $('qsvg');
+const WQ = Array.from({length: 40}, (_, i) => 0.62 * Math.sin(i * 0.55) + 0.28 * Math.sin(i * 1.9 + 1) + 0.1 * Math.sin(i * 4.3 + 2));
+const qMin = Math.min(...WQ), qMax = Math.max(...WQ);
+let QB = 4;
+function quant(w, b){
+  if (b >= 16) return w;
+  const st = (qMax - qMin) / (2 ** b - 1);
+  return qMin + Math.round((w - qMin) / st) * st;
+}
+function drawQ(){
+  const Wd = qs.clientWidth, Hd = qs.clientHeight;
+  if (!Wd || !Hd) return;
+  const pad = 14, bw = (Wd - pad * 2) / WQ.length, y0 = Hd / 2, sc = (Hd / 2 - pad) / Math.max(Math.abs(qMin), Math.abs(qMax));
+  let s = '';
+  if (QB <= 4) {
+    const st = (qMax - qMin) / (2 ** QB - 1);
+    for (let k = 0; k < 2 ** QB; k++) { const y = (y0 - (qMin + k * st) * sc).toFixed(1); s += `<line class="qlvl" x1="${pad}" x2="${Wd - pad}" y1="${y}" y2="${y}"/>`; }
+  }
+  s += `<line class="q0" x1="${pad}" x2="${Wd - pad}" y1="${y0}" y2="${y0}"/>`;
+  WQ.forEach((w, i) => {
+    const q = quant(w, QB), x = pad + i * bw + bw * 0.19, h = q * sc;
+    s += `<rect class="qbar" x="${x.toFixed(1)}" y="${(h > 0 ? y0 - h : y0).toFixed(1)}" width="${(bw * 0.62).toFixed(1)}" height="${Math.max(1, Math.abs(h)).toFixed(1)}" rx="2"/>`;
+  });
+  WQ.forEach((w, i) => { s += `<circle class="qdot" cx="${(pad + i * bw + bw / 2).toFixed(1)}" cy="${(y0 - w * sc).toFixed(1)}" r="${Wd < 500 ? 2.4 : 3.4}"/>`; });
+  qs.innerHTML = s;
+}
+function qStats(){
+  const errs = WQ.map(w => Math.abs(w - quant(w, QB)));
+  const meanAbs = WQ.reduce((a, w) => a + Math.abs(w), 0) / WQ.length;
+  const err = errs.reduce((a, b) => a + b, 0) / WQ.length / meanAbs * 100;
+  $('qLv').textContent = QB >= 16 ? 'float' : (2 ** QB).toLocaleString('it-IT');
+  $('qErr').textContent = QB >= 16 ? '≈ 0%' : fmt(err, 1) + '%';
+  $('qSz').textContent = fmt(27 * QB / 8, 1) + ' GB';
+  $('qBtns').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === QB)));
+}
+$('qBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; QB = +b.dataset.q; drawQ(); qStats(); });
+const qro = new ResizeObserver(drawQ); qro.observe(qs);
+qStats(); drawQ();
+
+/* ---------- timer dei laboratori (uno per gruppo di slide) ---------- */
+const TM = {};
+document.querySelectorAll('.tmr').forEach(t => { const g = t.dataset.g; if (!TM[g]) { const sec = (+t.dataset.min || 30) * 60; TM[g] = {full: sec, left: sec, run: null}; } });
+function tRender(){
+  document.querySelectorAll('.tmr').forEach(t => {
+    const st = TM[t.dataset.g];
+    const mm = Math.floor(st.left / 60), ss = st.left % 60;
+    t.querySelector('.tt').textContent = st.left > 0 ? `${mm}:${String(ss).padStart(2, '0')}` : '⏰ Tempo!';
+    t.querySelector('[data-t=go]').textContent = st.run ? '⏸' : '▶';
+    t.classList.toggle('end', st.left <= 0);
+  });
+}
+function tStop(st){ if (st.run) { clearInterval(st.run); st.run = null; } }
+document.addEventListener('click', e => {
+  const b = e.target.closest('.tmr button'); if (!b) return;
+  const st = TM[b.closest('.tmr').dataset.g], a = b.dataset.t;
+  if (a === 'go') {
+    if (st.run) tStop(st);
+    else if (st.left > 0) st.run = setInterval(() => { st.left--; if (st.left <= 0) { st.left = 0; tStop(st); } tRender(); }, 1000);
+  } else if (a === 'plus') { st.left += 300; }
+  else if (a === 'reset') { tStop(st); st.left = st.full; }
+  tRender();
+});
+tRender();
+
+/* ---------- test WebGPU ---------- */
+$('gpuBtn').addEventListener('click', async () => {
+  const out = $('gpuOut');
+  const show = (cls, h) => { out.className = 'gpures ' + cls; out.innerHTML = h; };
+  show('', '⏳ Controllo in corso…');
+  if (!window.isSecureContext) { show('bad', '<b>❌ Pagina non sicura</b><br>Apri le slide dal link https (SlideMidossi), non dal file scaricato sul PC.'); return; }
+  if (!navigator.gpu) { show('bad', '<b>❌ WebGPU non disponibile in questo browser</b><br>Usa Chrome o Edge aggiornati (versione 113 o successiva).'); return; }
+  let ad = null;
+  try { ad = await navigator.gpu.requestAdapter(); } catch (e) {}
+  if (!ad) { show('bad', '<b>❌ Nessuna GPU utilizzabile</b><br>Il browser conosce WebGPU ma non trova una GPU: driver vecchi, accelerazione disattivata dall’amministratore, oppure slide aperte dentro un’altra app.'); return; }
+  const info = ad.info || {};
+  const fallback = !!(info.isFallbackAdapter || ad.isFallbackAdapter);
+  const f16 = ad.features.has('shader-f16');
+  const maxBuf = ad.limits.maxBufferSize / 1048576;
+  const vendor = String(info.vendor || '').toLowerCase();
+  const discrete = /nvidia|amd|ati/.test(vendor);
+  const gpuName = [info.vendor, info.architecture, info.description].filter(Boolean).join(' · ') || 'non indicata dal browser';
+  const model = fallback ? 'meglio di no: è una GPU «software», lentissima' : discrete ? 'Qwen3.5 2B o Qwen3 4B' : 'Llama 3.2 1B';
+  const variant = f16 ? 'q4f16 (più veloce)' : 'q4f32 (questa GPU non supporta shader-f16)';
+  const low = maxBuf <= 256;
+  show(fallback || low ? 'warn' : 'ok',
+    `<b>${fallback ? '⚠️ WebGPU c’è, ma senza una vera GPU' : '✅ WebGPU funziona!'}</b>` +
+    `<dl><dt>GPU</dt><dd>${esc(gpuName)}</dd><dt>Modello consigliato</dt><dd>${model}</dd><dt>Variante</dt><dd>${variant}</dd>` +
+    `<dt>Buffer massimo</dt><dd>${fmt(maxBuf, 0)} MB${low ? ' · limiti minimi: usate il modello più piccolo' : ''}</dd></dl>`);
+});
+
+/* ---------- tabella risultati ---------- */
+const HEADS = ['Dispositivo', 'Modello', 'tok/s', 'Voto 1–5'];
+const resBody = $('resBody');
+function resSave(){ store.set('ail-results', JSON.stringify([...resBody.rows].map(r => [...r.cells].map(c => c.textContent)))); }
+function addRow(v){
+  const tr = document.createElement('tr');
+  HEADS.forEach((h, i) => {
+    const td = document.createElement('td');
+    td.contentEditable = 'true'; td.dataset.l = h; td.textContent = (v && v[i]) || '';
+    if (i >= 2) td.className = 'n';
+    tr.appendChild(td);
+  });
+  resBody.appendChild(tr);
+}
+let saved = null; try { saved = JSON.parse(store.get('ail-results')); } catch(e) {}
+if (Array.isArray(saved) && saved.length) saved.forEach(addRow); else for (let i = 0; i < 4; i++) addRow();
+resBody.addEventListener('input', resSave);
+$('resAdd').addEventListener('click', () => { addRow(); resSave(); });
+$('resClear').addEventListener('click', () => { resBody.innerHTML = ''; for (let i = 0; i < 4; i++) addRow(); resSave(); });
+
+/* ---------- quiz ---------- */
+const Q = [
+  {q: 'Un modello da 8 miliardi di parametri, quantizzato a 4 bit, occupa circa…', o: ['1 GB', '4–5 GB', '16 GB', '32 GB'], a: 1, x: '8 × 4 ÷ 8 = 4 GB di pesi, più un po\' di extra.'},
+  {q: 'Cosa significa la sigla «35B-A3B»?', o: ['35 GB di file e 3 GB di RAM', '35 miliardi di parametri totali, circa 3 miliardi attivi per token', '35 strati e 3 esperti', 'Versione 35, build 3'], a: 1, x: 'È un modello Mixture of Experts: serve memoria per tutti i 35B, ma per ogni token lavorano solo ~3B.'},
+  {q: 'Su un MacBook con 16 GB di memoria unificata, quale modello NON entra?', o: ['Qwen3.5 4B (3,4 GB)', 'Qwen3.5 9B (6,6 GB)', 'Gemma 4 12B (7,6 GB)', 'Qwen3.6 27B (17 GB)'], a: 3, x: 'macOS lascia alla GPU circa 11–12 GB: 17 GB sono troppi.'},
+  {q: 'Perché un modello quantizzato è anche più veloce?', o: ['Perché usa meno internet', 'Perché per ogni token si leggono meno byte dalla memoria', 'Perché salta alcuni strati', 'Perché usa solo la CPU'], a: 1, x: 'La generazione è limitata dalla banda di memoria: meno byte da leggere = più token al secondo.'},
+  {q: 'Quale di queste app, a oggi, NON esiste per Android?', o: ['PocketPal AI', 'Google AI Edge Gallery', 'Locally (LM Studio)'], a: 2, x: 'Locally è per iPhone, iPad e Mac. Su Android si usano AI Edge Gallery o PocketPal.'},
+  {q: 'Con WebLLM Chat, dove si trova il modello mentre lo usi?', o: ['Su un server di Google', 'Nella cache del browser, e gira sulla GPU del tuo PC', 'Sulla chiavetta USB', 'Nel cloud di OpenAI'], a: 1, x: 'I pesi si scaricano una volta nella cache del browser; poi WebGPU fa i calcoli sulla tua GPU, anche offline.'},
+  {q: 'Quale comando mostra se il modello sta girando su CPU o su GPU?', o: ['ollama list', 'ollama ps', 'ollama pull', 'ollama rm'], a: 1, x: 'ollama ps mostra i modelli caricati, la memoria usata e la divisione fra CPU e GPU.'}
+];
+const quiz = $('quiz');
+let qi = 0, score = 0, answered = false;
+function renderQuiz(){
+  if (qi >= Q.length) {
+    const msg = score === Q.length ? '🏆 Perfetto!' : score >= Q.length - 2 ? '👏 Ottimo lavoro!' : '💪 Ripassiamo insieme le risposte sbagliate.';
+    quiz.innerHTML = `<div class="qend"><div class="big">${score}/${Q.length}</div><p class="lead" style="margin-inline:auto">${msg}</p><button class="btn pri" id="qRe">↺ Rifai il quiz</button></div>`;
+    return;
+  }
+  const it = Q[qi]; answered = false;
+  quiz.innerHTML = `<div class="qhead">Domanda ${qi + 1} di ${Q.length} · punti ${score}</div><h3 class="qq">${esc(it.q)}</h3><div class="qopts">${it.o.map((o, i) => `<button class="qo" data-i="${i}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div><div class="qx" id="qx" hidden></div><button class="btn pri" id="qNext" hidden>${qi < Q.length - 1 ? 'Avanti →' : 'Vedi il risultato'}</button>`;
+}
+quiz.addEventListener('click', e => {
+  const o = e.target.closest('.qo');
+  if (o && !answered) {
+    answered = true;
+    const i = +o.dataset.i, it = Q[qi];
+    if (i === it.a) score++;
+    quiz.querySelectorAll('.qo').forEach((b, k) => { b.disabled = true; if (k === it.a) b.classList.add('ok'); else if (k === i) b.classList.add('ko'); });
+    const x = $('qx'); x.hidden = false; x.textContent = (i === it.a ? '✅ Giusto! ' : '❌ Non proprio. ') + it.x;
+    const nx = $('qNext'); nx.hidden = false; nx.focus();
+    return;
+  }
+  const t = e.target.closest('button');
+  if (t && t.id === 'qNext') { qi++; renderQuiz(); }
+  if (t && t.id === 'qRe') { qi = 0; score = 0; renderQuiz(); }
+});
+renderQuiz();
+}
+</script>
+</body>
+</html>
