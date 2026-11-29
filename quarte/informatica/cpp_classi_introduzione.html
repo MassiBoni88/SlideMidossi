@@ -578,7 +578,6 @@
     string titolare;
     double saldo;
 };
-
 bool paga(Carta* c, double importo) {  // la regola è qui
     if (importo &lt;= 0 || importo &gt; c-&gt;saldo)
         return false;              // pagamento rifiutato
@@ -587,19 +586,22 @@ bool paga(Carta* c, double importo) {  // la regola è qui
 }
 
 int main() {
-    Carta mia = {"Giulia", 20.0};  // dati scritti a mano per l'esempio
-    paga(&amp;mia, 5.0);       // accettato: saldo 15
-    paga(&amp;mia, 50.0);      // rifiutato: il saldo resta 15
-    mia.saldo = -100.0;    // compila! Nessuno controlla
+    Carta* mia = new Carta;      // come i nodi delle liste
+    mia-&gt;titolare = "Giulia";    // dati scritti a mano per l'esempio
+    mia-&gt;saldo = 20.0;
+    paga(mia, 5.0);              // accettato: saldo 15
+    paga(mia, 50.0);             // rifiutato: il saldo resta 15
+    mia-&gt;saldo = -100.0;         // compila! Nessuno controlla
+    delete mia;
 }</pre>
     </div>
     <div class="stack">
       <div class="card">
         <h3 style="color:var(--accent2)">Che cosa non va</h3>
         <ul>
-          <li>La regola è scritta in <code>paga</code>, ma <strong>niente obbliga a usarla</strong>: qualunque riga del programma può cambiare <code>mia.saldo</code> direttamente.</li>
+          <li>La regola è scritta in <code>paga</code>, ma <strong>niente obbliga a usarla</strong>: qualunque riga del programma può cambiare <code>mia-&gt;saldo</code> direttamente.</li>
           <li>Dati e funzioni sono <strong>separati</strong>: chi usa la struct deve sapere quali funzioni esistono e ricordarsi di chiamarle.</li>
-          <li><code>mia.saldo = -100.0;</code> compila senza avvisi: l'errore si scopre solo quando i conti non tornano. In un programma di migliaia di righe, trovare <em>chi</em> ha rovinato il saldo è difficilissimo.</li>
+          <li><code>mia-&gt;saldo = -100.0;</code> compila senza avvisi: l'errore si scopre solo quando i conti non tornano. In un programma di migliaia di righe, trovare <em>chi</em> ha rovinato il saldo è difficilissimo.</li>
         </ul>
       </div>
       <div class="callout callout-yellow">
@@ -738,6 +740,10 @@ public:
     mia.stampa();            // Giulia: 30 euro
     tua.stampa();            // Marco: 5 euro
 }</pre>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">&#10067;</span>
+        <span><strong>Perché qui niente asterisco?</strong> Nelle liste i nodi si creavano con <code>new</code> perché nascono durante l'esecuzione, non si sa quanti sono e devono sopravvivere alla funzione che li crea. Una carta nel main non ne ha bisogno: <code>Carta mia;</code> è già l'oggetto, si usa con il punto e alla fine del main sparisce da sola, senza <code>delete</code>.</span>
+      </div>
     </div>
     <div class="stack">
       <div class="cap">Dopo mia.ricarica(10.0)</div>
@@ -759,9 +765,9 @@ public:
         <p>In <code>mia.ricarica(10.0)</code> il metodo lavora sugli attributi di <code>mia</code>: dentro <code>ricarica</code>, la parola <code>saldo</code> indica <code>mia.saldo</code>. Con <code>tua.ricarica(10.0)</code> indicherebbe <code>tua.saldo</code>.</p>
       </div>
       <div class="proto-header">
-        <div class="proto-row"><div class="proto-cell hl-yel b">Con struct e funzione</div><div class="proto-cell hl-blue b">Con la classe</div></div>
-        <div class="proto-row"><div class="proto-cell">ricarica(&amp;mia, 10.0);</div><div class="proto-cell">mia.ricarica(10.0);</div></div>
-        <div class="proto-row"><div class="proto-cell l">la funzione riceve l'indirizzo della carta</div><div class="proto-cell l">il metodo sa già su quale carta lavora</div></div>
+        <div class="proto-row"><div class="proto-cell hl-yel b">Con struct e funzione (slide 3)</div><div class="proto-cell hl-blue b">Con la classe</div></div>
+        <div class="proto-row"><div class="proto-cell">ricarica(mia, 10.0);</div><div class="proto-cell">mia.ricarica(10.0);</div></div>
+        <div class="proto-row"><div class="proto-cell l">la funzione riceve il puntatore alla carta</div><div class="proto-cell l">il metodo sa già su quale carta lavora</div></div>
       </div>
     </div>
   </div>
@@ -1440,7 +1446,7 @@ int main() {
   <div class="two-col-l">
     <div class="proto-header">
       <div class="proto-row"><div class="proto-cell hl-yel b">Minuti</div><div class="proto-cell hl-yel b">Slide</div><div class="proto-cell hl-yel b w3">Attività</div></div>
-      <div class="proto-row"><div class="proto-cell">0–5</div><div class="proto-cell">1–4</div><div class="proto-cell l w3">Domanda della slide 3 alla classe: «che cosa impedisce di scrivere mia.saldo = -100?». Analogia del distributore (hanno fatto l'esercizio sui puntatori con il distributore).</div></div>
+      <div class="proto-row"><div class="proto-cell">0–5</div><div class="proto-cell">1–4</div><div class="proto-cell l w3">Domanda della slide 3 alla classe: «che cosa impedisce di scrivere mia-&gt;saldo = -100?». Analogia del distributore (hanno fatto l'esercizio sui puntatori con il distributore).</div></div>
       <div class="proto-row"><div class="proto-cell">5–15</div><div class="proto-cell">5–6</div><div class="proto-cell l w3">Prima classe e due oggetti: disegnare alla lavagna mia e tua con i loro attributi.</div></div>
       <div class="proto-row"><div class="proto-cell">15–27</div><div class="proto-cell">7–9</div><div class="proto-cell l w3">private, costruttore, getter e setter. Far leggere ad alta voce i messaggi d'errore.</div></div>
       <div class="proto-row"><div class="proto-cell">27–35</div><div class="proto-cell">10</div><div class="proto-cell l w3">Copiano ed eseguono il programma completo; poi provano mia.saldo = 1000; e Carta terza;</div></div>
