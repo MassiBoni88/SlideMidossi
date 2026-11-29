@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le classi in C++</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+  document.documentElement.classList.add('js');
+  // tema scelto ricordato (vale anche per gli altri deck dello stesso sito)
+  try {
+    var temaSalvato = localStorage.getItem('slidemidossi-tema');
+    if (temaSalvato === 'light' || temaSalvato === 'dark') document.documentElement.setAttribute('data-theme', temaSalvato);
+  } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --panel: #f8fafc;
+    --border: #e2e8f0;
+    --accent1: #059669;
+    --accent2: #dc2626;
+    --accent3: #d97706;
+    --accent4: #2563eb;
+    --text: #1e293b;
+    --muted: #64748b;
+    --ct: #475569;
+    --code-bg: #f1f5f9;
+    --grid: rgba(0,0,0,0.025);
+    --ty: #7c3aed;
+    --c1t: #065f46; --c2t: #991b1b; --c3t: #78350f; --c4t: #1e40af;
+  }
+  [data-theme="dark"] {
+    --bg: #0d0f14;
+    --panel: #13161f;
+    --border: #1e2330;
+    --accent1: #34d399;
+    --accent2: #f87171;
+    --accent3: #fbbf24;
+    --accent4: #60a5fa;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --ct: #94a3b8;
+    --code-bg: #080a0f;
+    --grid: rgba(255,255,255,0.03);
+    --ty: #c084fc;
+    --c1t: #6ee7b7; --c2t: #fca5a5; --c3t: #fde68a; --c4t: #93c5fd;
+  }
+
+  html { font-size: 112%; overscroll-behavior: none; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Poppins', sans-serif;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.3s, color 0.3s;
+  }
+  /* niente legature: gli studenti devono vedere != e -> come si digitano */
+  pre, code, .proto-cell, .mem, .bx, .node, .ll, .strip, .copy-btn {
+    font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+  }
+
+  #topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 24px 10px 64px; border-bottom: 1px solid var(--border);
+    background: var(--panel); flex-shrink: 0;
+  }
+  #topbar .course { font-size: 0.8rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+  #topbar .title-bar { font-size: 1rem; font-weight: 700; color: var(--accent1); }
+  #topbar-right { display: flex; align-items: center; gap: 14px; }
+  #slide-counter { font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; color: var(--muted); }
+  #theme-btn {
+    background: var(--panel); border: 1px solid var(--border);
+    color: var(--text); padding: 5px 13px; border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
+    cursor: pointer; transition: background 0.2s, color 0.2s;
+  }
+  @media (hover: hover) {
+    #theme-btn:hover { background: var(--accent1); color: #fff; border-color: var(--accent1); }
+  }
+  button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #doc-badge {
+    display: none; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 700;
+    letter-spacing: 1px; color: var(--accent3); border: 1px solid var(--accent3);
+    border-radius: 4px; padding: 3px 8px;
+  }
+  .docente #doc-badge { display: inline-block; }
+
+  #stage { flex: 1; position: relative; overflow: hidden; }
+
+  .slide {
+    position: absolute; inset: 0; padding: 30px 52px;
+    display: flex; flex-direction: column; justify-content: flex-start;
+    opacity: 0; transform: translateX(60px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    pointer-events: none;
+    overflow-y: auto;
+  }
+  .slide.active { opacity: 1; transform: translateX(0); pointer-events: all; }
+  .slide.exit   { opacity: 0; transform: translateX(-60px); }
+
+  .slide-title { align-items: center; text-align: center; justify-content: center; }
+  .slide-title .big {
+    font-size: clamp(2.3rem, 5vw, 4rem);
+    font-weight: 800; line-height: 1.12; letter-spacing: -1px;
+  }
+  .slide-title .sub { margin-top: 14px; font-size: 1.05rem; color: var(--muted); letter-spacing: 0.5px; }
+  .slide-title .tag-row { display: flex; gap: 12px; margin-top: 28px; justify-content: center; flex-wrap: wrap; }
+
+  .tag {
+    padding: 6px 16px; border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; font-weight: 700; letter-spacing: 1px;
+  }
+  .tag-green  { background: rgba(5,150,105,0.1);  color: var(--accent1); border: 1px solid var(--accent1); }
+  .tag-red    { background: rgba(220,38,38,0.1);  color: var(--accent2); border: 1px solid var(--accent2); }
+  .tag-yellow { background: rgba(217,119,6,0.1);  color: var(--accent3); border: 1px solid var(--accent3); }
+  .tag-blue   { background: rgba(37,99,235,0.1);  color: var(--accent4); border: 1px solid var(--accent4); }
+
+  .section-header {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 18px; flex-shrink: 0;
+  }
+  .section-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .section-header h2 { font-size: clamp(1.25rem, 2.1vw, 1.9rem); font-weight: 800; letter-spacing: -0.5px; }
+  .section-num { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
+  .lvl { color: var(--accent3); letter-spacing: 2px; }
+
+  .two-col   { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; flex: 1; align-items: start; }
+  .two-col-l { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; flex: 1; align-items: start; }
+  .two-col-r { display: grid; grid-template-columns: 1fr 1.3fr; gap: 16px; flex: 1; align-items: start; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 13px; flex: 1; align-items: start; }
+  .one-col   { display: flex; flex-direction: column; gap: 13px; flex: 1; }
+  .stack     { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 13px 15px;
+  }
+  .card h3 { font-size: 0.98rem; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 7px; }
+  .card p, .card li { font-size: 0.88rem; color: var(--ct); line-height: 1.55; }
+  .card ul, .card ol { padding-left: 17px; }
+  .card li { margin-bottom: 4px; }
+  .card p + p { margin-top: 6px; }
+  strong { color: var(--text); }
+
+  code {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.86em;
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 4px; padding: 0 4px; white-space: nowrap;
+  }
+  .callout code { background: transparent; }
+
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 11px 13px;
+    font-family: 'JetBrains Mono', monospace; font-size: clamp(0.72rem, 1vw, 0.84rem);
+    line-height: 1.6; overflow-x: auto; color: var(--text);
+  }
+  pre.long { max-height: 62vh; overflow: auto; }
+  .kw  { color: var(--accent4); font-weight: 700; }
+  .cm  { color: var(--muted); font-style: italic; }
+  .str { color: var(--accent1); }
+  .num { color: var(--accent3); }
+  .fn  { color: var(--accent2); }
+  .op  { color: var(--accent3); font-weight: 700; }
+  .ty  { color: var(--ty); }
+  .pp  { color: var(--ty); }
+
+  .code-wrap { position: relative; min-width: 0; }
+  .copy-btn {
+    position: absolute; top: 7px; right: 8px; z-index: 2;
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+    padding: 3px 10px; border-radius: 4px; cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  @media (hover: hover) {
+    .copy-btn:hover { background: var(--accent1); border-color: var(--accent1); color: #fff; }
+  }
+  .copy-btn.ok { color: var(--accent1); border-color: var(--accent1); }
+
+  .callout {
+    border-radius: 8px; padding: 10px 13px; font-size: 0.88rem; line-height: 1.55;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .callout-green  { background: rgba(5,150,105,0.07);  border: 1px solid rgba(5,150,105,0.3);  color: var(--c1t); }
+  .callout-red    { background: rgba(220,38,38,0.07);  border: 1px solid rgba(220,38,38,0.3);  color: var(--c2t); }
+  .callout-yellow { background: rgba(217,119,6,0.07);  border: 1px solid rgba(217,119,6,0.3);  color: var(--c3t); }
+  .callout-blue   { background: rgba(37,99,235,0.07);  border: 1px solid rgba(37,99,235,0.3);  color: var(--c4t); }
+  .callout-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+  .callout strong { color: inherit; }
+  .callout a { color: inherit; font-weight: 700; }
+
+  .proto-header { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .proto-row { display: flex; border-bottom: 1px solid var(--border); }
+  .proto-row:last-child { border-bottom: none; }
+  .proto-cell {
+    flex: 1; padding: 5px 8px; text-align: center;
+    border-right: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; color: var(--ct);
+  }
+  .proto-cell:last-child { border-right: none; }
+  .proto-cell.l { text-align: left; font-family: 'Poppins', sans-serif; font-size: 0.8rem; }
+  .proto-cell code { white-space: normal; }
+  .proto-cell.hl       { background: rgba(5,150,105,0.1);  color: var(--accent1); }
+  .proto-cell.hl-blue  { background: rgba(37,99,235,0.1);  color: var(--accent4); }
+  .proto-cell.hl-yel   { background: rgba(217,119,6,0.1);  color: var(--accent3); }
+  .proto-cell.hl-red   { background: rgba(220,38,38,0.1);  color: var(--accent2); }
+  .proto-cell.hl-pur   { background: rgba(192,132,252,0.1); color: var(--ty); }
+  .proto-cell.hl-gray  { background: rgba(107,114,128,0.1); color: var(--muted); }
+  .proto-cell.b { font-weight: 700; }
+  .proto-cell.w2 { flex: 2; } .proto-cell.w3 { flex: 3; }
+  .proto-header.compact .proto-cell { padding: 3px 8px; }
+
+  .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; align-content: start; }
+  .overview-grid.single { grid-template-columns: 1fr; flex: unset; }
+  .ov-item {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 11px 13px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .ov-num { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+  .ov-content h4 { font-size: 0.97rem; font-weight: 700; margin-bottom: 3px; }
+  .ov-content p  { font-size: 0.84rem; color: var(--muted); }
+
+  /* voci del sommario cliccabili: la classe ov-link è aggiunta dal JS */
+  .ov-item.ov-link { cursor: pointer; position: relative; padding-right: 30px !important;
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; }
+  .ov-item.ov-link::after {
+    content: '\2192'; position: absolute; right: 11px; top: 9px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; color: var(--muted);
+    transition: color 0.15s ease, transform 0.15s ease;
+  }
+  .ov-item.ov-link:hover, .ov-item.ov-link:focus-visible {
+    border-color: var(--ovc, var(--accent4)); transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.18); outline: none;
+  }
+  .ov-item.ov-link:hover::after, .ov-item.ov-link:focus-visible::after {
+    color: var(--ovc, var(--accent4)); transform: translateX(3px);
+  }
+
+  /* ── Diagrammi: memoria come tabella ── */
+  .mem { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+  .mem-row { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid var(--border); }
+  .mem-row:last-child { border-bottom: none; }
+  .mem.c4 .mem-row { grid-template-columns: 0.8fr 1fr 0.8fr 1.4fr; }
+  .mem-row .pos { color: var(--accent1); font-weight: 700; }
+  .mem-row span { padding: 6px 10px; text-align: center; border-right: 1px solid var(--border); color: var(--ct); }
+  .mem-row span:last-child { border-right: none; }
+  .mem-row.head span { background: rgba(37,99,235,0.1); color: var(--accent4); font-weight: 700; }
+  .mem-row .val { color: var(--text); font-weight: 700; background: var(--code-bg); }
+  .mem-row .addr { color: var(--muted); }
+  .mem-row.free span { color: var(--muted); font-style: italic; }
+  .mem-row.new span { background: rgba(5,150,105,0.1); color: var(--accent1); }
+
+  /* ── Diagrammi: scatole e frecce ── */
+  .bxd {
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px 0;
+    padding: 14px 10px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .bx { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .bx-name { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; font-weight: 700; color: var(--accent4); }
+  .bx-val {
+    min-width: 74px; padding: 9px 12px; text-align: center;
+    border: 2px solid var(--accent4); border-radius: 6px; background: var(--panel);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.92rem; font-weight: 700; color: var(--text);
+  }
+  .bx-val.ptr { border-color: var(--accent2); color: var(--accent2); }
+  .bx-val.chg { border-color: var(--accent1); color: var(--accent1); }
+  .bx-addr { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; color: var(--muted); }
+  .bx-gap { width: 26px; }
+  .arrow { width: 46px; height: 2px; background: var(--accent2); position: relative; margin: 0 8px 0 4px; flex-shrink: 0; }
+  .arrow::after {
+    content: ''; position: absolute; right: -3px; top: -5px;
+    border-left: 10px solid var(--accent2); border-top: 6px solid transparent; border-bottom: 6px solid transparent;
+  }
+  .arrow.sm { width: 24px; }
+
+  .frames { display: flex; gap: 12px; flex-wrap: wrap; }
+  .frame { flex: 1; min-width: 160px; border: 1px dashed var(--muted); border-radius: 8px; padding: 8px 10px 12px; }
+  .frame-title { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+  .frame .bxd { background: none; border: none; padding: 2px; gap: 10px 16px; }
+  .frame-note { font-size: 0.75rem; color: var(--muted); text-align: center; margin-top: 8px; }
+
+  /* ── Diagrammi: array in memoria ── */
+  .strip { display: flex; justify-content: center; flex-wrap: wrap; padding: 12px 6px 8px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; }
+  .cell { display: flex; flex-direction: column; align-items: center; }
+  .cell .idx { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--muted); margin-bottom: 3px; }
+  .cell .box {
+    width: 60px; padding: 8px 0; text-align: center; margin-left: -1px;
+    border: 1px solid var(--accent4); background: var(--panel);
+    font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--text);
+  }
+  .cell .box.on   { background: rgba(220,38,38,0.12); border-color: var(--accent2); }
+  .cell .box.free { color: var(--muted); border-style: dashed; }
+  .cell .box.new  { background: rgba(5,150,105,0.15); border-color: var(--accent1); color: var(--accent1); }
+  .cell .box.mv   { background: rgba(217,119,6,0.12); border-color: var(--accent3); color: var(--accent3); }
+  .cell .ad { font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; color: var(--muted); margin-top: 3px; }
+  .cell .pm { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--accent2); font-weight: 700; min-height: 1.3em; margin-top: 2px; }
+  .strip-cap { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--muted); margin: 0 0 4px 2px; }
+
+  /* ── Diagrammi: lista concatenata ── */
+  .ll {
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 26px 0;
+    padding: 14px 10px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .ll.top { padding-top: 28px; }
+  .ll.bot { padding-bottom: 28px; }
+  .ll-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; font-weight: 700;
+    color: var(--accent3); padding: 6px 10px; border: 2px solid var(--accent3); border-radius: 6px;
+  }
+  .node {
+    display: inline-flex; position: relative; border: 2px solid var(--accent4); border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 0.88rem;
+  }
+  .node .d { padding: 7px 11px; background: var(--panel); color: var(--text); border-radius: 4px 0 0 4px; }
+  .node .n { padding: 7px 8px; min-width: 28px; text-align: center; border-left: 2px solid var(--accent4); background: rgba(37,99,235,0.1); color: var(--accent2); border-radius: 0 4px 4px 0; }
+  .node .i { position: absolute; top: -19px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 0.66rem; color: var(--muted); font-weight: 400; }
+  .node .p { position: absolute; bottom: -21px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 0.72rem; color: var(--accent2); }
+  .node.new { border-color: var(--accent1); }
+  .node.new .n { border-left-color: var(--accent1); }
+  .node.new .d { color: var(--accent1); }
+  .node.del { opacity: 0.5; border-style: dashed; }
+  .ll-null { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--muted); }
+  .step { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--muted); margin: 2px 0 4px 2px; }
+  .ll + .step { margin-top: 10px; }
+
+  /* ── Esercizi ── */
+  .task { list-style: none; padding: 0 !important; counter-reset: t; }
+  .task li { counter-increment: t; position: relative; padding-left: 30px; margin-bottom: 8px !important; }
+  .task li::before {
+    content: counter(t, lower-alpha); position: absolute; left: 0; top: 1px;
+    width: 21px; height: 21px; border-radius: 50%;
+    background: rgba(37,99,235,0.15); color: var(--accent4);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .check { list-style: none; padding: 0 !important; }
+  .check li { margin-bottom: 6px !important; }
+  .check label { display: flex; gap: 9px; align-items: flex-start; cursor: pointer; }
+  .check input { margin-top: 5px; accent-color: var(--accent1); width: 15px; height: 15px; flex-shrink: 0; }
+
+  .reveal-btn {
+    margin-top: 8px; background: transparent; border: 1px solid var(--accent3); color: var(--accent3);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; padding: 5px 12px; border-radius: 5px; cursor: pointer;
+  }
+  @media (hover: hover) {
+    .reveal-btn:hover { background: var(--accent3); color: #111; }
+  }
+  .reveal-body { margin-top: 9px; }
+  .js .reveal-body { display: none; }
+  .js .reveal.open .reveal-body { display: block; }
+  .js .reveal.open .reveal-btn { opacity: 0.6; }
+  .no-js-hide { display: none; }
+  .js .no-js-hide { display: inline-block; }
+
+  #nav {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 24px; border-top: 1px solid var(--border);
+    background: var(--panel); flex-shrink: 0;
+  }
+  #nav button {
+    background: var(--border); border: 1px solid #cbd5e1;
+    color: var(--text); padding: 7px 18px; border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.88rem;
+    cursor: pointer; transition: background 0.2s, color 0.2s;
+  }
+  @media (hover: hover) {
+    #nav button:hover:not(:disabled) { background: var(--accent1); color: #fff; }
+  }
+  #nav button:disabled { opacity: 0.3; cursor: default; }
+  #progress-bar { flex: 1; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  #progress-fill { height: 100%; background: var(--accent1); border-radius: 2px; transition: width 0.4s ease; }
+  #section-label { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--muted); min-width: 280px; text-align: right; }
+
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+  #stage, #topbar, #nav { position: relative; z-index: 1; }
+
+  /* schermi bassi (portatili, proiettori in finestra): testo a gradini, così le slide restano intere */
+  @media (min-width: 641px) and (max-height: 920px), (min-width: 641px) and (max-width: 1450px) { html { font-size: 100%; } }
+  @media (min-width: 641px) and (max-height: 920px) {
+    .slide { padding-top: 22px; padding-bottom: 22px; }
+    .section-header { margin-bottom: 12px; }
+    pre { line-height: 1.5; }
+  }
+  @media (min-width: 641px) and (max-height: 760px) { html { font-size: 90%; } }
+  @media (min-width: 641px) and (max-height: 660px) { html { font-size: 82%; } }
+
+  @media (max-width: 640px) {
+    html { font-size: 100%; }
+    #topbar { padding: 8px 12px 8px 56px; }
+    #topbar .course { font-size: 0.65rem; letter-spacing: 1px; }
+    #topbar .title-bar { font-size: 0.78rem; }
+    #slide-counter { font-size: 0.72rem; }
+    #theme-btn { padding: 6px 10px; font-size: 0.72rem; min-height: 40px; }
+    .slide { padding: 14px 12px; justify-content: flex-start; overflow-y: auto; }
+    .slide-title .big { font-size: clamp(1.5rem, 7vw, 2.2rem); letter-spacing: -0.5px; }
+    .slide-title .sub { font-size: 0.82rem; margin-top: 8px; }
+    .slide-title .tag-row { margin-top: 14px; gap: 6px; }
+    .section-header { margin-bottom: 10px; gap: 8px; }
+    .section-header h2 { font-size: 1.1rem; letter-spacing: -0.3px; }
+    .section-num { display: none; }
+    .two-col, .two-col-l, .two-col-r { grid-template-columns: 1fr !important; }
+    .three-col { grid-template-columns: 1fr !important; }
+    .overview-grid { grid-template-columns: 1fr; }
+    .card { padding: 10px 12px; }
+    .card h3 { font-size: 0.88rem; }
+    .card p, .card li { font-size: 0.82rem; }
+    pre { font-size: 0.7rem !important; padding: 8px 10px; }
+    pre.long { max-height: none; }
+    code { white-space: normal; }
+    .callout { font-size: 0.82rem; padding: 8px 10px; }
+    .proto-cell { font-size: 0.66rem; padding: 4px 5px; }
+    .bx-val { min-width: 56px; padding: 7px 8px; font-size: 0.8rem; }
+    .arrow { width: 28px; }
+    .cell .box { width: 40px; font-size: 0.78rem; }
+    .cell .ad { font-size: 0.5rem; }
+    #nav { padding: 8px 10px; gap: 6px; }
+    #nav button { padding: 10px 12px; font-size: 0.72rem; }
+    #section-label { display: none; }
+  }
+  /* ── Uscita del programma e messaggi del compilatore ── */
+  pre.out { border-left: 3px solid var(--accent1); color: var(--c1t); }
+  pre.err { border-left: 3px solid var(--accent2); color: var(--c2t); white-space: pre-wrap; }
+  .cap { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin: 0 0 -6px 2px; }
+
+  /* ── Diagrammi: oggetti in memoria ── */
+  .objs {
+    display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; align-items: flex-start;
+    padding: 14px 10px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .obj {
+    min-width: 200px; border: 2px solid var(--accent4); border-radius: 8px; overflow: hidden;
+    background: var(--panel); font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;
+  }
+  .obj-head { padding: 6px 12px; background: rgba(37,99,235,0.12); color: var(--accent4); font-weight: 700; border-bottom: 2px solid var(--accent4); }
+  .obj-head span { color: var(--muted); font-weight: 400; }
+  .obj-row { display: flex; justify-content: space-between; gap: 16px; padding: 5px 12px; border-bottom: 1px solid var(--border); color: var(--ct); }
+  .obj-row:last-child { border-bottom: none; }
+  .obj-row b { color: var(--text); }
+  .obj-row b.chg { color: var(--accent1); }
+  .obj-row.lock span::after { content: ' \1F512'; font-size: 0.7rem; }
+  .objs-note { width: 100%; text-align: center; font-size: 0.76rem; color: var(--muted); }
+
+  /* ── Diagramma UML della classe ── */
+  .uml {
+    border: 2px solid var(--ty); border-radius: 6px; overflow: hidden; background: var(--panel);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.76rem;
+  }
+  .uml-name { padding: 6px 10px; text-align: center; font-weight: 700; color: var(--ty); background: rgba(192,132,252,0.12); }
+  .uml-sec { padding: 6px 12px; border-top: 2px solid var(--ty); line-height: 1.65; color: var(--ct); }
+  .uml-sec .priv { color: var(--accent2); font-weight: 700; }
+  .uml-sec .pub  { color: var(--accent1); font-weight: 700; }
+  /* stesso riquadro dei metodi, solo disposto su due colonne per risparmiare altezza */
+  .uml-sec.uml-2c { border-top: none; padding-top: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+
+  pre.out, pre.err, .obj, .uml, .cap { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+
+  @media (max-width: 640px) {
+    .obj { min-width: 0; width: 100%; }
+    .uml { font-size: 0.68rem; }
+  }
+</style>
+</head>
+<body>
+
+<a href="https://massiboni88.github.io/SlideMidossi/index.html" title="Torna all'indice" style="position:fixed;top:10px;left:14px;z-index:9999;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:rgba(13,15,20,0.9);backdrop-filter:blur(8px);border:1px solid rgba(52,211,153,0.25);border-radius:50%;text-decoration:none;box-shadow:0 2px 12px rgba(0,0,0,0.5);transition:transform 0.15s,border-color 0.15s;" onmouseover="this.style.transform='scale(1.12)';this.style.borderColor='rgba(52,211,153,0.7)'" onmouseout="this.style.transform='scale(1)';this.style.borderColor='rgba(52,211,153,0.25)'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V10.5z"/><path d="M9 22V13h6v9"/></svg></a>
+
+<div id="topbar">
+  <div>
+    <div class="course">Informatica · Classe 4ª</div>
+    <div class="title-bar">Le classi in C++</div>
+  </div>
+  <div id="topbar-right">
+    <span id="doc-badge">DOCENTE</span>
+    <div id="slide-counter">01 / 01</div>
+    <button id="theme-btn" type="button" onclick="toggleTheme()" aria-label="Cambia tema chiaro/scuro">&#9680; Light</button>
+  </div>
+</div>
+
+<div id="stage">
+
+<!-- ═══ TITOLO ═══ -->
+<div class="slide slide-title active" data-section="intro">
+  <div class="big">Le classi</div>
+  <div class="big" style="color:var(--accent4);">in C++</div>
+  <div class="sub">Informatica · 4ª · Dalla struct all'oggetto</div>
+  <div class="tag-row">
+    <span class="tag tag-yellow">class</span>
+    <span class="tag tag-blue">Oggetti e metodi</span>
+    <span class="tag tag-green">public / private</span>
+    <span class="tag tag-red">Costruttore</span>
+  </div>
+</div>
+
+<!-- ═══ PANORAMICA ═══ -->
+<div class="slide" data-section="intro">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent1)"></div>
+    <h2 style="color:var(--accent1)">Il nostro percorso</h2>
+    <span class="section-num">PANORAMICA</span>
+  </div>
+  <div class="overview-grid">
+    <div class="ov-item" style="--ovc:var(--accent3);" data-goto="perche">
+      <div class="ov-num" style="color:var(--accent3)">01</div>
+      <div class="ov-content">
+        <h4>Perché le classi</h4>
+        <p>I limiti di struct + funzioni · L'idea di oggetto: dati e comportamento insieme</p>
+      </div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent4);" data-goto="oggetti">
+      <div class="ov-num" style="color:var(--accent4)">02</div>
+      <div class="ov-content">
+        <h4>Classi e oggetti</h4>
+        <p>La prima classe · Attributi e metodi · Tanti oggetti dalla stessa classe</p>
+      </div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent1);" data-goto="protezione">
+      <div class="ov-num" style="color:var(--accent1)">03</div>
+      <div class="ov-content">
+        <h4>Proteggere i dati</h4>
+        <p>public e private · Il costruttore · Getter e setter</p>
+      </div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--ty);" data-goto="completo">
+      <div class="ov-num" style="color:var(--ty)">04</div>
+      <div class="ov-content">
+        <h4>Il programma completo</h4>
+        <p>La classe Carta da provare in Code::Blocks · Il diagramma UML</p>
+      </div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent4);" data-goto="sapete">
+      <div class="ov-num" style="color:var(--accent4)">05</div>
+      <div class="ov-content">
+        <h4>Quello che sapete già</h4>
+        <p>struct o class? · Puntatori a oggetti con new e -&gt;</p>
+      </div>
+    </div>
+    <div class="ov-item" style="--ovc:var(--accent2);" data-goto="verifica">
+      <div class="ov-num" style="color:var(--accent2)">06</div>
+      <div class="ov-content">
+        <h4>Verifica e laboratorio</h4>
+        <p>Verifica lampo · Esercizi: il personaggio e il termostato</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ IL PROBLEMA ═══ -->
+<div class="slide" data-section="perche">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">Il problema: i dati e le regole sono separati</h2>
+    <span class="section-num">SEZIONE 01</span>
+  </div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="card">
+        <h3 style="color:var(--accent3)">Che cosa vogliamo rappresentare</h3>
+        <p>Una <strong>carta prepagata</strong> con titolare e saldo in euro. Regola: <strong>il saldo non diventa mai negativo</strong>, si paga solo se il credito basta. Con quello che sapete già:</p>
+      </div>
+<pre class="cpp">struct Carta {
+    string titolare;
+    double saldo;
+};
+
+bool paga(Carta* c, double importo) {  // la regola è qui
+    if (importo &lt;= 0 || importo &gt; c-&gt;saldo)
+        return false;              // pagamento rifiutato
+    c-&gt;saldo = c-&gt;saldo - importo;
+    return true;
+}
+
+int main() {
+    Carta mia = {"Giulia", 20.0};  // dati scritti a mano per l'esempio
+    paga(&amp;mia, 5.0);       // accettato: saldo 15
+    paga(&amp;mia, 50.0);      // rifiutato: il saldo resta 15
+    mia.saldo = -100.0;    // compila! Nessuno controlla
+}</pre>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3 style="color:var(--accent2)">Che cosa non va</h3>
+        <ul>
+          <li>La regola è scritta in <code>paga</code>, ma <strong>niente obbliga a usarla</strong>: qualunque riga del programma può cambiare <code>mia.saldo</code> direttamente.</li>
+          <li>Dati e funzioni sono <strong>separati</strong>: chi usa la struct deve sapere quali funzioni esistono e ricordarsi di chiamarle.</li>
+          <li><code>mia.saldo = -100.0;</code> compila senza avvisi: l'errore si scopre solo quando i conti non tornano. In un programma di migliaia di righe, trovare <em>chi</em> ha rovinato il saldo è difficilissimo.</li>
+        </ul>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">&#10067;</span>
+        <span><strong>Domanda:</strong> come potremmo fare in modo che il saldo cambi <em>solo</em> passando da <code>paga</code> e da una funzione di ricarica?</span>
+      </div>
+      <div class="callout callout-green">
+        <span class="callout-icon">&#128161;</span>
+        <span><strong>L'idea:</strong> mettere i dati e le regole nello stesso contenitore e <strong>chiudere a chiave i dati</strong>, così si possono cambiare solo attraverso le regole. Questo contenitore è la <strong>classe</strong>.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ L'IDEA DI OGGETTO ═══ -->
+<div class="slide" data-section="perche">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">L'idea: l'oggetto</h2>
+    <span class="section-num">SEZIONE 01</span>
+  </div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="card">
+        <h3 style="color:var(--accent3)">&#129380; Pensate a un distributore automatico</h3>
+        <ul>
+          <li><strong>Dentro</strong>, chiusi a chiave: le lattine, le monete nella cassa, i prezzi. Sono i suoi <strong>dati</strong>.</li>
+          <li><strong>Fuori</strong>: la fessura per le monete, il tastierino, il pulsante del resto. Sono le <strong>operazioni</strong> che chiunque può usare.</li>
+          <li>Nessuno apre lo sportello per prendersi una lattina: si passa dai pulsanti, e il distributore <strong>controlla le regole</strong> (credito sufficiente, prodotto disponibile).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent4)">Un oggetto ha</h3>
+        <ul>
+          <li>uno <strong>stato</strong>: i suoi dati, cioè che cosa <em>ha</em> → gli <strong>attributi</strong>;</li>
+          <li>un <strong>comportamento</strong>: che cosa <em>sa fare</em> → i <strong>metodi</strong>.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="proto-header">
+        <div class="proto-row"><div class="proto-cell hl-blue b w2">Oggetto</div><div class="proto-cell hl-blue b w2">Attributi: cosa ha</div><div class="proto-cell hl-blue b w2">Metodi: cosa sa fare</div></div>
+        <div class="proto-row"><div class="proto-cell l w2">Carta prepagata</div><div class="proto-cell w2">titolare, saldo</div><div class="proto-cell w2">ricarica, paga</div></div>
+        <div class="proto-row"><div class="proto-cell l w2">Personaggio di un videogioco</div><div class="proto-cell w2">nome, vita</div><div class="proto-cell w2">subisciDanno, cura</div></div>
+        <div class="proto-row"><div class="proto-cell l w2">Termostato</div><div class="proto-cell w2">gradi, acceso</div><div class="proto-cell w2">accendi, alza, abbassa</div></div>
+        <div class="proto-row"><div class="proto-cell l w2">Distributore</div><div class="proto-cell w2">prodotti, cassa</div><div class="proto-cell w2">inserisciMoneta, scegli</div></div>
+      </div>
+      <div class="callout callout-blue">
+        <span class="callout-icon">&#9432;</span>
+        <span><strong>Programmazione orientata agli oggetti</strong> (OOP, <em>Object-Oriented Programming</em>): il programma è fatto di oggetti che collaborano, e ognuno è responsabile dei propri dati. La usano C++, Java, C#, Python e JavaScript.</span>
+      </div>
+      <div class="callout callout-green">
+        <span class="callout-icon">&#10140;</span>
+        <span>Il personaggio e il termostato li programmerete voi in laboratorio, alla fine della lezione.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ LA PRIMA CLASSE ═══ -->
+<div class="slide" data-section="oggetti">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent4)"></div>
+    <h2 style="color:var(--accent4)">La prima classe</h2>
+    <span class="section-num">SEZIONE 02</span>
+  </div>
+  <div class="two-col">
+    <div class="stack">
+<pre class="cpp">class Carta {
+public:
+    // attributi: i dati di ogni carta
+    string titolare;
+    double saldo;
+
+    // metodi: le operazioni sulla carta
+    void ricarica(double importo) {
+        saldo = saldo + importo;
+    }
+
+    void stampa() {
+        cout &lt;&lt; titolare &lt;&lt; ": " &lt;&lt; saldo &lt;&lt; " euro" &lt;&lt; endl;
+    }
+};   // il punto e virgola finale è obbligatorio</pre>
+      <div class="callout callout-green">
+        <span class="callout-icon">&#128161;</span>
+        <span>Dentro un metodo gli attributi si usano per nome: si scrive <code>saldo</code>, non <code>c-&gt;saldo</code>. Il metodo non riceve la carta come parametro: lavora sulla carta <strong>su cui viene chiamato</strong>.</span>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3 style="color:var(--accent4)">Le parti di una classe</h3>
+        <div class="proto-header">
+          <div class="proto-row"><div class="proto-cell hl-blue b">Codice</div><div class="proto-cell hl-blue b w3">Significato</div></div>
+          <div class="proto-row"><div class="proto-cell">class Carta</div><div class="proto-cell l w3">la parola chiave <code>class</code> e il nome del nuovo tipo, per convenzione con l'iniziale maiuscola</div></div>
+          <div class="proto-row"><div class="proto-cell">public:</div><div class="proto-cell l w3">quello che segue si può usare anche da fuori della classe. Per ora è tutto pubblico: tra poco cambiamo</div></div>
+          <div class="proto-row"><div class="proto-cell hl-yel">titolare<br>saldo</div><div class="proto-cell l w3"><strong>attributi</strong>: variabili dichiarate dentro la classe, come i campi di una struct</div></div>
+          <div class="proto-row"><div class="proto-cell hl">ricarica()<br>stampa()</div><div class="proto-cell l w3"><strong>metodi</strong>: funzioni dichiarate dentro la classe, che lavorano sui suoi attributi</div></div>
+          <div class="proto-row"><div class="proto-cell">};</div><div class="proto-cell l w3">chiude la definizione, come per le struct</div></div>
+        </div>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">&#9888;</span>
+        <span>Se dimenticate il <code>;</code> dopo la graffa finale, Code::Blocks segnala <code>expected ';' after class definition</code>, a volte su una riga successiva.</span>
+      </div>
+      <div class="callout callout-blue">
+        <span class="callout-icon">&#9432;</span>
+        <span>Attributi e metodi insieme si chiamano <strong>membri</strong> della classe. Nei libri troverete anche «dati membro» e «funzioni membro».</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CLASSE E OGGETTI ═══ -->
+<div class="slide" data-section="oggetti">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent4)"></div>
+    <h2 style="color:var(--accent4)">Classe e oggetti</h2>
+    <span class="section-num">SEZIONE 02</span>
+  </div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="card">
+        <h3 style="color:var(--accent4)">Il progetto e gli esemplari</h3>
+        <p>La <strong>classe</strong> è il progetto: dice quali dati e quali operazioni avrà ogni carta. Un <strong>oggetto</strong> (o <strong>istanza</strong>) è una carta vera, con i suoi valori. Da una classe si creano quanti oggetti si vuole, come da uno stampo si fanno tanti biscotti.</p>
+      </div>
+<pre class="cpp">int main() {
+    Carta mia;               // un oggetto di tipo Carta
+    mia.titolare = "Giulia";
+    mia.saldo = 20.0;
+
+    Carta tua;               // un secondo oggetto, indipendente
+    tua.titolare = "Marco";
+    tua.saldo = 5.0;
+
+    mia.ricarica(10.0);      // cambia solo il saldo di mia
+    mia.stampa();            // Giulia: 30 euro
+    tua.stampa();            // Marco: 5 euro
+}</pre>
+    </div>
+    <div class="stack">
+      <div class="cap">Dopo mia.ricarica(10.0)</div>
+      <div class="objs">
+        <div class="obj">
+          <div class="obj-head">mia <span>: Carta</span></div>
+          <div class="obj-row"><span>titolare</span><b>"Giulia"</b></div>
+          <div class="obj-row"><span>saldo</span><b class="chg">30</b></div>
+        </div>
+        <div class="obj">
+          <div class="obj-head">tua <span>: Carta</span></div>
+          <div class="obj-row"><span>titolare</span><b>"Marco"</b></div>
+          <div class="obj-row"><span>saldo</span><b>5</b></div>
+        </div>
+        <div class="objs-note">ogni oggetto ha i suoi attributi; il codice dei metodi è uno solo, per tutti</div>
+      </div>
+      <div class="card">
+        <h3 style="color:var(--accent1)">Chiamare un metodo: oggetto.metodo(argomenti)</h3>
+        <p>In <code>mia.ricarica(10.0)</code> il metodo lavora sugli attributi di <code>mia</code>: dentro <code>ricarica</code>, la parola <code>saldo</code> indica <code>mia.saldo</code>. Con <code>tua.ricarica(10.0)</code> indicherebbe <code>tua.saldo</code>.</p>
+      </div>
+      <div class="proto-header">
+        <div class="proto-row"><div class="proto-cell hl-yel b">Con struct e funzione</div><div class="proto-cell hl-blue b">Con la classe</div></div>
+        <div class="proto-row"><div class="proto-cell">ricarica(&amp;mia, 10.0);</div><div class="proto-cell">mia.ricarica(10.0);</div></div>
+        <div class="proto-row"><div class="proto-cell l">la funzione riceve l'indirizzo della carta</div><div class="proto-cell l">il metodo sa già su quale carta lavora</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PUBLIC E PRIVATE ═══ -->
+<div class="slide" data-section="protezione">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent1)"></div>
+    <h2 style="color:var(--accent1)">public e private: chiudere a chiave i dati</h2>
+    <span class="section-num">SEZIONE 03</span>
+  </div>
+  <div class="two-col">
+    <div class="stack">
+<pre class="cpp">class Carta {
+private:              // visibili solo dentro la classe
+    string titolare;
+    double saldo;
+
+public:               // utilizzabili da chiunque
+    void ricarica(double importo) {
+        if (importo &gt; 0)
+            saldo = saldo + importo;
+    }
+
+    bool paga(double importo) {
+        if (importo &lt;= 0 || importo &gt; saldo)
+            return false;     // rifiutato: il saldo non cambia
+        saldo = saldo - importo;
+        return true;
+    }
+};</pre>
+      <div class="card">
+        <h3 style="color:var(--accent1)">Che cosa cambia</h3>
+        <ul>
+          <li><code>private</code>: gli attributi si possono leggere e scrivere <strong>solo nei metodi della classe</strong>.</li>
+          <li><code>public</code>: è l'<strong>interfaccia</strong>, cioè quello che chi usa la classe può chiamare.</li>
+          <li>Ora il saldo cambia solo attraverso <code>ricarica</code> e <code>paga</code>, che controllano le regole.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="cap">Nel main</div>
+<pre class="cpp">Carta mia;
+mia.ricarica(20.0);    // OK: ricarica è public
+mia.saldo = -100.0;    // ERRORE: saldo è private</pre>
+      <div class="cap">Code::Blocks · Build messages</div>
+<pre class="err">error: 'double Carta::saldo' is private within this context</pre>
+      <div class="callout callout-green">
+        <span class="callout-icon">&#128274;</span>
+        <span>Questo principio si chiama <strong>incapsulamento</strong> (<em>information hiding</em>): i dati sono nascosti e si usano solo attraverso i metodi. L'errore viene bloccato <strong>dal compilatore</strong>, prima ancora di eseguire il programma.</span>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">&#9733;</span>
+        <span><strong>Regola pratica:</strong> attributi <code>private</code>, metodi <code>public</code>. Anche un metodo può essere private, se serve solo agli altri metodi della classe.</span>
+      </div>
+      <div class="callout callout-blue">
+        <span class="callout-icon">&#10067;</span>
+        <span>Restano due domande. Se saldo è privato, <strong>come gli diamo un valore iniziale</strong>? E come facciamo a <strong>leggerlo</strong> dal main?</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ IL COSTRUTTORE ═══ -->
+<div class="slide" data-section="protezione">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent1)"></div>
+    <h2 style="color:var(--accent1)">Il costruttore: ogni oggetto nasce valido</h2>
+    <span class="section-num">SEZIONE 03</span>
+  </div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="callout callout-red">
+        <span class="callout-icon">&#9888;</span>
+        <span>Con la classe della slide precedente, dopo <code>Carta mia;</code> il saldo contiene un <strong>valore casuale</strong>, rimasto in quella zona di memoria. <code>mia.ricarica(20.0)</code> lo aumenterebbe di 20: il risultato è imprevedibile.</span>
+      </div>
+<pre class="cpp">class Carta {
+private:
+    string titolare;
+    double saldo;
+
+public:
+    // costruttore: stesso nome della classe, nessun tipo di ritorno
+    Carta(string nomeTitolare) {
+        titolare = nomeTitolare;
+        saldo = 0;            // ogni carta nasce con saldo 0
+    }
+
+    // ... ricarica e paga come prima
+};
+
+int main() {
+    Carta mia("Giulia");      // qui viene eseguito il costruttore
+    Carta tua("Marco");
+}</pre>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3 style="color:var(--accent1)">Le regole del costruttore</h3>
+        <ul>
+          <li>ha <strong>lo stesso nome della classe</strong>;</li>
+          <li><strong>non ha tipo di ritorno</strong>, nemmeno <code>void</code>;</li>
+          <li>viene eseguito <strong>automaticamente</strong>, una sola volta, quando l'oggetto viene creato;</li>
+          <li>serve a dare un valore iniziale <strong>valido</strong> a tutti gli attributi.</li>
+        </ul>
+      </div>
+      <div class="objs">
+        <div class="obj">
+          <div class="obj-head">mia <span>: Carta</span></div>
+          <div class="obj-row lock"><span>titolare</span><b>"Giulia"</b></div>
+          <div class="obj-row lock"><span>saldo</span><b class="chg">0</b></div>
+        </div>
+        <div class="obj">
+          <div class="obj-head">tua <span>: Carta</span></div>
+          <div class="obj-row lock"><span>titolare</span><b>"Marco"</b></div>
+          <div class="obj-row lock"><span>saldo</span><b class="chg">0</b></div>
+        </div>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">&#9888;</span>
+        <span>Se la classe ha solo un costruttore con parametri, <code>Carta c;</code> non compila più: <code>no matching function for call to 'Carta::Carta()'</code>. Per creare oggetti senza argomenti serve anche un costruttore senza parametri, ad esempio <code>Carta() { titolare = "anonimo"; saldo = 0; }</code>.</span>
+      </div>
+      <div class="callout callout-blue">
+        <span class="callout-icon">&#9432;</span>
+        <span>Una classe può avere <strong>più costruttori</strong>, purché con parametri diversi. Nei libri troverete anche questa forma, con lo stesso effetto: <code>Carta(string nomeTitolare) : titolare(nomeTitolare), saldo(0) {}</code></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ GETTER E SETTER ═══ -->
+<div class="slide" data-section="protezione">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent1)"></div>
+    <h2 style="color:var(--accent1)">Leggere e modificare: getter e setter</h2>
+    <span class="section-num">SEZIONE 03</span>
+  </div>
+  <div class="two-col">
+    <div class="stack">
+<pre class="cpp">class Carta {
+private:
+    string titolare;
+    double saldo;
+
+public:
+    // ... costruttore, ricarica e paga come prima
+
+    // getter: restituiscono il valore, non lo modificano
+    string getTitolare() { return titolare; }
+    double getSaldo()    { return saldo; }
+
+    // setter: modificano, ma solo con un valore valido
+    void setTitolare(string nuovoTitolare) {
+        if (nuovoTitolare != "")
+            titolare = nuovoTitolare;
+    }
+};</pre>
+<pre class="cpp">Carta mia("Giulia");
+mia.ricarica(20.0);
+mia.setTitolare("");          // rifiutato: resta Giulia
+cout &lt;&lt; mia.getTitolare();    // Giulia
+cout &lt;&lt; mia.getSaldo();       // 20</pre>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3 style="color:var(--accent1)">Metodi di accesso</h3>
+        <ul>
+          <li><strong>getter</strong> <code>getAttributo()</code>: restituisce il valore di un attributo privato.</li>
+          <li><strong>setter</strong> <code>setAttributo(valore)</code>: lo modifica, dopo aver controllato che il valore sia valido.</li>
+          <li>I nomi vengono dall'inglese: <em>get</em> = ottenere, <em>set</em> = impostare. Per i valori <code>bool</code> si usa spesso <code>is</code>: <code>isVivo()</code>, <code>isAcceso()</code>.</li>
+        </ul>
+      </div>
+      <div class="callout callout-green">
+        <span class="callout-icon">&#10003;</span>
+        <span><strong>Non serve un getter e un setter per ogni attributo.</strong> Carta non ha <code>setSaldo</code>: il saldo cambia solo con <code>ricarica</code> e <code>paga</code>. Decidere che cosa rendere pubblico è una scelta di progetto.</span>
+      </div>
+      <div class="callout callout-red">
+        <span class="callout-icon">&#9888;</span>
+        <span>Un setter senza controlli, come <code>void setSaldo(double s) { saldo = s; }</code>, rende inutile il <code>private</code>: è come lasciare aperto lo sportello del distributore.</span>
+      </div>
+      <div class="callout callout-blue">
+        <span class="callout-icon">&#9432;</span>
+        <span>Vantaggio nascosto: se un giorno il saldo venisse salvato in centesimi (<code>int</code>), basterebbe cambiare i metodi della classe. Il main, che usa solo <code>getSaldo()</code> e <code>paga()</code>, resterebbe identico.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PROGRAMMA COMPLETO ═══ -->
+<div class="slide" data-section="completo">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--ty)"></div>
+    <h2 style="color:var(--ty)">Il programma completo: provatelo in Code::Blocks</h2>
+    <span class="section-num">SEZIONE 04</span>
+  </div>
+  <div class="two-col-l">
+    <div class="stack">
+<pre class="cpp copy long">#include &lt;iostream&gt;
+#include &lt;string&gt;
+using namespace std;
+
+class Carta {
+private:
+    string titolare;
+    double saldo;
+
+public:
+    Carta(string nomeTitolare) {
+        titolare = nomeTitolare;
+        saldo = 0;
+    }
+
+    string getTitolare() {
+        return titolare;
+    }
+
+    void setTitolare(string nuovoTitolare) {
+        if (nuovoTitolare != "")
+            titolare = nuovoTitolare;
+    }
+
+    double getSaldo() {
+        return saldo;
+    }
+
+    void ricarica(double importo) {
+        if (importo &gt; 0)
+            saldo = saldo + importo;
+    }
+
+    bool paga(double importo) {
+        if (importo &lt;= 0 || importo &gt; saldo)
+            return false;
+        saldo = saldo - importo;
+        return true;
+    }
+
+    void stampa() {
+        cout &lt;&lt; titolare &lt;&lt; ": " &lt;&lt; saldo &lt;&lt; " euro" &lt;&lt; endl;
+    }
+};
+
+int main() {
+    Carta mia("Giulia");
+    Carta tua("Marco");
+
+    mia.ricarica(20.0);
+    tua.ricarica(5.0);
+
+    if (mia.paga(12.5))
+        cout &lt;&lt; "Pagamento di 12.5 euro riuscito" &lt;&lt; endl;
+    if (!tua.paga(8.0))
+        cout &lt;&lt; "Credito di " &lt;&lt; tua.getTitolare() &lt;&lt; " insufficiente" &lt;&lt; endl;
+
+    mia.stampa();
+    tua.stampa();
+    return 0;
+}</pre>
+    </div>
+    <div class="stack">
+      <div class="cap">Output</div>
+<pre class="out">Pagamento di 12.5 euro riuscito
+Credito di Marco insufficiente
+Giulia: 7.5 euro
+Marco: 5 euro</pre>
+      <div class="cap">La classe disegnata in UML</div>
+      <div class="uml">
+        <div class="uml-name">Carta</div>
+        <div class="uml-sec">
+          <span class="priv">-</span> titolare : string<br>
+          <span class="priv">-</span> saldo : double
+        </div>
+        <div class="uml-sec">
+          <span class="pub">+</span> Carta(nomeTitolare : string)<br>
+          <span class="pub">+</span> getTitolare() : string<br>
+          <span class="pub">+</span> setTitolare(nuovoTitolare : string)<br>
+          <span class="pub">+</span> getSaldo() : double<br>
+          <span class="pub">+</span> ricarica(importo : double)<br>
+          <span class="pub">+</span> paga(importo : double) : bool<br>
+          <span class="pub">+</span> stampa()
+        </div>
+      </div>
+      <div class="callout callout-blue">
+        <span class="callout-icon">&#9432;</span>
+        <span>Nel diagramma delle classi <strong>UML</strong>: nome, poi attributi, poi metodi. <code>-</code> = private, <code>+</code> = public; il tipo si scrive dopo i due punti.</span>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">&#9998;</span>
+        <span><strong>Provate:</strong> aggiungete nel main <code>mia.saldo = 1000;</code>, compilate e leggete l'errore. Poi toglietelo e provate <code>Carta terza;</code>, senza argomenti.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ QUELLO CHE SAPETE GIÀ ═══ -->
+<div class="slide" data-section="sapete">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent4)"></div>
+    <h2 style="color:var(--accent4)">Quello che sapete già vale anche per le classi</h2>
+    <span class="section-num">SEZIONE 05</span>
+  </div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="card">
+        <h3 style="color:var(--accent3)">struct o class?</h3>
+        <p>In C++ anche una struct può avere metodi e costruttori. L'unica differenza è la visibilità <strong>predefinita</strong>, cioè quella dei membri scritti prima di qualsiasi etichetta: nella <code>struct</code> sono <code>public</code>, nella <code>class</code> sono <code>private</code>.</p>
+      </div>
+<pre class="cpp">struct Punto {
+    int x;          // public: si usa p.x
+    int y;
+};
+
+class Segreto {
+    int codice;     // private: nessuna etichetta
+public:
+    Segreto() { codice = 1234; }
+};</pre>
+      <div class="callout callout-blue">
+        <span class="callout-icon">&#9432;</span>
+        <span><strong>Convenzione:</strong> <code>struct</code> per raggruppare dati semplici senza regole, come il <code>Nodo</code> delle liste; <code>class</code> quando ci sono regole da proteggere, come il saldo mai negativo.</span>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3 style="color:var(--accent4)">Puntatori a oggetti: new e -&gt;</h3>
+        <p>Un oggetto si può creare anche con <code>new</code>: il costruttore viene eseguito lo stesso, e si ottiene il suo indirizzo. Attributi e metodi si raggiungono con la freccia, come per le struct.</p>
+      </div>
+<pre class="cpp">Carta* p = new Carta("Luca");   // esegue il costruttore
+p-&gt;ricarica(15.0);              // come (*p).ricarica(15.0)
+cout &lt;&lt; p-&gt;getSaldo();          // 15
+
+delete p;                       // ogni new ha il suo delete
+p = nullptr;</pre>
+      <div class="proto-header">
+        <div class="proto-row"><div class="proto-cell hl-blue b">Se avete…</div><div class="proto-cell hl-blue b">usate…</div></div>
+        <div class="proto-row"><div class="proto-cell">Carta mia("Giulia");</div><div class="proto-cell">mia.paga(5.0)</div></div>
+        <div class="proto-row"><div class="proto-cell">Carta* p = &amp;mia;</div><div class="proto-cell">p-&gt;paga(5.0)</div></div>
+      </div>
+      <div class="callout callout-green">
+        <span class="callout-icon">&#10140;</span>
+        <span>Passare l'indirizzo di un oggetto a una funzione funziona come con le struct: <code>void premia(Carta* c) { c-&gt;ricarica(10.0); }</code> modifica la carta originale.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ VERIFICA LAMPO ═══ -->
+<div class="slide" data-section="verifica">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">Verifica lampo: carta e penna</h2>
+    <span class="section-num">VERIFICA</span>
+  </div>
+  <div class="three-col">
+    <div class="card reveal">
+      <h3 style="color:var(--accent2)">① Trova i tre errori</h3>
+<pre class="cpp">class Lampada {
+private:
+    bool accesa;
+public:
+    void Lampada() {
+        accesa = false;
+    }
+    void accendi() { accesa = true; }
+}
+
+int main() {
+    Lampada luce;
+    luce.accesa = true;
+}</pre>
+      <button class="reveal-btn no-js-hide" type="button">Mostra la risposta</button>
+      <div class="reveal-body callout callout-green">
+        <span>1. Il costruttore <strong>non ha tipo di ritorno</strong>: va tolto <code>void</code>. 2. Manca il <strong><code>;</code></strong> dopo la graffa che chiude la classe. 3. <code>accesa</code> è <strong>private</strong>: dal main si scrive <code>luce.accendi();</code>.</span>
+      </div>
+    </div>
+    <div class="card reveal">
+      <h3 style="color:var(--accent4)">② Cosa stampa?</h3>
+<pre class="cpp">class Contatore {
+private:
+    int valore;
+public:
+    Contatore() { valore = 0; }
+    void incrementa() { valore++; }
+    int getValore() { return valore; }
+};
+
+int main() {
+    Contatore a;
+    Contatore b;
+    a.incrementa();
+    a.incrementa();
+    b.incrementa();
+    cout &lt;&lt; a.getValore() &lt;&lt; " "
+         &lt;&lt; b.getValore();
+}</pre>
+      <button class="reveal-btn no-js-hide" type="button">Mostra la risposta</button>
+      <div class="reveal-body callout callout-green">
+        <span>Stampa <strong>2 1</strong>. Ogni oggetto ha il <strong>suo</strong> attributo <code>valore</code>, che il costruttore mette a 0: <code>a</code> viene incrementato due volte, <code>b</code> una.</span>
+      </div>
+    </div>
+    <div class="card reveal">
+      <h3 style="color:var(--accent1)">③ Pubblico o privato?</h3>
+      <p>Una classe <code>Ascensore</code> per un palazzo con i piani da 0 a 5 ha questi membri:</p>
+      <ul style="margin-top:6px;">
+        <li><code>int piano</code></li>
+        <li><code>bool portaAperta</code></li>
+        <li><code>void vaiAlPiano(int p)</code></li>
+        <li><code>void apriPorta()</code></li>
+        <li><code>int getPiano()</code></li>
+        <li><code>bool pianoValido(int p)</code>, che usa solo <code>vaiAlPiano</code></li>
+      </ul>
+      <p style="margin-top:8px;">Quali mettete private? Che cosa potrebbe succedere se <code>piano</code> fosse public?</p>
+      <button class="reveal-btn no-js-hide" type="button">Mostra la risposta</button>
+      <div class="reveal-body callout callout-green">
+        <span><strong>Private:</strong> <code>piano</code>, <code>portaAperta</code> e <code>pianoValido</code>, che serve solo dentro la classe. <strong>Public:</strong> <code>vaiAlPiano</code>, <code>apriPorta</code>, <code>getPiano</code>. Con <code>piano</code> public si potrebbe scrivere <code>a.piano = 9;</code> in un palazzo di 6 piani, oppure spostare l'ascensore con la porta aperta.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ RIEPILOGO ═══ -->
+<div class="slide" data-section="riepilogo">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent1)"></div>
+    <h2 style="color:var(--accent1)">La mappa delle classi</h2>
+    <span class="section-num">RIEPILOGO</span>
+  </div>
+  <div class="two-col-l">
+    <div class="stack">
+      <div class="proto-header">
+        <div class="proto-row"><div class="proto-cell hl b w2">Scrivo</div><div class="proto-cell hl b w3">Significa</div><div class="proto-cell hl b w2">Esempio</div></div>
+        <div class="proto-row"><div class="proto-cell w2">class Nome { … };</div><div class="proto-cell l w3">definisco un nuovo tipo: attributi e metodi insieme</div><div class="proto-cell w2">class Carta { … };</div></div>
+        <div class="proto-row"><div class="proto-cell w2">private:</div><div class="proto-cell l w3">visibile solo dentro i metodi della classe</div><div class="proto-cell w2">double saldo;</div></div>
+        <div class="proto-row"><div class="proto-cell w2">public:</div><div class="proto-cell l w3">l'interfaccia: si può usare da fuori</div><div class="proto-cell w2">bool paga(double importo)</div></div>
+        <div class="proto-row"><div class="proto-cell w2">Nome(parametri)</div><div class="proto-cell l w3">costruttore: stesso nome, nessun tipo di ritorno, eseguito alla creazione</div><div class="proto-cell w2">Carta(string nomeTitolare)</div></div>
+        <div class="proto-row"><div class="proto-cell w2">Nome ogg(argomenti);</div><div class="proto-cell l w3">creo un oggetto e ne eseguo il costruttore</div><div class="proto-cell w2">Carta mia("Giulia");</div></div>
+        <div class="proto-row"><div class="proto-cell w2">ogg.metodo()</div><div class="proto-cell l w3">chiamo un metodo su quell'oggetto</div><div class="proto-cell w2">mia.ricarica(10.0);</div></div>
+        <div class="proto-row"><div class="proto-cell w2">p-&gt;metodo()</div><div class="proto-cell l w3">chiamo un metodo attraverso un puntatore</div><div class="proto-cell w2">p-&gt;paga(5.0);</div></div>
+        <div class="proto-row"><div class="proto-cell w2">getX() / setX(v)</div><div class="proto-cell l w3">leggo un attributo privato / lo modifico con un controllo</div><div class="proto-cell w2">mia.getSaldo()</div></div>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">&#9733;</span>
+        <span><strong>Tre abitudini:</strong> attributi private · un costruttore che dà un valore a ogni attributo · i controlli sulle regole dentro i metodi, non nel main.</span>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3 style="color:var(--accent4)">Le parole dell'OOP</h3>
+        <div class="proto-header compact">
+          <div class="proto-row"><div class="proto-cell b">classe</div><div class="proto-cell l w3">il progetto di un tipo di oggetti</div></div>
+          <div class="proto-row"><div class="proto-cell b">oggetto / istanza</div><div class="proto-cell l w3">un esemplare creato dalla classe, con i suoi valori</div></div>
+          <div class="proto-row"><div class="proto-cell b">istanziare</div><div class="proto-cell l w3">creare un oggetto da una classe</div></div>
+          <div class="proto-row"><div class="proto-cell b">attributo</div><div class="proto-cell l w3">un dato dell'oggetto</div></div>
+          <div class="proto-row"><div class="proto-cell b">metodo</div><div class="proto-cell l w3">un'operazione che l'oggetto sa fare</div></div>
+          <div class="proto-row"><div class="proto-cell b">stato</div><div class="proto-cell l w3">i valori degli attributi in un certo momento</div></div>
+          <div class="proto-row"><div class="proto-cell b">interfaccia</div><div class="proto-cell l w3">i membri public: come si usa l'oggetto</div></div>
+          <div class="proto-row"><div class="proto-cell b">incapsulamento</div><div class="proto-cell l w3">nascondere i dati e farli usare solo attraverso i metodi</div></div>
+        </div>
+      </div>
+      <div class="callout callout-green">
+        <span class="callout-icon">&#10140;</span>
+        <span>Ora tocca a voi: due esercizi, il <strong>personaggio</strong> e il <strong>termostato</strong>.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ES 1 ═══ -->
+<div class="slide" data-section="lab" id="es1">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent2)"></div>
+    <h2 style="color:var(--accent2)">Esercizio 1: il personaggio</h2>
+    <span class="section-num">LAB · <span class="lvl">★★</span></span>
+  </div>
+  <div class="two-col-r">
+    <div class="stack">
+      <div class="card">
+        <h3 style="color:var(--accent4)">Consegna</h3>
+        <p style="margin-bottom:8px;">Un personaggio di un videogioco ha un <strong>nome</strong> e i <strong>punti vita</strong> da 0 a 100: parte con 100, a 0 è KO. Il programma compila già: completate i metodi con TODO.</p>
+        <ol class="task">
+          <li>Costruttore: il nome arriva dal parametro, la vita parte da 100.</li>
+          <li><code>getNome</code> e <code>getVita</code>.</li>
+          <li><code>isVivo</code>: vero se la vita è maggiore di 0.</li>
+          <li><code>subisciDanno</code>: toglie i punti, ma la vita non scende sotto 0.</li>
+          <li><code>cura</code>: aggiunge i punti, ma non oltre 100; un KO non si cura.</li>
+          <li><code>stampa</code> nel formato <code>Aria [vita 70/100]</code>.</li>
+        </ol>
+      </div>
+      <div class="cap">Output atteso</div>
+<pre class="out">Aria [vita 100/100]
+Aria [vita 70/100]
+Aria [vita 100/100]
+Grunt [vita 0/100]
+KO: Grunt</pre>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">&#9733;</span>
+        <span><strong>Extra:</strong> <code>void attacca(Personaggio* bersaglio, int danno)</code>: se chi attacca è vivo, il bersaglio subisce il danno. Esempio: <code>eroe.attacca(&amp;mostro, 25);</code></span>
+      </div>
+    </div>
+    <div class="stack">
+<pre class="cpp copy long">#include &lt;iostream&gt;
+#include &lt;string&gt;
+using namespace std;
+
+class Personaggio {
+private:
+    string nome;
+    int vita;            // da 0 a 100
+
+public:
+    // a) costruttore
+    Personaggio(string nomePersonaggio) {
+        // TODO
+    }
+
+    // b) getter
+    string getNome() {
+        // TODO
+        return "";
+    }
+    int getVita() {
+        // TODO
+        return 0;
+    }
+
+    // c) true se vita &gt; 0
+    bool isVivo() {
+        // TODO
+        return false;
+    }
+
+    // d) la vita non scende sotto 0
+    void subisciDanno(int danno) {
+        // TODO
+    }
+
+    // e) non oltre 100; se e' KO non fa nulla
+    void cura(int punti) {
+        // TODO
+    }
+
+    // f) formato: Aria [vita 70/100]
+    void stampa() {
+        // TODO
+    }
+};
+
+int main() {
+    Personaggio eroe("Aria");
+    Personaggio mostro("Grunt");
+    eroe.stampa();              // Aria [vita 100/100]
+
+    eroe.subisciDanno(30);
+    eroe.stampa();              // Aria [vita 70/100]
+    eroe.cura(50);              // non oltre 100
+    eroe.stampa();              // Aria [vita 100/100]
+
+    mostro.subisciDanno(120);   // non sotto 0
+    mostro.cura(20);            // KO: la cura non ha effetto
+    mostro.stampa();            // Grunt [vita 0/100]
+    if (!mostro.isVivo())
+        cout &lt;&lt; "KO: " &lt;&lt; mostro.getNome() &lt;&lt; endl;
+    return 0;
+}</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ES 2 ═══ -->
+<div class="slide" data-section="lab" id="es2">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent2)"></div>
+    <h2 style="color:var(--accent2)">Esercizio 2: il termostato, progettato da voi</h2>
+    <span class="section-num">LAB · <span class="lvl">★★★</span></span>
+  </div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="card">
+        <h3 style="color:var(--accent4)">Consegna</h3>
+        <p style="margin-bottom:8px;">Il termostato di casa ha una <strong>temperatura impostata</strong> (gradi interi) e può essere <strong>acceso o spento</strong>. La classe la scrivete da zero; il main è pronto e <strong>non va modificato</strong>.</p>
+        <ol class="task">
+          <li>Prima del codice, il diagramma UML su carta: attributi, metodi, che cosa è private.</li>
+          <li>Costruttore senza parametri: nasce spento, a 20 gradi.</li>
+          <li><code>accendi()</code> e <code>spegni()</code>.</li>
+          <li><code>alza()</code> e <code>abbassa()</code>: ±1 grado, solo se è acceso e senza uscire da 15–30.</li>
+          <li><code>bool imposta(int gradi)</code>: se è acceso e il valore è tra 15 e 30 lo imposta e restituisce true; altrimenti non cambia nulla e restituisce false.</li>
+          <li><code>stampa()</code> nel formato dell'output atteso.</li>
+        </ol>
+      </div>
+      <div class="cap">Output atteso</div>
+<pre class="out">Termostato ACCESO - 22 gradi
+Valore non valido
+Termostato ACCESO - 30 gradi
+Termostato SPENTO - 30 gradi</pre>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">&#9733;</span>
+        <span><strong>Extra:</strong> un secondo costruttore <code>Termostato(int gradiIniziali)</code>; se il valore è fuori dall'intervallo, usa 20.</span>
+      </div>
+    </div>
+    <div class="stack">
+<pre class="cpp copy">#include &lt;iostream&gt;
+using namespace std;
+
+// TODO: scrivete qui la classe Termostato
+
+int main() {
+    Termostato t;          // spento, 20 gradi
+    t.alza();              // spento: non cambia
+    t.accendi();
+    t.alza();
+    t.alza();
+    t.stampa();            // Termostato ACCESO - 22 gradi
+
+    if (!t.imposta(35))
+        cout &lt;&lt; "Valore non valido" &lt;&lt; endl;
+    t.imposta(30);
+    t.alza();              // al massimo: resta 30
+    t.stampa();            // Termostato ACCESO - 30 gradi
+
+    t.spegni();
+    t.abbassa();           // spento: non cambia
+    t.stampa();            // Termostato SPENTO - 30 gradi
+    return 0;
+}</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ERRORI TIPICI E AUTOVALUTAZIONE ═══ -->
+<div class="slide" data-section="lab">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent2)"></div>
+    <h2 style="color:var(--accent2)">Errori tipici con le classi e autovalutazione</h2>
+    <span class="section-num">LAB</span>
+  </div>
+  <div class="two-col-l">
+    <div class="proto-header">
+      <div class="proto-row"><div class="proto-cell hl-red b w2">Errore</div><div class="proto-cell hl-red b w3">Che cosa dice Code::Blocks</div><div class="proto-cell hl-red b w2">Correzione</div></div>
+      <div class="proto-row"><div class="proto-cell w2">class Carta { … }</div><div class="proto-cell w3">expected ';' after class definition</div><div class="proto-cell w2">class Carta { … };</div></div>
+      <div class="proto-row"><div class="proto-cell w2">void Carta(string t)</div><div class="proto-cell w3">return type specification for constructor invalid</div><div class="proto-cell l w2">il costruttore non ha tipo: togliere void</div></div>
+      <div class="proto-row"><div class="proto-cell w2">mia.saldo = 5;</div><div class="proto-cell w3">'double Carta::saldo' is private within this context</div><div class="proto-cell l w2">usare un metodo public</div></div>
+      <div class="proto-row"><div class="proto-cell w2">Carta mia;</div><div class="proto-cell w3">no matching function for call to 'Carta::Carta()'</div><div class="proto-cell l w2"><code>Carta mia("Giulia");</code> o un costruttore senza parametri</div></div>
+      <div class="proto-row"><div class="proto-cell w2">mia.stampa;</div><div class="proto-cell w3">invalid use of non-static member function</div><div class="proto-cell w2">mia.stampa();</div></div>
+      <div class="proto-row"><div class="proto-cell w2">titolare = titolare;</div><div class="proto-cell l w3">nessun errore: l'attributo resta vuoto</div><div class="proto-cell l w2">dare al parametro un altro nome</div></div>
+      <div class="proto-row"><div class="proto-cell l w2">attributo dimenticato nel costruttore</div><div class="proto-cell l w3">nessun errore: valori casuali nell'output</div><div class="proto-cell l w2">assegnare un valore a ogni attributo</div></div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <h3 style="color:var(--accent1)">So farlo?</h3>
+        <ul class="check">
+          <li><label><input type="checkbox"><span>Spiego la differenza tra classe e oggetto.</span></label></li>
+          <li><label><input type="checkbox"><span>Scrivo una classe con attributi private e metodi public.</span></label></li>
+          <li><label><input type="checkbox"><span>Scrivo un costruttore e creo oggetti passandogli gli argomenti.</span></label></li>
+          <li><label><input type="checkbox"><span>Scrivo getter e setter che controllano i valori.</span></label></li>
+          <li><label><input type="checkbox"><span>Spiego perché l'incapsulamento evita errori.</span></label></li>
+          <li><label><input type="checkbox"><span>Disegno il diagramma UML di una classe.</span></label></li>
+          <li><label><input type="checkbox"><span>Uso un oggetto attraverso un puntatore, con <code>-&gt;</code>.</span></label></li>
+        </ul>
+      </div>
+      <div class="callout callout-green">
+        <span class="callout-icon">&#10140;</span>
+        <span>Leggete sempre il <strong>primo</strong> errore dei Build messages: spesso gli altri sono solo una sua conseguenza.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCALETTA — solo docente ═══ -->
+<div class="slide teacher-only" data-section="sol">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">Scaletta della lezione (60 minuti)</h2>
+    <span class="section-num">SOLO DOCENTE</span>
+  </div>
+  <div class="two-col-l">
+    <div class="proto-header">
+      <div class="proto-row"><div class="proto-cell hl-yel b">Minuti</div><div class="proto-cell hl-yel b">Slide</div><div class="proto-cell hl-yel b w3">Attività</div></div>
+      <div class="proto-row"><div class="proto-cell">0–5</div><div class="proto-cell">1–4</div><div class="proto-cell l w3">Domanda della slide 3 alla classe: «che cosa impedisce di scrivere mia.saldo = -100?». Analogia del distributore (hanno fatto l'esercizio sui puntatori con il distributore).</div></div>
+      <div class="proto-row"><div class="proto-cell">5–15</div><div class="proto-cell">5–6</div><div class="proto-cell l w3">Prima classe e due oggetti: disegnare alla lavagna mia e tua con i loro attributi.</div></div>
+      <div class="proto-row"><div class="proto-cell">15–27</div><div class="proto-cell">7–9</div><div class="proto-cell l w3">private, costruttore, getter e setter. Far leggere ad alta voce i messaggi d'errore.</div></div>
+      <div class="proto-row"><div class="proto-cell">27–35</div><div class="proto-cell">10</div><div class="proto-cell l w3">Copiano ed eseguono il programma completo; poi provano mia.saldo = 1000; e Carta terza;</div></div>
+      <div class="proto-row"><div class="proto-cell">35–40</div><div class="proto-cell">11</div><div class="proto-cell l w3">Collegamento con struct, new e -&gt;. Se il tempo stringe, si rimanda alla lezione dopo.</div></div>
+      <div class="proto-row"><div class="proto-cell">40–45</div><div class="proto-cell">12</div><div class="proto-cell l w3">Verifica lampo a coppie, su carta; risposte con i pulsanti.</div></div>
+      <div class="proto-row"><div class="proto-cell">45–58</div><div class="proto-cell">13–15</div><div class="proto-cell l w3">Esercizio 1 in Code::Blocks; il 2 per chi finisce prima.</div></div>
+      <div class="proto-row"><div class="proto-cell">58–60</div><div class="proto-cell">16</div><div class="proto-cell l w3">Autovalutazione; l'esercizio 1 si completa a casa.</div></div>
+    </div>
+    <div class="stack">
+      <div class="callout callout-yellow">
+        <span class="callout-icon">&#9998;</span>
+        <span>Tutto il codice è compatibile con il compilatore GCC di Code::Blocks (C++11 o successivo). I blocchi con il pulsante Copia contengono solo caratteri ASCII, così l'output in console non ha lettere accentate rovinate.</span>
+      </div>
+      <div class="callout callout-blue">
+        <span class="callout-icon">&#9432;</span>
+        <span>Volutamente non trattati oggi: <code>this</code>, metodi <code>const</code>, distruttore, separazione in <code>.h</code> e <code>.cpp</code>, array e liste di oggetti. Il passo naturale successivo è trasformare la lista concatenata in una classe che nasconde la testa, con il distruttore che la svuota.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SOLUZIONE ES 1 — solo docente ═══ -->
+<div class="slide teacher-only" data-section="sol">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">Soluzione esercizio 1: il personaggio</h2>
+    <span class="section-num">SOLO DOCENTE</span>
+  </div>
+  <div class="two-col">
+    <div class="stack">
+<pre class="cpp">class Personaggio {
+private:
+    string nome;
+    int vita;
+
+public:
+    Personaggio(string nomePersonaggio) {
+        nome = nomePersonaggio;
+        vita = 100;
+    }
+
+    string getNome() { return nome; }
+    int getVita()    { return vita; }
+    bool isVivo()    { return vita &gt; 0; }
+
+    void subisciDanno(int danno) {
+        if (danno &lt;= 0)
+            return;              // danni negativi ignorati
+        vita = vita - danno;
+        if (vita &lt; 0)
+            vita = 0;
+    }</pre>
+    </div>
+    <div class="stack">
+<pre class="cpp">    void cura(int punti) {
+        if (!isVivo() || punti &lt;= 0)
+            return;              // un KO non si cura
+        vita = vita + punti;
+        if (vita &gt; 100)
+            vita = 100;
+    }
+
+    void stampa() {
+        cout &lt;&lt; nome &lt;&lt; " [vita " &lt;&lt; vita &lt;&lt; "/100]" &lt;&lt; endl;
+    }
+
+    // extra
+    void attacca(Personaggio* bersaglio, int danno) {
+        if (isVivo())
+            bersaglio-&gt;subisciDanno(danno);
+    }
+};</pre>
+      <div class="callout callout-blue">
+        <span class="callout-icon">&#9432;</span>
+        <span>In <code>cura</code>, <code>isVivo()</code> senza punto è il personaggio curato; in <code>attacca</code> la freccia serve per il <strong>bersaglio</strong>, un altro oggetto.</span>
+      </div>
+      <div class="callout callout-green">
+        <span class="callout-icon">&#10003;</span>
+        <span>Da controllare: il costruttore assegna entrambi gli attributi; i limiti 0 e 100 stanno nei metodi, non nel main; nessun setter per la vita.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SOLUZIONE ES 2 — solo docente ═══ -->
+<div class="slide teacher-only" data-section="sol">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">Soluzione esercizio 2: il termostato</h2>
+    <span class="section-num">SOLO DOCENTE</span>
+  </div>
+  <div class="two-col">
+    <div class="stack">
+<pre class="cpp">class Termostato {
+private:
+    int gradi;
+    bool acceso;
+
+public:
+    Termostato() { gradi = 20; acceso = false; }
+
+    // extra: secondo costruttore
+    Termostato(int gradiIniziali) {
+        acceso = false;
+        if (gradiIniziali &gt;= 15 &amp;&amp; gradiIniziali &lt;= 30)
+            gradi = gradiIniziali;
+        else
+            gradi = 20;
+    }</pre>
+      <div class="uml">
+        <div class="uml-name">Termostato</div>
+        <div class="uml-sec">
+          <span class="priv">-</span> gradi : int<br>
+          <span class="priv">-</span> acceso : bool
+        </div>
+        <div class="uml-sec">
+          <span class="pub">+</span> Termostato()<br>
+          <span class="pub">+</span> Termostato(gradiIniziali : int)<br>
+          <span class="pub">+</span> imposta(nuoviGradi : int) : bool
+        </div>
+        <div class="uml-sec uml-2c">
+          <span><span class="pub">+</span> accendi()</span><span><span class="pub">+</span> spegni()</span>
+          <span><span class="pub">+</span> alza()</span><span><span class="pub">+</span> abbassa()</span>
+          <span><span class="pub">+</span> stampa()</span>
+        </div>
+      </div>
+    </div>
+    <div class="stack">
+<pre class="cpp">    void accendi() { acceso = true; }
+    void spegni()  { acceso = false; }
+
+    void alza()    { if (acceso &amp;&amp; gradi &lt; 30) gradi++; }
+    void abbassa() { if (acceso &amp;&amp; gradi &gt; 15) gradi--; }
+
+    bool imposta(int nuoviGradi) {
+        if (!acceso || nuoviGradi &lt; 15 || nuoviGradi &gt; 30)
+            return false;
+        gradi = nuoviGradi;
+        return true;
+    }
+
+    void stampa() {
+        cout &lt;&lt; "Termostato ";
+        if (acceso) cout &lt;&lt; "ACCESO";
+        else        cout &lt;&lt; "SPENTO";
+        cout &lt;&lt; " - " &lt;&lt; gradi &lt;&lt; " gradi" &lt;&lt; endl;
+    }
+};</pre>
+      <div class="callout callout-green">
+        <span class="callout-icon">&#10003;</span>
+        <span>Da controllare: <code>Termostato t;</code> compila solo se c'è il costruttore senza parametri; <code>imposta(35)</code> restituisce false; dopo <code>imposta(30)</code>, <code>alza()</code> non supera 30; da spento nessun metodo cambia i gradi.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- fine #stage -->
+
+<div id="nav">
+  <button id="btn-prev" onclick="changeSlide(-1)" disabled>&#8592; Prec</button>
+  <div id="progress-bar"><div id="progress-fill" style="width:0%"></div></div>
+  <button id="btn-next" onclick="changeSlide(1)">Succ &#8594;</button>
+  <div id="section-label">Sezione: Introduzione</div>
+</div>
+
+<script>
+  // Modalità docente: aggiungere ?docente (o #docente) all'indirizzo per vedere le soluzioni.
+  const DOCENTE = /[?&#]docente\b/.test(location.search + location.hash);
+  if (DOCENTE) document.documentElement.classList.add('docente');
+  else document.querySelectorAll('.slide.teacher-only').forEach(s => s.remove());
+
+  const slides = document.querySelectorAll('.slide');
+  let current = 0;
+  const total = slides.length;
+
+  const sectionLabels = {
+    'intro':      'Introduzione',
+    'perche':     'Perché le classi',
+    'oggetti':    'Classi e oggetti',
+    'protezione': 'Proteggere i dati',
+    'completo':   'Il programma completo',
+    'sapete':     'Quello che sapete già',
+    'verifica':   'Verifica lampo',
+    'riepilogo':  'Riepilogo',
+    'lab':        'Laboratorio',
+    'sol':        'Docente: scaletta e soluzioni'
+  };
+
+  function changeSlide(dir) {
+    const next = current + dir;
+    if (next < 0 || next >= total || next === current) return;
+    const prev = slides[current];
+    prev.classList.remove('active');
+    prev.classList.add('exit');
+    setTimeout(() => prev.classList.remove('exit'), 400);
+    current = next;
+    slides[current].classList.remove('exit');
+    slides[current].classList.add('active');
+    slides[current].scrollTop = 0;
+    updateUI();
+  }
+
+  function updateUI() {
+    document.getElementById('slide-counter').textContent =
+      String(current + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+    document.getElementById('btn-prev').disabled = current === 0;
+    document.getElementById('btn-next').disabled = current === total - 1;
+    document.getElementById('progress-fill').style.width = ((current + 1) / total * 100) + '%';
+    const sec = slides[current].dataset.section || '';
+    document.getElementById('section-label').textContent =
+      'Sezione: ' + (sectionLabels[sec] || sec);
+  }
+
+  function aggiornaPulsanteTema() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    document.getElementById('theme-btn').textContent = isDark ? '◑ Light' : '◑ Dark';
+  }
+
+  function toggleTheme() {
+    const html = document.documentElement;
+    const nuovo = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', nuovo);
+    try { localStorage.setItem('slidemidossi-tema', nuovo); } catch (e) {}
+    aggiornaPulsanteTema();
+  }
+  aggiornaPulsanteTema();
+
+  document.addEventListener('keydown', e => {
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') changeSlide(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp'   || e.key === 'PageUp')   changeSlide(-1);
+  });
+
+  // Touch swipe support
+  let _touchStartX = 0, _touchStartY = 0, _touchInPre = false;
+  document.addEventListener('touchstart', function(e) {
+    _touchStartX = e.touches[0].clientX;
+    _touchStartY = e.touches[0].clientY;
+    _touchInPre = !!(e.target.closest && e.target.closest('pre'));
+  }, { passive: true });
+  document.addEventListener('touchend', function(e) {
+    if (_touchInPre) return;   // nei riquadri di codice lo swipe scorre il codice
+    var dx = e.changedTouches[0].clientX - _touchStartX;
+    var dy = e.changedTouches[0].clientY - _touchStartY;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
+      if (dx < 0) changeSlide(1);
+      else        changeSlide(-1);
+    }
+  }, { passive: true });
+
+  // sommario cliccabile: data-goto = sezione, id di una slide o numero di slide
+  (function () {
+    var all = Array.prototype.slice.call(slides);
+    function jump(i) { changeSlide(i - current); }
+    document.querySelectorAll('[data-goto]').forEach(function (el) {
+      var v = el.getAttribute('data-goto'), t = -1;
+      var byId = document.getElementById(v);
+      if (byId && all.indexOf(byId) >= 0) {
+        t = all.indexOf(byId);
+      } else if (/^[0-9]+$/.test(v)) {
+        t = parseInt(v, 10) - 1;
+      } else {
+        for (var k = 0; k < all.length; k++) {
+          if (all[k].dataset.section === v) { t = k; break; }
+        }
+      }
+      if (t < 0 || t >= all.length) return;
+      el.classList.add('ov-link');
+      el.setAttribute('role', 'link');
+      el.setAttribute('tabindex', '0');
+      el.addEventListener('click', function () { jump(t); });
+      el.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jump(t); }
+      });
+    });
+  })();
+
+  // Evidenziazione della sintassi C++ e pulsante «Copia»
+  (function () {
+    var KW = ' if else for while do switch case break continue default return new delete nullptr struct class public private protected this using namespace true false sizeof const ';
+    var TY = ' int double char bool void string float long Carta Personaggio Termostato Lampada Contatore Ascensore Punto Segreto Nodo ';
+    var RE = /(\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)')|(#\w+(?:\s*<[^>\n]*>)?)|(\b0x[0-9a-fA-F]+\b|\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|(->|&&|\|\||<<|>>|[*&])/g;
+    function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function highlight(src) {
+      var out = '', last = 0, m;
+      RE.lastIndex = 0;
+      while ((m = RE.exec(src))) {
+        out += esc(src.slice(last, m.index));
+        var t = m[0], cls = '';
+        if (m[1]) cls = 'cm';
+        else if (m[2]) cls = 'str';
+        else if (m[3]) cls = 'pp';
+        else if (m[4]) cls = 'num';
+        else if (m[5]) {
+          if (KW.indexOf(' ' + t + ' ') >= 0) cls = 'kw';
+          else if (TY.indexOf(' ' + t + ' ') >= 0) cls = 'ty';
+          else if (/^\s*\(/.test(src.slice(RE.lastIndex))) cls = 'fn';
+        }
+        else if (m[6] && (t === '->' || t === '*' || t === '&')) cls = 'op';
+        out += cls ? '<span class="' + cls + '">' + esc(t) + '</span>' : esc(t);
+        last = RE.lastIndex;
+      }
+      return out + esc(src.slice(last));
+    }
+    function copia(testo, btn) {
+      function ok() {
+        btn.textContent = 'Copiato ✓'; btn.classList.add('ok');
+        setTimeout(function () { btn.textContent = 'Copia'; btn.classList.remove('ok'); }, 1600);
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = testo; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); ok(); } catch (e) { btn.textContent = 'Seleziona e copia'; }
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(testo).then(ok, fallback);
+      } else {
+        fallback();
+      }
+    }
+    document.querySelectorAll('pre.cpp').forEach(function (pre) {
+      var src = pre.textContent;
+      pre.innerHTML = highlight(src);
+      if (!pre.classList.contains('copy')) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'code-wrap';
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'copy-btn'; btn.textContent = 'Copia';
+      btn.addEventListener('click', function () { copia(src, btn); });
+      wrap.appendChild(btn);
+    });
+  })();
+
+  // Risposte e suggerimenti a scomparsa
+  document.querySelectorAll('.reveal').forEach(function (box) {
+    var btn = box.querySelector('.reveal-btn');
+    if (!btn) return;
+    var label = btn.textContent;
+    btn.addEventListener('click', function () {
+      var open = box.classList.toggle('open');
+      btn.textContent = open ? 'Nascondi' : label;
+    });
+  });
+
+  updateUI();
+</script>
+</body>
+</html>
