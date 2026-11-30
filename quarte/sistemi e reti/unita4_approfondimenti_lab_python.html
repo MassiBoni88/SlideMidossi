@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unità 4 — Approfondimenti e Lab Python</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --panel: #13161f;
+    --border: #1e2330;
+    --accent1: #00d4aa;
+    --accent2: #ff6b6b;
+    --accent3: #ffd93d;
+    --accent4: #6bcbff;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --body-text: #c0c4d0;
+    --code-bg: #080a0f;
+    --grid: rgba(0,212,170,0.03);
+    --c1t: #a0f0e0; --c2t: #ffb3b3; --c3t: #fff0a0; --c4t: #b0e4ff;
+  }
+  [data-theme="light"] {
+    --bg: #ffffff;
+    --panel: #f4f6fb;
+    --border: #cdd2e4;
+    --accent1: #008f72;
+    --accent2: #d63031;
+    --accent3: #b87500;
+    --accent4: #0d6ebd;
+    --text: #1c1e2d;
+    --muted: #717585;
+    --body-text: #3d4255;
+    --code-bg: #edf0f7;
+    --grid: rgba(13,110,189,0.04);
+    --c1t: #00614d; --c2t: #991f20; --c3t: #7a4d00; --c4t: #084d8a;
+  }
+
+  html { font-size: 112%; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  #topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    flex-shrink: 0;
+  }
+  #topbar .course { font-size: 0.85rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+  #topbar .title-bar { font-size: 1.02rem; font-weight: 700; color: var(--accent1); }
+  #topbar-right { display: flex; align-items: center; gap: 14px; }
+  #slide-counter { font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; color: var(--muted); }
+  #theme-btn {
+    background: var(--panel); border: 1px solid var(--border);
+    color: var(--text); padding: 5px 13px; border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
+    cursor: pointer; transition: background 0.2s, color 0.2s;
+  }
+  #theme-btn:hover { background: var(--accent1); color: #000; border-color: var(--accent1); }
+
+  #stage {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 36px 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    opacity: 0;
+    transform: translateX(60px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    pointer-events: none;
+  }
+  .slide.active { opacity: 1; transform: translateX(0); pointer-events: all; }
+  .slide.exit   { opacity: 0; transform: translateX(-60px); }
+
+  .slide-title { align-items: center; text-align: center; }
+  .slide-title .big {
+    font-size: clamp(2.6rem, 5.5vw, 4.6rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -2px;
+  }
+  .slide-title .sub { margin-top: 14px; font-size: 1.2rem; color: var(--muted); letter-spacing: 1px; }
+  .slide-title .tag-row {
+    display: flex; gap: 12px; margin-top: 28px;
+    justify-content: center; flex-wrap: wrap;
+  }
+
+  .tag {
+    padding: 6px 16px; border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88rem; font-weight: 700; letter-spacing: 1px;
+  }
+  .tag-green  { background: rgba(0,212,170,0.15);  color: var(--accent1); border: 1px solid var(--accent1); }
+  .tag-red    { background: rgba(255,107,107,0.15); color: var(--accent2); border: 1px solid var(--accent2); }
+  .tag-yellow { background: rgba(255,217,61,0.15);  color: var(--accent3); border: 1px solid var(--accent3); }
+  .tag-blue   { background: rgba(107,203,255,0.15); color: var(--accent4); border: 1px solid var(--accent4); }
+
+  .section-header {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 24px; flex-shrink: 0;
+  }
+  .section-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .section-header h2 {
+    font-size: clamp(1.45rem, 2.4vw, 2.2rem);
+    font-weight: 800; letter-spacing: -1px;
+  }
+  .section-num {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem; color: var(--muted);
+  }
+
+  .two-col   { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; flex: 1; align-items: start; }
+  .two-col-l { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; flex: 1; align-items: start; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; flex: 1; align-items: start; }
+  .one-col   { display: flex; flex-direction: column; gap: 14px; flex: 1; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px 16px;
+  }
+  .card h3 {
+    font-size: 1.02rem; font-weight: 700; margin-bottom: 9px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .card p, .card li { font-size: 0.93rem; color: var(--body-text); line-height: 1.6; }
+  .card ul { padding-left: 15px; }
+  .card li { margin-bottom: 3px; }
+
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(0.75rem, 1.07vw, 0.88rem);
+    line-height: 1.65; overflow-x: auto; position: relative;
+  }
+  .code-label {
+    position: absolute; top: 6px; right: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem; color: var(--muted); letter-spacing: 1px;
+  }
+
+  .callout {
+    border-radius: 8px; padding: 11px 14px;
+    font-size: 0.93rem; line-height: 1.6;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .callout-green  { background: rgba(0,212,170,0.08);  border: 1px solid rgba(0,212,170,0.3);  color: var(--c1t); }
+  .callout-red    { background: rgba(255,107,107,0.08); border: 1px solid rgba(255,107,107,0.3); color: var(--c2t); }
+  .callout-yellow { background: rgba(255,217,61,0.08);  border: 1px solid rgba(255,217,61,0.3);  color: var(--c3t); }
+  .callout-blue   { background: rgba(107,203,255,0.08); border: 1px solid rgba(107,203,255,0.3); color: var(--c4t); }
+  .callout-icon { font-size: 1.13rem; flex-shrink: 0; margin-top: 1px; }
+
+  /* DORA diagram */
+  .dora-flow {
+    display: grid;
+    grid-template-columns: 1fr 28px 1fr 28px 1fr 28px 1fr;
+    align-items: center; gap: 6px; margin: 8px 0;
+  }
+  .dora-step { border-radius: 8px; padding: 12px 8px; text-align: center; }
+  .dora-step .dnum { font-family: 'JetBrains Mono', monospace; font-size: 1.47rem; font-weight: 700; }
+  .dora-step .dname { font-size: 0.88rem; font-weight: 700; margin-top: 3px; }
+  .dora-step .dmsg  { font-size: 0.73rem; color: var(--muted); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+  .dora-arrow { color: var(--muted); font-size: 1.47rem; text-align: center; }
+  .dora-d { background: rgba(0,212,170,0.12);  border: 1px solid rgba(0,212,170,0.4); }
+  .dora-o { background: rgba(107,203,255,0.12); border: 1px solid rgba(107,203,255,0.4); }
+  .dora-r { background: rgba(255,217,61,0.12);  border: 1px solid rgba(255,217,61,0.4); }
+  .dora-a { background: rgba(255,107,107,0.12); border: 1px solid rgba(255,107,107,0.4); }
+
+  /* Protocol header */
+  .proto-header { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .proto-row { display: flex; border-bottom: 1px solid var(--border); }
+  .proto-row:last-child { border-bottom: none; }
+  .proto-cell {
+    flex: 1; padding: 5px 8px; text-align: center;
+    border-right: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.77rem; color: var(--body-text);
+  }
+  .proto-cell:last-child { border-right: none; }
+  .proto-cell.hl       { background: rgba(0,212,170,0.1);  color: var(--accent1); }
+  .proto-cell.hl-blue  { background: rgba(107,203,255,0.1); color: var(--accent4); }
+  .proto-cell.hl-yel   { background: rgba(255,217,61,0.1);  color: var(--accent3); }
+  .proto-cell.hl-red   { background: rgba(255,107,107,0.1); color: var(--accent2); }
+  .proto-cell.w2 { flex: 2; }
+  .proto-cell.w3 { flex: 3; }
+  .proto-cell.w4 { flex: 4; }
+
+  /* FSM States */
+  .fsm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .fsm-state { border-radius: 6px; padding: 9px 11px; }
+  .fsm-state .sname {
+    font-family: 'JetBrains Mono', monospace; font-weight: 700;
+    font-size: 0.87rem; margin-bottom: 3px;
+  }
+  .fsm-state p { font-size: 0.82rem; color: var(--body-text); line-height: 1.45; }
+
+  /* RR Table */
+  .rr-table { width: 100%; border-collapse: collapse; }
+  .rr-table th {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;
+    letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
+    border-bottom: 1px solid var(--border); padding: 5px 10px; text-align: left;
+  }
+  .rr-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
+  .rr-table tr:last-child td { border-bottom: none; }
+  .rr-type { color: var(--accent1); font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+  .rr-desc { color: var(--body-text); }
+  .rr-ex   { color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 0.77rem; }
+
+  /* DNS hierarchy */
+  .dns-tree {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .dns-level {
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;
+  }
+  .dns-node {
+    border-radius: 4px; padding: 4px 10px; font-size: 0.82rem; font-weight: 700;
+  }
+
+  /* overview list */
+  .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; }
+  .ov-item {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .ov-num {
+    font-family: 'JetBrains Mono', monospace; font-size: 1.13rem; font-weight: 700;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .ov-content h4 { font-size: 1rem; font-weight: 700; margin-bottom: 3px; }
+  .ov-content p  { font-size: 0.88rem; color: var(--muted); }
+
+  /* Bottom nav */
+  #nav {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 24px; border-top: 1px solid var(--border);
+    background: var(--panel); flex-shrink: 0;
+  }
+  #nav button {
+    background: var(--border); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 20px; border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.9rem;
+    cursor: pointer; transition: background 0.2s, color 0.2s;
+  }
+  #nav button:hover:not(:disabled) { background: var(--accent1); color: #000; }
+  #nav button:disabled { opacity: 0.3; cursor: default; }
+  #progress-bar {
+    flex: 1; height: 3px; background: var(--border);
+    border-radius: 2px; overflow: hidden;
+  }
+  #progress-fill {
+    height: 100%; background: var(--accent1);
+    border-radius: 2px; transition: width 0.4s ease;
+  }
+  #section-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;
+    color: var(--muted); min-width: 160px; text-align: right;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+  #stage, #topbar, #nav { position: relative; z-index: 1; }
+
+/* ── aggiunte: home, scroll, componenti Unità 4 ── */
+#topbar{padding-left:64px}
+#home-btn{position:fixed;top:10px;left:14px;z-index:9999;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:rgba(15,17,23,.85);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.15);border-radius:50%;font-size:20px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.4);transition:transform .15s}
+#home-btn:hover{transform:scale(1.12)}
+.slide{justify-content:flex-start;overflow-y:auto}
+.slide>:first-child{margin-top:auto}
+.slide>:last-child{margin-bottom:auto}
+.mono{font-family:'JetBrains Mono',monospace}
+.muted{color:var(--muted)}
+.c1{color:var(--accent1)}.c2{color:var(--accent2)}.c3{color:var(--accent3)}.c4{color:var(--accent4)}
+.stack{display:flex;flex-direction:column;gap:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tw{overflow-x:auto}
+.big-formula{font-family:'JetBrains Mono',monospace;font-size:clamp(1.15rem,2.1vw,1.6rem);font-weight:700;text-align:center;padding:12px;border:1px dashed var(--border);border-radius:8px}
+/* bit */
+.bits{display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap;font-family:'JetBrains Mono',monospace}
+.octet{display:flex;flex-direction:column;align-items:center;gap:5px}
+.octet .bin{display:flex;border:1px solid var(--border);border-radius:5px;overflow:hidden}
+.octet .bin span{width:1.3em;text-align:center;padding:5px 0;font-size:.82rem;font-weight:700}
+.octet .dec{font-size:1.05rem;font-weight:700}
+.bits .dot{font-size:1.4rem;color:var(--muted);padding-bottom:30px}
+.bn{background:rgba(107,203,255,.16);color:var(--accent4)}
+.bs{background:rgba(255,217,61,.16);color:var(--accent3)}
+.bh{background:rgba(0,212,170,.12);color:var(--accent1)}
+.bz{background:transparent;color:var(--muted)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid var(--border)}
+/* barre indirizzi */
+.abar{display:flex;height:58px;border-radius:8px;overflow:hidden;border:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:.72rem}
+.abar>div{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-right:2px solid var(--bg);min-width:0;overflow:hidden;white-space:nowrap;padding:0 2px}
+.abar>div:last-child{border-right:none}
+.abar b{font-size:.8rem}
+.sg1{background:rgba(107,203,255,.2);color:var(--c4t)}
+.sg2{background:rgba(0,212,170,.2);color:var(--c1t)}
+.sg3{background:rgba(255,217,61,.2);color:var(--c3t)}
+.sg4{background:rgba(255,107,107,.2);color:var(--c2t)}
+.sgf{background:repeating-linear-gradient(45deg,transparent 0 6px,var(--border) 6px 8px);color:var(--muted)}
+.ascale{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted);margin:4px 0}
+.meter{height:14px;background:var(--border);border-radius:7px;overflow:hidden}
+.meter>div{height:100%;border-radius:7px}
+.mrow{display:grid;grid-template-columns:11em 1fr 7em;gap:12px;align-items:center;font-size:.88rem}
+/* svg */
+.sv-l{stroke:var(--muted);stroke-width:2;fill:none}
+.sv-hl{stroke:var(--accent1);stroke-width:4;fill:none}
+.sv-r{fill:var(--panel);stroke:var(--accent4);stroke-width:2}
+.sv-pc{fill:var(--panel);stroke:var(--muted);stroke-width:1.5}
+.sv-t{fill:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700}
+.sv-s{fill:var(--muted);font-family:'JetBrains Mono',monospace;font-size:10.5px}
+.sv-a1{fill:var(--accent1)}.sv-a2{fill:var(--accent2)}.sv-a3{fill:var(--accent3)}.sv-a4{fill:var(--accent4)}
+/* box di flusso */
+.fbox{border-radius:8px;padding:9px 14px;text-align:center;font-size:.88rem;color:var(--body-text)}
+.fbox b{display:block;font-size:1rem;margin-bottom:2px}
+.f1{background:rgba(0,212,170,.1);border:1px solid rgba(0,212,170,.4)}
+.f2{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.4)}
+.f3{background:rgba(255,217,61,.1);border:1px solid rgba(255,217,61,.4)}
+.f4{background:rgba(107,203,255,.1);border:1px solid rgba(107,203,255,.4)}
+.farrow{text-align:center;color:var(--muted);font-size:1.2rem;line-height:1.3}
+/* scala IOS */
+.ladder{display:flex;flex-direction:column;gap:8px}
+.lstep{display:flex;align-items:center;gap:14px;font-size:.92rem}
+.lprompt{font-family:'JetBrains Mono',monospace;font-weight:700;padding:9px 14px;border-radius:6px;min-width:13em;text-align:left;color:var(--text)}
+.lcmd{font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--muted);margin-top:2px}
+/* codice */
+.cm{color:var(--muted)}.st{color:var(--accent3)}.kw{color:var(--accent2)}.fn{color:var(--accent4)}.pr{color:var(--accent1)}
+/* quiz */
+details{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:.92rem;color:var(--body-text)}
+details summary{cursor:pointer;color:var(--text);font-weight:700}
+details p.sol{margin-top:8px;color:var(--c1t);font-family:'JetBrains Mono',monospace;font-size:.84rem;line-height:1.6}
+.next-part{display:inline-block;margin-top:14px;padding:10px 20px;border-radius:6px;border:1px solid var(--accent1);color:var(--accent1);text-decoration:none;font-family:'JetBrains Mono',monospace;font-weight:700}
+.next-part:hover{background:var(--accent1);color:#000}
+.two-col>*,.two-col-l>*,.three-col>*,.grid2>*{min-width:0}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.code3{grid-template-columns:1.3fr 1.3fr 1fr}.code3 pre{font-size:.74rem}
+@media (max-width:760px){
+ .grid4{grid-template-columns:1fr 1fr}
+ html{font-size:100%}
+ .slide{padding:18px 14px 28px}
+ .two-col,.two-col-l,.three-col,.overview-grid,.grid2{grid-template-columns:1fr}
+ #section-label{display:none}
+ #topbar .course{font-size:.6rem;letter-spacing:1px}
+ #topbar .title-bar{font-size:.9rem}
+ #nav{padding:10px 12px}
+ #nav button{padding:8px 12px;font-size:.8rem}
+ .octet .bin span{width:1.05em;font-size:.68rem}
+ .lprompt{min-width:0}
+ .lstep{flex-wrap:wrap;margin-left:0!important}
+ .mrow{grid-template-columns:7em 1fr 4.5em;font-size:.78rem}
+ .rr-table td,.rr-table th{padding:5px 6px;font-size:.76rem}
+ .proto-cell{font-size:.56rem;padding:4px 1px}
+}
+
+/* ── aggiunte: Unità 4 · approfondimenti e Lab Python ── */
+.arow{display:grid;grid-template-columns:13em 1fr;gap:14px;align-items:center}
+.arow .lab{font-size:.88rem;color:var(--body-text);line-height:1.35}
+.arow .lab b{display:block;font-size:.98rem;margin-bottom:1px}
+.chip{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:.68rem;font-weight:700;padding:1px 7px;border-radius:4px;margin:0 2px;vertical-align:1px;white-space:nowrap}
+.ch1{background:rgba(0,212,170,.15);color:var(--accent1);border:1px solid var(--accent1)}
+.ch2{background:rgba(255,107,107,.15);color:var(--accent2);border:1px solid var(--accent2)}
+.ch3{background:rgba(255,217,61,.15);color:var(--accent3);border:1px solid var(--accent3)}
+.ch4{background:rgba(107,203,255,.15);color:var(--accent4);border:1px solid var(--accent4)}
+.matrix{display:grid;grid-template-columns:8.5em 1fr 1fr;gap:10px;align-items:stretch}
+.mh{display:flex;flex-direction:column;justify-content:center;font-weight:700;font-size:.98rem;line-height:1.3}
+.mh span{font-weight:400;font-size:.76rem;color:var(--muted)}
+.nest{border:1px dashed var(--border);border-radius:8px;padding:9px 11px}
+.nest .nl{font-family:'JetBrains Mono',monospace;font-size:.82rem;font-weight:700;margin-bottom:8px}
+.nest .nl span{display:block;font-size:.72rem;font-weight:400;color:var(--muted);margin-top:2px;line-height:1.4}
+.n1{border-color:var(--accent4)}
+.n2{border-color:var(--accent3)}
+.n3{border:1px solid var(--accent1);background:rgba(0,212,170,.1)}
+.n3 .nl{margin-bottom:0}
+.brow{display:grid;grid-template-columns:1.8em 7.6em 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:.8rem}
+.brow:last-child{border-bottom:none}
+.brow .n{color:var(--muted)}
+.seg{padding:3px 5px;border-radius:3px;font-weight:700;letter-spacing:.5px}
+.bpre{color:var(--muted);letter-spacing:.5px}
+.lrow{display:grid;grid-template-columns:9.5em auto;gap:12px;align-items:center;justify-content:start}
+.lrow .lt{font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--muted)}
+.code2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.code2>*{min-width:0}
+.code2 pre,pre.sm{font-size:clamp(.58rem,.86vw,.74rem);line-height:1.5}
+.code-cap{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--muted);letter-spacing:1px;margin-bottom:5px;text-transform:uppercase}
+pre.term{background:var(--code-bg);color:var(--body-text)}
+pre .ok{color:var(--accent1)}
+pre .wr{color:var(--accent2)}
+.steps{display:flex;flex-direction:column;gap:8px}
+.step{display:grid;grid-template-columns:2.2em 1fr;gap:10px;align-items:start;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:.9rem;color:var(--body-text);line-height:1.5}
+.step .sn{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1.15rem;color:var(--accent1)}
+.step b{color:var(--text)}
+.tbl-note{font-size:.78rem;color:var(--muted);margin-top:6px;font-family:'JetBrains Mono',monospace}
+.rr-table td.rr-ex{white-space:nowrap}
+@media (max-width:760px){
+ .arow{grid-template-columns:1fr;gap:6px}
+ .matrix{grid-template-columns:1fr}
+ .code2{grid-template-columns:1fr}
+ .brow{grid-template-columns:1.5em 1fr;font-size:.66rem}
+ .brow>div:last-child{grid-column:1 / -1;overflow-x:auto}
+ .lrow{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<a id="home-btn" href="../../index.html" title="Torna all'indice">🏠</a>
+<div id="topbar">
+  <div>
+    <div class="course">ITT Midossi — Quarto Anno · Sistemi e Reti</div>
+    <div class="title-bar">Unità 4 — Approfondimenti &amp; Lab Python</div>
+  </div>
+  <div id="topbar-right">
+    <div id="slide-counter"></div>
+    <button id="theme-btn" onclick="toggleTheme()">◑ Light</button>
+  </div>
+</div>
+<div id="stage">
+<!-- 1 · TITOLO -->
+<div class="slide slide-title active" data-section="intro">
+  <div class="big">Unità 4</div>
+  <div class="big" style="color:var(--accent1)">Il Network Layer</div>
+  <div class="sub" style="font-size:1.15rem;font-weight:700;color:var(--text);margin-top:10px">Approfondimenti · indirizzi speciali, CIDR, supernetting</div>
+  <div class="sub">+ Laboratorio 6 · Python e il modulo <span class="mono">ipaddress</span></div>
+  <div class="sub" style="font-size:.95rem">Quarto anno — ITT Midossi · Sistemi e Reti</div>
+  <div class="tag-row">
+    <span class="tag tag-yellow">3.3 Speciali</span><span class="tag tag-blue">3.4 Pubblici/privati</span><span class="tag tag-red">4.4 Overlap</span><span class="tag tag-green">5.3 Supernetting</span><span class="tag tag-blue">Lab Python</span>
+  </div>
+</div>
+
+<!-- 2 · PANORAMICA -->
+<div class="slide" data-section="intro">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent1)"></div><h2 style="color:var(--accent1)">Cosa vediamo</h2></div>
+  <div class="overview-grid">
+    <div class="ov-item"><div class="ov-num c3">3.3</div><div class="ov-content"><h4>Indirizzi riservati o speciali</h4><p>Rete · host · broadcast · 0.0.0.0 · loopback · APIPA</p></div></div>
+    <div class="ov-item"><div class="ov-num c4">3.4</div><div class="ov-content"><h4>Pubblici/privati, statici/dinamici</h4><p>RFC 1918 · NAT · chi assegna gli indirizzi</p></div></div>
+    <div class="ov-item"><div class="ov-num c2">4.4</div><div class="ov-content"><h4>Sovrapposizione in CIDR</h4><p>Overlap · prefisso più specifico · IPAM e Whois</p></div></div>
+    <div class="ov-item"><div class="ov-num c1">5.3</div><div class="ov-content"><h4>Il supernetting</h4><p>Summary route · route summarization</p></div></div>
+    <div class="ov-item"><div class="ov-num c4">L6</div><div class="ov-content"><h4>Lab Python · <span class="mono">ipaddress</span></h4><p>Classi, attributi e metodi per lavorare sugli indirizzi</p></div></div>
+    <div class="ov-item"><div class="ov-num c3">▶</div><div class="ov-content"><h4>Script d'esempio</h4><p>Un analizzatore IPv4 a menu, da provare e ampliare</p></div></div>
+  </div>
+</div>
+
+<!-- 3 · 3.3 RETE / HOST / BROADCAST -->
+<div class="slide" data-section="riservati">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent3)"></div><h2 style="color:var(--accent3)">Rete, host, broadcast: i «tutti 0» e «tutti 1»</h2><span class="section-num">3.3</span></div>
+  <div class="one-col">
+    <div class="card">
+      <div class="legend" style="margin-bottom:12px"><span><i class="sg1"></i>parte di rete (24 bit)</span><span><i class="sg3"></i>parte host (8 bit)</span><span><i class="sg4"></i>host tutti a 1</span><span class="mono">esempio: rete 200.10.5.0/24</span></div>
+      <div class="stack" style="gap:14px">
+        <div class="arow"><div class="lab"><b class="c4">Indirizzo di rete</b>host tutti a <b style="display:inline" class="c4">0</b> · individua la rete corrente</div>
+          <div class="abar" style="height:46px"><div class="sg1" style="flex:3"><b>200.10.5</b>rete</div><div class="sg3" style="flex:1"><b>.0</b>00000000</div></div></div>
+        <div class="arow"><div class="lab"><b class="c3">Host sulla rete corrente</b>rete tutta a <b style="display:inline" class="c3">0</b> · «l'host 5 di questa rete»</div>
+          <div class="abar" style="height:46px"><div class="sg1" style="flex:3"><b>0.0.0</b>rete</div><div class="sg3" style="flex:1"><b>.5</b>00000101</div></div></div>
+        <div class="arow"><div class="lab"><b class="c2">Broadcast</b>host tutti a <b style="display:inline" class="c2">1</b> · a tutti gli host della rete</div>
+          <div class="abar" style="height:46px"><div class="sg1" style="flex:3"><b>200.10.5</b>rete</div><div class="sg4" style="flex:1"><b>.255</b>11111111</div></div></div>
+      </div>
+    </div>
+    <div class="three-col">
+      <div class="callout callout-yellow"><span class="callout-icon">⚠️</span><span>Né l'indirizzo di rete né il broadcast si assegnano a un host: per questo gli host sono <b>2<sup>h</sup> − 2</b>.</span></div>
+      <div class="callout callout-blue"><span class="callout-icon">🏷️</span><span>Il libro chiama «<i>broadcast limited</i>» ogni broadcast che resta nella LAN. Di solito x.x.x.255 è detto <b>diretto</b> e solo 255.255.255.255 è <b>limitato</b>.</span></div>
+      <div class="callout callout-green"><span class="callout-icon">🧩</span><span>0.0.0.5/24 è un indirizzo <b>relativo</b>: non dice quale rete, quindi non si può instradare.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 4 · 3.3 0.0.0.0 E 255.255.255.255 -->
+<div class="slide" data-section="riservati">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent3)"></div><h2 style="color:var(--accent3)">0.0.0.0 e 255.255.255.255</h2><span class="section-num">3.3</span></div>
+  <div class="two-col-l">
+    <div class="card">
+      <svg viewBox="0 0 480 250" width="100%" role="img" aria-label="Un PC appena acceso invia un broadcast alla LAN, il router non lo inoltra">
+        <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent2)"/></marker></defs>
+        <line class="sv-l" x1="30" y1="172" x2="360" y2="172"/>
+        <line class="sv-l" x1="70" y1="132" x2="70" y2="172"/><line class="sv-l" x1="170" y1="132" x2="170" y2="172"/><line class="sv-l" x1="270" y1="132" x2="270" y2="172"/>
+        <rect class="sv-pc" x="38" y="98" width="64" height="34" rx="5"/><text class="sv-t" x="70" y="120" text-anchor="middle">PC nuovo</text>
+        <rect class="sv-pc" x="138" y="98" width="64" height="34" rx="5"/><text class="sv-t" x="170" y="120" text-anchor="middle">PC</text>
+        <rect class="sv-pc" x="238" y="98" width="64" height="34" rx="5"/><text class="sv-t" x="270" y="120" text-anchor="middle">Server</text>
+        <path d="M70 96 C70 50 170 50 170 94" fill="none" stroke="var(--accent2)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ar2)"/>
+        <path d="M76 96 C76 22 270 22 270 94" fill="none" stroke="var(--accent2)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ar2)"/>
+        <text class="sv-s sv-a2" x="172" y="14" text-anchor="middle">destinazione 255.255.255.255</text>
+        <text class="sv-s sv-a3" x="70" y="196" text-anchor="middle">sorgente</text><text class="sv-t sv-a3" x="70" y="211" text-anchor="middle">0.0.0.0</text>
+        <line class="sv-l" x1="360" y1="172" x2="373" y2="172"/>
+        <circle class="sv-r" cx="396" cy="172" r="22"/><text class="sv-t" x="396" y="176" text-anchor="middle">R</text>
+        <text class="sv-t sv-a2" x="366" y="160" text-anchor="middle" style="font-size:18px">✕</text>
+        <text class="sv-s" x="396" y="214" text-anchor="middle">il router non</text><text class="sv-s" x="396" y="227" text-anchor="middle">inoltra il broadcast</text>
+      </svg>
+    </div>
+    <div class="stack">
+      <div class="card"><h3 class="c3">0.0.0.0 · «nessun indirizzo»</h3>
+        <ul><li>come <b>sorgente</b>: l'host che non ha ancora un IP (<i>bootstrap</i>, es. richiesta al DHCP, Unità 8)</li><li>come <span class="mono">0.0.0.0/0</span> nelle tabelle di routing: la <b>default route</b>, «tutte le destinazioni»</li></ul></div>
+      <div class="card"><h3 class="c2">255.255.255.255 · broadcast di default</h3><p>Raggiunge <b>tutta la rete corrente</b>. È limitato alla LAN: i router non lo inoltrano.</p></div>
+      <div class="callout callout-blue"><span class="callout-icon">💡</span><span>/0 è il prefisso più corto possibile: la default route vale solo se <b>nessuna rotta più specifica</b> corrisponde.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 5 · 3.3 LOOPBACK E APIPA -->
+<div class="slide" data-section="riservati">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent3)"></div><h2 style="color:var(--accent3)">Loopback e APIPA</h2><span class="section-num">3.3</span></div>
+  <div class="two-col">
+    <div class="card"><h3 class="c4">🔁 Loopback · 127.0.0.0/8</h3>
+      <div class="stack" style="gap:6px;margin-bottom:10px">
+        <div class="fbox f4"><b class="c4">Applicazione</b>invia a <span class="mono">127.0.0.1</span> (localhost)</div>
+        <div class="farrow">↓</div>
+        <div class="fbox f1"><b class="c1">Stack TCP/IP</b>riconosce l'indirizzo di loopback</div>
+        <div class="farrow">↺</div>
+        <div class="fbox" style="border:1px dashed var(--border)"><b>Torna allo stesso host</b>nessun pacchetto esce sulla rete</div>
+      </div>
+      <ul><li>è riservata tutta la rete /8, in pratica si usa solo <span class="mono">127.0.0.1</span></li><li>serve a verificare che il TCP/IP sia configurato anche <b>senza IP assegnato</b>: <span class="mono">ping 127.0.0.1</span></li></ul>
+      <p style="margin-top:8px"><span class="chip ch4">is_loopback</span></p>
+    </div>
+    <div class="card"><h3 class="c3">🪪 APIPA · 169.254.0.0/16</h3>
+      <div class="stack" style="gap:6px;margin-bottom:10px">
+        <div class="fbox f4"><b class="c4">1 · L'host si collega</b>chiede un indirizzo al server DHCP</div>
+        <div class="farrow">↓</div>
+        <div class="fbox f2"><b class="c2">2 · Nessuna risposta</b>DHCP spento o irraggiungibile</div>
+        <div class="farrow">↓</div>
+        <div class="fbox f3"><b class="c3">3 · Si autoassegna</b><span class="mono">169.254.X.Y/16</span></div>
+      </div>
+      <ul><li><i>Automatic Private IP Addressing</i>: autoconfigurazione senza server</li><li>vale solo nella LAN (<i>link-local</i>): se un PC ha 169.254.x.x, <b>il DHCP non ha risposto</b></li></ul>
+      <p style="margin-top:8px"><span class="chip ch3">is_link_local</span></p>
+    </div>
+  </div>
+</div>
+
+<!-- 6 · 3.4 PUBBLICI E PRIVATI -->
+<div class="slide" data-section="pubpriv">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">Indirizzi pubblici e privati</h2><span class="section-num">3.4</span></div>
+  <div class="two-col-l">
+    <div class="card tw"><h3 class="c4">🏠 I blocchi privati · RFC 1918</h3>
+      <table class="rr-table">
+        <tr><th>Blocco</th><th>Intervallo</th><th>Indirizzi</th></tr>
+        <tr><td class="rr-type">10.0.0.0/8</td><td class="rr-ex">10.0.0.0 – 10.255.255.255</td><td class="mono">2<sup>24</sup></td></tr>
+        <tr><td class="rr-type">172.16.0.0/12</td><td class="rr-ex">172.16.0.0 – 172.31.255.255</td><td class="mono">2<sup>20</sup></td></tr>
+        <tr><td class="rr-type">192.168.0.0/16</td><td class="rr-ex">192.168.0.0 – 192.168.255.255</td><td class="mono">2<sup>16</sup></td></tr>
+      </table>
+      <div class="muted mono" style="font-size:.72rem;letter-spacing:1px;margin:14px 0 8px">DIMENSIONE A CONFRONTO</div>
+      <div class="stack" style="gap:8px">
+        <div class="mrow"><span class="mono c1">10.0.0.0/8</span><div class="meter"><div style="width:100%;background:var(--accent1)"></div></div><span class="mono">16 777 216</span></div>
+        <div class="mrow"><span class="mono c3">172.16.0.0/12</span><div class="meter"><div style="width:6.25%;background:var(--accent3)"></div></div><span class="mono">1 048 576</span></div>
+        <div class="mrow"><span class="mono c2">192.168.0.0/16</span><div class="meter"><div style="width:.4%;min-width:3px;background:var(--accent2)"></div></div><span class="mono">65 536</span></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card"><h3 class="c1">🌍 Pubblici</h3><p>Univoci in <b>tutto il pianeta</b>. Assegnati sotto la supervisione di ICANN.</p></div>
+      <div class="card"><h3 class="c2">🔒 Privati</h3><p>Solo per <b>reti locali</b>: non possono affacciarsi direttamente su Internet. Riducono il consumo di indirizzi pubblici.</p></div>
+      <div class="callout callout-yellow"><span class="callout-icon">📜</span><span>Negli anni '90 fu chiaro che gli IPv4 non sarebbero bastati: l'IETF definì l'RFC 1918, <i>Address Allocation for Private Internets</i>.</span></div>
+      <div class="callout callout-blue"><span class="callout-icon">✍️</span><span>Nel libro il secondo blocco è scritto «172.16.0.0/16 … 172.31.255.255/16»: sono 16 reti /16 consecutive, cioè il blocco unico <b class="mono">172.16.0.0/12</b>.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 7 · 3.4 STESSO IP PRIVATO IN LAN DIVERSE -->
+<div class="slide" data-section="pubpriv">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">Lo stesso IP privato in LAN diverse</h2><span class="section-num">3.4</span></div>
+  <div class="two-col-l">
+    <div class="card">
+      <svg viewBox="0 0 640 300" width="100%" role="img" aria-label="Due LAN con gli stessi indirizzi privati collegate a Internet con indirizzi pubblici diversi">
+        <rect x="230" y="12" width="180" height="48" rx="24" fill="none" stroke="var(--accent4)" stroke-width="2" stroke-dasharray="5 4"/>
+        <text class="sv-t sv-a4" x="320" y="42" text-anchor="middle">INTERNET</text>
+        <line class="sv-l" x1="168" y1="124" x2="262" y2="58"/><line class="sv-l" x1="472" y1="124" x2="378" y2="58"/>
+        <text class="sv-s" x="150" y="84" text-anchor="middle">IP pubblico</text><text class="sv-t sv-a2" x="150" y="99" text-anchor="middle">56.28.34.20</text>
+        <text class="sv-s" x="490" y="84" text-anchor="middle">IP pubblico</text><text class="sv-t sv-a2" x="490" y="99" text-anchor="middle">208.93.5.77</text>
+        <circle class="sv-r" cx="150" cy="142" r="24"/><text class="sv-t" x="150" y="146" text-anchor="middle">NAT</text>
+        <circle class="sv-r" cx="490" cy="142" r="24"/><text class="sv-t" x="490" y="146" text-anchor="middle">NAT</text>
+        <line class="sv-l" x1="150" y1="166" x2="150" y2="228"/><line class="sv-l" x1="40" y1="228" x2="260" y2="228"/>
+        <line class="sv-l" x1="490" y1="166" x2="490" y2="228"/><line class="sv-l" x1="380" y1="228" x2="600" y2="228"/>
+        <text class="sv-t sv-a1" x="160" y="196" text-anchor="start">192.168.1.1</text><text class="sv-t sv-a1" x="500" y="196" text-anchor="start">192.168.1.1</text>
+        <line class="sv-l" x1="85" y1="228" x2="85" y2="246"/><line class="sv-l" x1="215" y1="228" x2="215" y2="246"/>
+        <line class="sv-l" x1="425" y1="228" x2="425" y2="246"/><line class="sv-l" x1="555" y1="228" x2="555" y2="246"/>
+        <rect class="sv-pc" x="42" y="246" width="86" height="34" rx="5"/><text class="sv-s sv-a1" x="85" y="267" text-anchor="middle" style="font-size:11px">192.168.1.2</text>
+        <rect class="sv-pc" x="172" y="246" width="86" height="34" rx="5"/><text class="sv-s sv-a1" x="215" y="267" text-anchor="middle" style="font-size:11px">192.168.1.3</text>
+        <rect class="sv-pc" x="382" y="246" width="86" height="34" rx="5"/><text class="sv-s sv-a1" x="425" y="267" text-anchor="middle" style="font-size:11px">192.168.1.2</text>
+        <rect class="sv-pc" x="512" y="246" width="86" height="34" rx="5"/><text class="sv-s sv-a1" x="555" y="267" text-anchor="middle" style="font-size:11px">192.168.1.3</text>
+        <text class="sv-t sv-a3" x="320" y="176" text-anchor="middle">= stessi IP privati</text><text class="sv-s sv-a3" x="320" y="193" text-anchor="middle">nessun conflitto</text>
+      </svg>
+    </div>
+    <div class="stack">
+      <div class="card"><h3 class="c4">Perché non c'è conflitto</h3><p>L'univocità serve <b>solo dentro la LAN</b>. Per uscire, l'host è presentato a Internet con un IP <b>pubblico</b> gestito da un router <b>NAT</b> (<i>Network Address Translation</i>) o da un proxy server.</p></div>
+      <div class="callout callout-yellow"><span class="callout-icon">📮</span><span>È come avere a Roma e a Milano una «via Garibaldi 22»: la posta arriva giusta perché le città (i CAP) sono diverse.</span></div>
+      <div class="callout callout-red"><span class="callout-icon">🚫</span><span>Un datagram con indirizzo <b>privato</b> sorgente non viaggia su Internet: il NAT lo sostituisce prima.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 8 · 3.4 STATICI E DINAMICI -->
+<div class="slide" data-section="pubpriv">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">Statici e dinamici</h2><span class="section-num">3.4</span></div>
+  <div class="one-col">
+    <div class="matrix">
+      <div></div>
+      <div class="mh c3">📌 Statico<span>fissato una volta per tutte</span></div>
+      <div class="mh c4">🔄 Dinamico<span>cambia a ogni collegamento o assegnazione</span></div>
+      <div class="mh c1">🌍 Pubblico<span>vale su Internet</span></div>
+      <div class="card"><p>Server e router di un'azienda verso Internet. Un IP pubblico fisso può essere condiviso via <b>NAT</b> dagli host con indirizzi privati.</p></div>
+      <div class="card"><p>Connessioni residenziali: l'ISP riusa lo <b>stesso IP</b> per più utenti, in momenti diversi. Così risparmia indirizzi.</p></div>
+      <div class="mh c2">🔒 Privato<span>vale solo nella LAN</span></div>
+      <div class="card"><p>Dispositivi che devono restare sempre allo stesso indirizzo: router, server, stampanti, configurati a mano.</p></div>
+      <div class="card"><p>PC, tablet e smartphone della LAN: l'indirizzo arriva dal <b>DHCP</b> (Unità 8).</p></div>
+    </div>
+    <div class="callout callout-green"><span class="callout-icon">🧭</span><span><b>Statico/dinamico</b> dice <i>come</i> viene assegnato; <b>pubblico/privato</b> dice <i>dove</i> vale. Sono due classificazioni indipendenti: ogni combinazione esiste.</span></div>
+  </div>
+</div>
+
+<!-- 9 · 3.4 CHI ASSEGNA -->
+<div class="slide" data-section="pubpriv">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">Chi assegna gli indirizzi pubblici</h2><span class="section-num">3.4</span></div>
+  <div class="two-col">
+    <div class="card">
+      <div class="fbox f2"><b>ICANN</b>supervisione mondiale · <i>IANA</i> fino al 2016, poi <i>PTI</i></div>
+      <div class="farrow">↓ delega</div>
+      <div class="fbox f3"><b>5 RIR</b><i>Regional Internet Registry</i>: uno per area del mondo</div>
+      <div class="farrow">↓ assegna blocchi</div>
+      <div class="fbox f4"><b>ISP / LIR</b>i provider</div>
+      <div class="farrow">↓</div>
+      <div class="fbox f1"><b>Clienti</b>aziende, scuole, case</div>
+    </div>
+    <div class="stack">
+      <div class="card tw"><h3 class="c3">I cinque RIR</h3>
+        <table class="rr-table">
+          <tr><td class="rr-type">ARIN</td><td class="rr-desc">Nord America</td></tr>
+          <tr><td class="rr-type">RIPE NCC</td><td class="rr-desc">Europa, Medio Oriente, Asia centrale</td></tr>
+          <tr><td class="rr-type">APNIC</td><td class="rr-desc">Asia e Pacifico</td></tr>
+          <tr><td class="rr-type">LACNIC</td><td class="rr-desc">America Latina e Caraibi</td></tr>
+          <tr><td class="rr-type">AFRINIC</td><td class="rr-desc">Africa</td></tr>
+        </table>
+      </div>
+      <div class="callout callout-yellow"><span class="callout-icon">🏛️</span><span>Il nome «IANA» resta in uso per ragioni storiche: il sito è ancora <span class="mono">iana.org</span>.</span></div>
+      <div class="callout callout-blue"><span class="callout-icon">🔎</span><span>I servizi <b>Whois</b> interrogano proprio questi registri: li usiamo nel paragrafo 4.4.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 10 · 4.4 OVERLAP -->
+<div class="slide" data-section="overlap">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent2)"></div><h2 style="color:var(--accent2)">Sovrapposizione (overlap) di indirizzi in CIDR</h2><span class="section-num">4.4</span></div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="callout callout-blue"><span class="callout-icon">🆓</span><span>Con il CIDR i prefissi non sono più legati alle classi A, B, C: più libertà… e più possibilità di sbagliare.</span></div>
+      <div class="card"><h3 class="c2">1 · Errore nei prefissi</h3><p>Due subnet con prefissi che si sovrappongono includono, senza volerlo, gli <b>stessi indirizzi</b>.</p></div>
+      <div class="card"><h3 class="c2">2 · Assegnazioni non verificate</h3><p>Creare subnet «a caso», senza consultare i registri dei <b>RIR</b> o l'<b>ISP</b> che ha fornito il blocco, può entrare in conflitto con blocchi già assegnati.</p></div>
+    </div>
+    <div class="card"><h3>Due aziende, due blocchi dall'ISP</h3>
+      <div class="mono muted" style="font-size:.76rem;margin:8px 0 4px">Azienda A · 104.16.20.0/24</div>
+      <div class="abar" style="height:40px"><div class="sg2" style="flex:1"><b>.0 → .255</b>256 indirizzi</div></div>
+      <div class="mono muted" style="font-size:.76rem;margin:12px 0 4px">Azienda B · 104.16.20.0/25</div>
+      <div class="abar" style="height:40px"><div class="sg4" style="flex:1"><b>.0 → .127</b>128 indirizzi</div><div class="sgf" style="flex:1">non coinvolti</div></div>
+      <div class="ascale"><span>104.16.20.0</span><span>.127</span><span>104.16.20.255</span></div>
+      <div class="callout callout-red" style="margin-top:10px"><span class="callout-icon">⚠️</span><span>Il blocco di B è <b>tutto dentro</b> quello di A: i primi 128 indirizzi risultano assegnati a due aziende.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 11 · 4.4 PREFISSO PIU' SPECIFICO -->
+<div class="slide" data-section="overlap">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent2)"></div><h2 style="color:var(--accent2)">Dove va il pacchetto? Il prefisso più specifico</h2><span class="section-num">4.4</span></div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="card tw"><h3 class="c4">Tabella del router</h3>
+        <table class="rr-table">
+          <tr><th>Destinazione</th><th>Verso</th></tr>
+          <tr><td class="rr-type">104.16.20.0/24</td><td class="rr-desc">rete di A</td></tr>
+          <tr><td class="rr-type" style="color:var(--accent2)">104.16.20.0/25</td><td class="rr-desc">rete di B</td></tr>
+        </table>
+      </div>
+      <div class="callout callout-yellow"><span class="callout-icon">📐</span><span>Tra le rotte che corrispondono, il router sceglie quella con il <b>prefisso più lungo</b> (più specifico).</span></div>
+      <div class="callout callout-red"><span class="callout-icon">🕳️</span><span>Nessun errore: il pacchetto va semplicemente nel posto <b>sbagliato</b>, anche se era per A.</span></div>
+    </div>
+    <div class="stack">
+      <div class="card"><h3>Destinazione <span class="mono c3">104.16.20.100</span></h3>
+        <div class="bits" style="margin:6px 0"><div class="octet"><div class="bin"><span class="bs">0</span><span class="bh">1</span><span class="bh">1</span><span class="bh">0</span><span class="bh">0</span><span class="bh">1</span><span class="bh">0</span><span class="bh">0</span></div><div class="dec">.100</div></div></div>
+        <p>Primo bit a <b>0</b> → è tra .0 e .127: corrisponde a <b>/24</b> e a <b>/25</b> → vince <b class="c2">/25 → B</b> ⚠️</p></div>
+      <div class="card"><h3>Destinazione <span class="mono c3">104.16.20.200</span></h3>
+        <div class="bits" style="margin:6px 0"><div class="octet"><div class="bin"><span class="bs">1</span><span class="bh">1</span><span class="bh">0</span><span class="bh">0</span><span class="bh">1</span><span class="bh">0</span><span class="bh">0</span><span class="bh">0</span></div><div class="dec">.200</div></div></div>
+        <p>Primo bit a <b>1</b> → fuori da /25: corrisponde solo a <b>/24</b> → <b class="c1">A</b> ✓</p></div>
+      <div class="legend"><span><i class="bs"></i>il bit che distingue /25 da /24</span><span><i class="bh"></i>bit host</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 12 · 4.4 IPAM E WHOIS -->
+<div class="slide" data-section="overlap">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent2)"></div><h2 style="color:var(--accent2)">Prevenire: IPAM e Whois</h2><span class="section-num">4.4</span></div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="card"><h3 class="c4">🗂️ Gli strumenti IPAM</h3><p><i>IP Address Management</i>: tengono traccia di indirizzi e subnet in uso e aiutano a pianificare.</p></div>
+      <div class="card"><ul>
+        <li><b>SolarWinds IPAM</b> · quali IP sono liberi, uso di indirizzi e subnet, dashboard</li>
+        <li><b>phpIPAM</b> · open source (PHP + MySQL), IPv4/IPv6, subnet e VLAN; consigliato su server Linux</li>
+        <li><b>BlueCAT IPAM</b> · gestione centralizzata di IP, DNS e DHCP, con report e analisi</li>
+      </ul></div>
+      <div class="callout callout-yellow"><span class="callout-icon">🧰</span><span>Si abbinano a <b>IP scanner</b> e <b>Whois</b> (whois.com, stat.ripe.net) per sapere a chi appartiene un blocco e se ci sono sovrapposizioni.</span></div>
+    </div>
+    <div class="card"><h3 class="c3">🔎 Whois di 15.160.73.215</h3>
+      <div class="nest n1"><div class="nl">15.0.0.0/8<span>blocco più grande (il «genitore» NET15)</span></div>
+        <div class="nest n2"><div class="nl">15.160.0.0 – 15.162.255.255<span>15.160.0.0/15 + 15.162.0.0/16 · Amazon Technologies Inc. · <i>Direct Allocation</i> da ARIN</span></div>
+          <div class="nest n3"><div class="nl c1">15.160.73.215<span>l'indirizzo cercato</span></div></div>
+        </div>
+      </div>
+      <p style="margin-top:10px">Il Whois mostra la <b>gerarchia</b> dei blocchi: ogni indirizzo sta dentro un blocco, che sta dentro uno più grande.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 13 · 5.3 SUBNETTING VS SUPERNETTING -->
+<div class="slide" data-section="supernet">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent1)"></div><h2 style="color:var(--accent1)">Subnetting <span class="muted">vs</span> supernetting</h2><span class="section-num">5.3</span></div>
+  <div class="one-col">
+    <div class="two-col" style="flex:0">
+      <div class="card"><h3 class="c3">✂️ Subnetting · dividere</h3>
+        <div class="abar" style="height:36px"><div class="sg1" style="flex:1">10.1.0.0/24</div></div>
+        <div class="farrow">↓</div>
+        <div class="abar" style="height:36px"><div class="sg1" style="flex:1">/26</div><div class="sg2" style="flex:1">/26</div><div class="sg3" style="flex:1">/26</div><div class="sg4" style="flex:1">/26</div></div>
+        <p style="margin-top:10px">Una rete grande in <b>reti più piccole</b>. Si usa <b>dentro l'organizzazione</b>, per segmentare in unità gestibili.</p>
+        <p class="muted" style="margin-top:4px">Una grande proprietà divisa in appezzamenti.</p></div>
+      <div class="card"><h3 class="c1">🧩 Supernetting · aggregare</h3>
+        <div class="abar" style="height:36px"><div class="sg1" style="flex:1">/24</div><div class="sg2" style="flex:1">/24</div><div class="sg3" style="flex:1">/24</div><div class="sg4" style="flex:1">/24</div></div>
+        <div class="farrow">↓</div>
+        <div class="abar" style="height:36px"><div class="sg2" style="flex:1">10.2.0.0/22</div></div>
+        <p style="margin-top:10px">Più reti <b>contigue</b> in una sola. Lo usano soprattutto gli <b>ISP</b>: annunciano un solo blocco (il <i>supernet</i>).</p>
+        <p class="muted" style="margin-top:4px">Più proprietà adiacenti in un unico lotto.</p></div>
+    </div>
+    <div class="callout callout-green"><span class="callout-icon">🎯</span><span><b>Route summarization</b>: meno route annunciate → tabelle di forwarding più snelle → routing su Internet più efficiente.</span></div>
+  </div>
+</div>
+
+<!-- 14 · 5.3 ESEMPIO 1500 HOST -->
+<div class="slide" data-section="supernet">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent1)"></div><h2 style="color:var(--accent1)">Esempio: indirizzare 1 500 host</h2><span class="section-num">5.3</span></div>
+  <div class="two-col-l">
+    <div class="card"><h3 class="c1">Sei reti /24 consecutive</h3>
+      <div class="legend" style="margin:2px 0 6px"><span><i class="bn"></i>5 bit uguali</span><span><i class="bs"></i>3 bit che cambiano</span><span>primi due ottetti: 11001000.00101101</span></div>
+      <div class="brow"><div class="n">1°</div><div>200.45.8.0</div><div><span class="bpre">11001000.00101101.</span><span class="seg bn">00001</span><span class="seg bs">000</span><span class="bpre">.00000000</span></div></div>
+<div class="brow"><div class="n">2°</div><div>200.45.9.0</div><div><span class="bpre">11001000.00101101.</span><span class="seg bn">00001</span><span class="seg bs">001</span><span class="bpre">.00000000</span></div></div>
+<div class="brow"><div class="n">3°</div><div>200.45.10.0</div><div><span class="bpre">11001000.00101101.</span><span class="seg bn">00001</span><span class="seg bs">010</span><span class="bpre">.00000000</span></div></div>
+<div class="brow"><div class="n">4°</div><div>200.45.11.0</div><div><span class="bpre">11001000.00101101.</span><span class="seg bn">00001</span><span class="seg bs">011</span><span class="bpre">.00000000</span></div></div>
+<div class="brow"><div class="n">5°</div><div>200.45.12.0</div><div><span class="bpre">11001000.00101101.</span><span class="seg bn">00001</span><span class="seg bs">100</span><span class="bpre">.00000000</span></div></div>
+<div class="brow"><div class="n">6°</div><div>200.45.13.0</div><div><span class="bpre">11001000.00101101.</span><span class="seg bn">00001</span><span class="seg bs">101</span><span class="bpre">.00000000</span></div></div>
+    </div>
+    <div class="stack">
+      <div class="callout callout-blue"><span class="callout-icon">🧮</span><span>Ogni /24 dà <b>254</b> host: 6 × 254 = <b>1 524</b> ≥ 1 500 ✓</span></div>
+      <div class="callout callout-yellow"><span class="callout-icon">👀</span><span>Nel terzo ottetto i <b>primi 5 bit</b> sono uguali per tutte le reti (<span class="mono">00001</span>); solo gli <b>ultimi 3</b> cambiano.</span></div>
+      <div class="callout callout-green"><span class="callout-icon">💡</span><span>I bit uguali identificano il blocco comune: più sono, più il blocco è piccolo.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 15 · 5.3 SUMMARY ROUTE -->
+<div class="slide" data-section="supernet">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent1)"></div><h2 style="color:var(--accent1)">La summary route: prefisso e messa in AND</h2><span class="section-num">5.3</span></div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="steps">
+        <div class="step"><div class="sn">1</div><div><b>Scrivi in binario</b> gli indirizzi di rete.</div></div>
+        <div class="step"><div class="sn">2</div><div><b>Conta i bit uguali</b> da sinistra, fermandoti alla prima differenza: 8 + 8 + 5 = <b>21</b>.</div></div>
+        <div class="step"><div class="sn">3</div><div>Quel numero è il <b>prefix</b> della summary route: <span class="mono c1">/21</span> = <span class="mono">255.255.248.0</span>.</div></div>
+        <div class="step"><div class="sn">4</div><div><b>Azzera</b> i bit restanti: l'indirizzo è quello della prima rete, <span class="mono c1">200.45.8.0/21</span>.</div></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card"><h3 class="c4">Verifica con l'AND · host 200.45.13.77</h3>
+        <div class="mono muted" style="font-size:.72rem;margin-bottom:6px">solo il 3° ottetto (gli altri: mask 255, 255 e 0)</div>
+        <div class="stack" style="gap:6px"><div class="lrow"><div class="lt">IP host · 13</div><div class="bits"><div class="octet"><div class="bin"><span class="bn">0</span><span class="bn">0</span><span class="bn">0</span><span class="bn">0</span><span class="bn">1</span><span class="bs">1</span><span class="bs">0</span><span class="bs">1</span></div></div></div></div><div class="lrow"><div class="lt">mask /21 · 248</div><div class="bits"><div class="octet"><div class="bin"><span class="bn">1</span><span class="bn">1</span><span class="bn">1</span><span class="bn">1</span><span class="bn">1</span><span class="bz">0</span><span class="bz">0</span><span class="bz">0</span></div></div></div></div><div class="lrow" style="border-top:1px dashed var(--border);padding-top:6px"><div class="lt c1">AND · 8</div><div class="bits"><div class="octet"><div class="bin"><span class="bh">0</span><span class="bh">0</span><span class="bh">0</span><span class="bh">0</span><span class="bh">1</span><span class="bz">0</span><span class="bz">0</span><span class="bz">0</span></div></div></div></div></div>
+        <p style="margin-top:8px">Risultato: <b class="mono c1">200.45.8.0</b> per <b>qualunque</b> host delle sei reti.</p>
+      </div>
+      <div class="callout callout-green"><span class="callout-icon">📌</span><span>Un solo indirizzo di rete, la <b>summary route</b>, rappresenta tutto il gruppo di reti contiguo.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 16 · 5.3 ATTENZIONE -->
+<div class="slide" data-section="supernet">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent1)"></div><h2 style="color:var(--accent1)">Attenzione: quanto copre davvero /21</h2><span class="section-num">5.3</span></div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="card"><h3 class="c1">/21 = 2³ = 8 reti /24</h3>
+        <div class="abar" style="height:40px"><div class="sg2" style="flex:1">.8</div><div class="sg2" style="flex:1">.9</div><div class="sg2" style="flex:1">.10</div><div class="sg2" style="flex:1">.11</div><div class="sg2" style="flex:1">.12</div><div class="sg2" style="flex:1">.13</div><div class="sgf" style="flex:1">.14</div><div class="sgf" style="flex:1">.15</div></div>
+        <div class="ascale"><span>200.45.8.0</span><span>6 usate</span><span>2 coperte ma libere</span><span>200.45.15.255</span></div>
+        <p style="margin-top:6px">2 048 indirizzi coperti contro i 1 536 delle sei reti: la summary route include anche <b>200.45.14.0</b> e <b>200.45.15.0</b>.</p></div>
+      <div class="card"><h3 class="c3">Quando l'aggregazione è esatta</h3>
+        <ul><li>reti <b>contigue</b></li><li>numero di reti = <b>potenza di 2</b></li><li>primo indirizzo <b>allineato</b>: il 3° ottetto è multiplo del numero di reti</li></ul>
+        <p style="margin-top:6px">Con 6 reti servono due rotte esatte: <span class="mono">200.45.8.0/22</span> + <span class="mono">200.45.12.0/23</span>.</p></div>
+    </div>
+    <div class="stack">
+      <div class="card"><h3 class="c2">Senza summary · 6 righe</h3>
+<pre style="font-size:.74rem">200.45.8.0/24   → ISP
+200.45.9.0/24   → ISP
+200.45.10.0/24  → ISP
+200.45.11.0/24  → ISP
+200.45.12.0/24  → ISP
+200.45.13.0/24  → ISP</pre></div>
+      <div class="card"><h3 class="c1">Con summary · 1 riga</h3>
+<pre style="font-size:.74rem"><span class="pr">200.45.8.0/21</span>    → ISP</pre></div>
+      <div class="callout callout-yellow"><span class="callout-icon">🐍</span><span>In Python: <span class="mono">collapse_addresses()</span> fa l'aggregazione esatta, <span class="mono">supernet(new_prefix=21)</span> la summary route. Lo vediamo nel lab.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 17 · LAB · MODULO IPADDRESS -->
+<div class="slide" data-section="lab">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">Lab 6 · Python e il modulo <span class="mono">ipaddress</span></h2><span class="section-num">L6</span></div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="callout callout-blue"><span class="callout-icon">🎯</span><span>Obiettivo: uno strumento per l'amministratore di rete che verifica le <b>proprietà di indirizzi, reti e interfacce</b> IPv4.</span></div>
+      <div class="card"><h3 class="c1"><span class="mono">ip_address()</span></h3><p>un singolo indirizzo → <span class="mono">IPv4Address</span></p></div>
+      <div class="card"><h3 class="c3"><span class="mono">ip_network(…, strict=True)</span></h3><p>una rete → <span class="mono">IPv4Network</span>. Con <b>strict=True</b> i bit host devono essere 0, con <b>False</b> vengono azzerati.</p></div>
+      <div class="card"><h3 class="c4"><span class="mono">ip_interface()</span></h3><p>indirizzo <b>+ prefisso</b> di un dispositivo → <span class="mono">IPv4Interface</span>, da cui ricavi anche la rete.</p></div>
+    </div>
+    <div class="stack">
+      <div class="code-cap">esempio · python 3</div>
+      <pre><span class="code-label">python</span><span class="kw">import</span> <span class="pr">ipaddress</span>
+
+ip    = <span class="pr">ipaddress</span>.ip_address(<span class="st">"192.168.10.37"</span>)
+rete  = <span class="pr">ipaddress</span>.ip_network(<span class="st">"192.168.10.0/26"</span>)
+iface = <span class="pr">ipaddress</span>.ip_interface(<span class="st">"192.168.10.37/26"</span>)
+
+<span class="fn">print</span>(ip)               <span class="cm"># 192.168.10.37</span>
+<span class="fn">print</span>(rete.netmask)     <span class="cm"># 255.255.255.192</span>
+<span class="fn">print</span>(iface.network)    <span class="cm"># 192.168.10.0/26</span>
+<span class="fn">print</span>(ip <span class="kw">in</span> rete)       <span class="cm"># True</span>
+
+<span class="pr">ipaddress</span>.ip_network(<span class="st">"192.168.10.37/26"</span>)
+<span class="cm"># ValueError: 192.168.10.37/26 has host bits set</span>
+<span class="pr">ipaddress</span>.ip_network(<span class="st">"192.168.10.37/26"</span>, strict=<span class="kw">False</span>)
+<span class="cm"># 192.168.10.0/26</span></pre>
+      <div class="callout callout-yellow"><span class="callout-icon">🌐</span><span>Le tre <i>factory function</i> riconoscono da sole IPv4 e IPv6: <span class="mono">ip_address("::1")</span> dà un <span class="mono">IPv6Address</span>.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 18 · LAB · DALLA TEORIA AGLI ATTRIBUTI -->
+<div class="slide" data-section="lab">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">Dalla teoria agli attributi</h2><span class="section-num">L6</span></div>
+  <div class="three-col" style="flex:0">
+    <div class="card"><h3 class="c1">ip_address</h3>
+      <ul>
+        <li><span class="mono">is_private</span> <span class="chip ch4">3.4</span></li>
+        <li><span class="mono">is_global</span> <span class="chip ch4">3.4</span></li>
+        <li><span class="mono">is_loopback</span> <span class="chip ch3">3.3</span></li>
+        <li><span class="mono">is_link_local</span> <span class="chip ch3">3.3</span></li>
+        <li><span class="mono">is_multicast</span> · <span class="mono">is_reserved</span></li>
+        <li><span class="mono">version</span> · <span class="mono">max_prefixlen</span> · <span class="mono">packed</span></li>
+      </ul></div>
+    <div class="card"><h3 class="c3">ip_network</h3>
+      <ul>
+        <li><span class="mono">network_address</span> · <span class="mono">broadcast_address</span> <span class="chip ch3">3.3</span></li>
+        <li><span class="mono">netmask</span> · <span class="mono">hostmask</span> · <span class="mono">prefixlen</span></li>
+        <li><span class="mono">num_addresses</span> · <span class="mono">hosts()</span></li>
+        <li><span class="mono">overlaps(altra)</span> <span class="chip ch2">4.4</span></li>
+        <li><span class="mono">subnet_of()</span> · <span class="mono">supernet_of()</span> <span class="chip ch2">4.4</span></li>
+        <li><span class="mono">subnets()</span> · <span class="mono">supernet()</span> <span class="chip ch1">5.3</span></li>
+      </ul></div>
+    <div class="card"><h3 class="c4">ip_interface</h3>
+      <ul>
+        <li><span class="mono">ip</span> · l'indirizzo senza prefisso</li>
+        <li><span class="mono">network</span> · la rete di appartenenza</li>
+        <li><span class="mono">with_prefixlen</span> · <span class="mono">with_netmask</span> · <span class="mono">with_hostmask</span></li>
+      </ul>
+      <p class="muted" style="margin-top:8px">Metodi e attributi di rete e indirizzo valgono anche qui.</p></div>
+  </div>
+  <div class="callout callout-blue" style="margin-top:14px"><span class="callout-icon">🔗</span><span>Ogni etichetta rimanda al paragrafo di questa lezione: il modulo mette in codice quello che abbiamo fatto a mano.</span></div>
+</div>
+
+<!-- 19 · LAB · IL PROGRAMMA -->
+<div class="slide" data-section="lab">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">Il programma: analizzatore IPv4 a menu</h2><span class="section-num">L6</span></div>
+  <div class="two-col-l">
+    <div class="stack">
+      <div class="card tw"><table class="rr-table">
+        <tr><th>Opz.</th><th>Funzione</th><th>Classe / metodo</th></tr>
+        <tr><td class="rr-type">1</td><td class="mono">analizza_indirizzo()</td><td class="rr-desc">IPv4Address · tipo dell'indirizzo</td></tr>
+        <tr><td class="rr-type">2</td><td class="mono">analizza_rete()</td><td class="rr-desc">IPv4Network · rete, broadcast, host</td></tr>
+        <tr><td class="rr-type">3</td><td class="mono">analizza_interfaccia()</td><td class="rr-desc">IPv4Interface · rete dell'host</td></tr>
+        <tr><td class="rr-type" style="color:var(--accent2)">4</td><td class="mono">controlla_sovrapposizione()</td><td class="rr-desc">overlaps() <span class="chip ch2">4.4</span></td></tr>
+        <tr><td class="rr-type" style="color:var(--accent1)">5</td><td class="mono">riassumi_reti()</td><td class="rr-desc">collapse_addresses() · supernet() <span class="chip ch1">5.3</span></td></tr>
+      </table></div>
+      <div class="callout callout-yellow"><span class="callout-icon">🛡️</span><span>L'input è validato <b>una volta sola in main()</b>: le funzioni ricevono indirizzi già controllati. Il <span class="mono">while True</span> del menu si ferma con <span class="mono">break</span>.</span></div>
+    </div>
+    <div class="stack">
+      <div class="code-cap">Menu del programma</div>
+<pre class="term"><span class="pr">*** ANALIZZATORE IPv4 ***</span>
+1. Analizza un indirizzo
+2. Analizza una rete
+3. Analizza un'interfaccia
+4. Controlla la sovrapposizione di due reti
+5. Riassumi più reti (supernetting)
+9. Esci
+Scegli un'opzione: <span class="st">_</span></pre>
+      <div class="callout callout-blue"><span class="callout-icon">🧱</span><span>Le opzioni 4 e 5 sono un <b>bonus</b>: collegano il lab ai paragrafi 4.4 e 5.3.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 20 · LAB · SCRIPT 1/3 -->
+<div class="slide" data-section="lab">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">Lo script (1/3) · utilità e indirizzo</h2><span class="section-num">L6</span></div>
+  <div class="code2">
+    <div><div class="code-cap">Funzioni di utilità</div><pre><span class="code-label">python</span><span class="kw">import</span> <span class="pr">ipaddress</span>
+
+
+<span class="kw">def </span><span class="fn">is_valid_ipv4</span>(testo):
+<span class="cm">    """True se 'testo' è un IPv4 valido (accetta anche a.b.c.d/n)."""</span>
+    <span class="kw">try</span>:
+        <span class="pr">ipaddress</span>.<span class="pr">IPv4Address</span>(testo.split(<span class="st">"/"</span>)[<span class="pr">0</span>])
+        <span class="kw">return</span> <span class="kw">True</span>
+    <span class="kw">except</span> <span class="pr">ValueError</span>:
+        <span class="kw">return</span> <span class="kw">False</span>
+
+<span class="kw">def </span><span class="fn">to_binary</span>(ip):
+<span class="cm">    """192.168.1.1 -&gt; 11000000.10101000.00000001.00000001"""</span>
+    <span class="kw">return</span> <span class="st">"."</span>.join(<span class="st">f"{ottetto:08b}"</span> <span class="kw">for</span> ottetto <span class="kw">in</span> ip.packed)
+
+<span class="kw">def </span><span class="fn">host_range</span>(rete):
+<span class="cm">    """Primo e ultimo host e loro numero (gestisce anche /31 e /32)."""</span>
+    <span class="kw">if</span> rete.prefixlen &gt;= <span class="pr">31</span>:  <span class="cm"># /31 e /32: nessun indirizzo di rete/broadcast</span>
+        <span class="kw">return</span> rete[<span class="pr">0</span>], rete[-<span class="pr">1</span>], rete.num_addresses
+    <span class="kw">return</span> rete[<span class="pr">1</span>], rete[-<span class="pr">2</span>], rete.num_addresses - <span class="pr">2</span></pre></div>
+    <div><div class="code-cap">Opzione 1 · IPv4Address</div><pre><span class="code-label">python</span><span class="kw">def </span><span class="fn">analizza_indirizzo</span>(testo):
+    ip = <span class="pr">ipaddress</span>.<span class="pr">IPv4Address</span>(testo.split(<span class="st">"/"</span>)[<span class="pr">0</span>])
+    proprieta = {
+        <span class="st">"privato"</span>: ip.is_private,
+        <span class="st">"pubblico (global)"</span>: ip.is_global,
+        <span class="st">"multicast"</span>: ip.is_multicast,
+        <span class="st">"loopback"</span>: ip.is_loopback,
+        <span class="st">"link-local (APIPA)"</span>: ip.is_link_local,
+        <span class="st">"riservato"</span>: ip.is_reserved,
+        <span class="st">"non specificato"</span>: ip.is_unspecified,
+    }
+    <span class="fn">print</span>(<span class="st">f"\nINDIRIZZO {ip}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  binario: {to_binary(ip)}"</span>)
+    <span class="kw">for</span> nome, valore <span class="kw">in</span> proprieta.items():
+        <span class="kw">if</span> valore:  <span class="cm"># mostro solo le proprietà vere</span>
+            <span class="fn">print</span>(<span class="st">f"  è {nome}"</span>)</pre></div>
+  </div>
+  <div class="two-col" style="flex:0;margin-top:12px">
+    <div class="callout callout-blue"><span class="callout-icon">🔧</span><span><span class="mono">host_range()</span> usa l'indice (<span class="mono">rete[1]</span>, <span class="mono">rete[-2]</span>) e non <span class="mono">list(hosts())</span>: su una /8 non crea 16 milioni di oggetti.</span></div>
+    <div class="callout callout-yellow"><span class="callout-icon">📖</span><span>Il dizionario <b>nome → booleano</b> rende facile aggiungere o togliere proprietà: si stampano solo quelle vere.</span></div>
+  </div>
+</div>
+
+<!-- 21 · LAB · SCRIPT 2/3 -->
+<div class="slide" data-section="lab">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">Lo script (2/3) · rete e interfaccia</h2><span class="section-num">L6</span></div>
+  <div class="code2">
+    <div><div class="code-cap">Opzione 2 · IPv4Network</div><pre><span class="code-label">python</span><span class="kw">def </span><span class="fn">analizza_rete</span>(testo):
+    <span class="kw">try</span>:
+        rete = <span class="pr">ipaddress</span>.<span class="pr">IPv4Network</span>(testo)  <span class="cm"># strict=True: bit host a 0</span>
+    <span class="kw">except</span> <span class="pr">ValueError</span>:
+        rete = <span class="pr">ipaddress</span>.<span class="pr">IPv4Network</span>(testo, strict=<span class="kw">False</span>)  <span class="cm"># azzera i bit host</span>
+        <span class="fn">print</span>(<span class="st">f"Nota: {testo} non è un indirizzo di rete, uso {rete}"</span>)
+    primo, ultimo, n_host = host_range(rete)
+    <span class="fn">print</span>(<span class="st">f"\nRETE {rete}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  indirizzo di rete  : {rete.network_address}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  broadcast          : {rete.broadcast_address}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  netmask / hostmask : {rete.netmask} / {rete.hostmask}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  indirizzi totali   : {rete.num_addresses}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  host utilizzabili  : {n_host}  ({primo} -&gt; {ultimo})"</span>)</pre></div>
+    <div><div class="code-cap">Opzione 3 · IPv4Interface</div><pre><span class="code-label">python</span><span class="kw">def </span><span class="fn">analizza_interfaccia</span>(testo):
+    iface = <span class="pr">ipaddress</span>.<span class="pr">IPv4Interface</span>(testo)
+    rete = iface.network  <span class="cm"># la rete di appartenenza si ricava da sola</span>
+    primo, ultimo, n_host = host_range(rete)
+    <span class="fn">print</span>(<span class="st">f"\nINTERFACCIA {iface}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  indirizzo IP : {iface.ip}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  rete         : {rete}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  netmask      : {iface.netmask}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  broadcast    : {rete.broadcast_address}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  range host   : {primo} -&gt; {ultimo}  ({n_host} host)"</span>)
+    speciali = (rete.network_address, rete.broadcast_address)
+    <span class="kw">if</span> rete.prefixlen &lt; <span class="pr">31</span> <span class="kw">and</span> iface.ip <span class="kw">in</span> speciali:
+        <span class="fn">print</span>(<span class="st">"  ATTENZIONE: indirizzo di rete o broadcast, non assegnabile"</span>)</pre></div>
+  </div>
+  <div class="two-col" style="flex:0;margin-top:12px">
+    <div class="callout callout-green"><span class="callout-icon">🩹</span><span>Prima prova con <span class="mono">strict=True</span>; se fallisce, ripete con <span class="mono">strict=False</span> e <b>corregge</b> l'indirizzo di rete.</span></div>
+    <div class="callout callout-red"><span class="callout-icon">🚧</span><span>Con <span class="mono">/31</span> e <span class="mono">/32</span> non esistono rete e broadcast da escludere: è il caso trattato da <span class="mono">host_range()</span>.</span></div>
+  </div>
+</div>
+
+<!-- 22 · LAB · SCRIPT 3/3 -->
+<div class="slide" data-section="lab">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">Lo script (3/3) · menu e main()</h2><span class="section-num">L6</span></div>
+  <div class="code2">
+    <div class="stack">
+      <div><div class="code-cap">Menu e tabella delle azioni</div><pre><span class="code-label">python</span>MENU = <span class="st">"""
+*** ANALIZZATORE IPv4 ***
+1. Analizza un indirizzo
+2. Analizza una rete
+3. Analizza un'interfaccia
+4. Controlla la sovrapposizione di due reti
+5. Riassumi più reti (supernetting)
+9. Esci"""</span>
+
+AZIONI = {
+    <span class="st">"1"</span>: analizza_indirizzo,
+    <span class="st">"2"</span>: analizza_rete,
+    <span class="st">"3"</span>: analizza_interfaccia,
+    <span class="st">"4"</span>: controlla_sovrapposizione,
+    <span class="st">"5"</span>: riassumi_reti,
+}</pre></div>
+      <div class="callout callout-blue"><span class="callout-icon">🗂️</span><span><span class="mono">AZIONI</span> associa ogni opzione alla sua funzione: per aggiungere un'opzione basta una riga.</span></div>
+      <div class="callout callout-yellow"><span class="callout-icon">▶️</span><span><span class="mono">if __name__ == "__main__":</span> avvia il menu solo se il file è eseguito direttamente, non se è importato.</span></div>
+    </div>
+    <div><div class="code-cap">main() · il ciclo del programma</div><pre><span class="code-label">python</span><span class="kw">def </span><span class="fn">main</span>():
+    <span class="kw">while</span> <span class="kw">True</span>:
+        <span class="fn">print</span>(MENU)
+        scelta = <span class="fn">input</span>(<span class="st">"Scegli un'opzione: "</span>).strip()
+        <span class="kw">if</span> scelta == <span class="st">"9"</span>:
+            <span class="kw">break</span>
+        <span class="kw">if</span> scelta <span class="kw">not</span> <span class="kw">in</span> AZIONI:
+            <span class="fn">print</span>(<span class="st">"Opzione non valida"</span>)
+            <span class="kw">continue</span>
+        testi = <span class="fn">input</span>(<span class="st">"Indirizzo/i (separati da spazio): "</span>).split()
+        <span class="kw">if</span> <span class="kw">not</span> (testi <span class="kw">and</span> <span class="fn">all</span>(map(is_valid_ipv4, testi))):
+            <span class="fn">print</span>(<span class="st">"Formato non valido (esempio: 192.168.1.0/24)"</span>)
+            <span class="kw">continue</span>
+        <span class="kw">try</span>:
+            <span class="cm"># un valore per le opzioni 1-3, due per la 4, almeno uno per la 5</span>
+            AZIONI[scelta](*testi)
+        <span class="kw">except</span> TypeError:
+            <span class="fn">print</span>(<span class="st">"Numero di valori non corretto per questa opzione"</span>)
+        <span class="kw">except</span> <span class="pr">ValueError</span> <span class="kw">as</span> errore:
+            <span class="fn">print</span>(<span class="st">f"Errore: {errore}"</span>)
+
+<span class="kw">if</span> __name__ == <span class="st">"__main__"</span>:
+    main()</pre></div>
+  </div>
+</div>
+
+<!-- 23 · LAB · BONUS -->
+<div class="slide" data-section="lab">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">Bonus: overlap e supernetting in codice</h2><span class="section-num">L6</span></div>
+  <div class="code2">
+    <div><div class="code-cap">Opzioni 4 e 5 · <span class="chip ch2">4.4</span><span class="chip ch1">5.3</span></div><pre><span class="code-label">python</span><span class="kw">def </span><span class="fn">controlla_sovrapposizione</span>(a, b):
+    r1 = <span class="pr">ipaddress</span>.<span class="pr">IPv4Network</span>(a, strict=<span class="kw">False</span>)
+    r2 = <span class="pr">ipaddress</span>.<span class="pr">IPv4Network</span>(b, strict=<span class="kw">False</span>)
+    <span class="kw">if</span> <span class="kw">not</span> r1.overlaps(r2):
+        <span class="fn">print</span>(<span class="st">f"\n{r1} e {r2}: nessuna sovrapposizione"</span>)
+        <span class="kw">return</span>
+    piccola, grande = (r1, r2) <span class="kw">if</span> r1.prefixlen &gt;= r2.prefixlen <span class="kw">else</span> (r2, r1)
+    <span class="fn">print</span>(<span class="st">f"\nSOVRAPPOSIZIONE: {piccola} è contenuta in {grande}"</span>)
+    <span class="fn">print</span>(<span class="st">f"  il router instrada verso {piccola} (prefisso più specifico)"</span>)
+
+<span class="kw">def </span><span class="fn">riassumi_reti</span>(*elenco):
+    reti = [<span class="pr">ipaddress</span>.<span class="pr">IPv4Network</span>(r, strict=<span class="kw">False</span>) <span class="kw">for</span> r <span class="kw">in</span> elenco]
+    esatte = <span class="fn">list</span>(<span class="pr">ipaddress</span>.collapse_addresses(reti))
+    <span class="fn">print</span>(<span class="st">"\nAggregazione esatta :"</span>, <span class="st">", "</span>.join(<span class="fn">str</span>(r) <span class="kw">for</span> r <span class="kw">in</span> esatte))
+    summary = reti[<span class="pr">0</span>]
+    <span class="kw">while</span> <span class="kw">not</span> <span class="fn">all</span>(r.subnet_of(summary) <span class="kw">for</span> r <span class="kw">in</span> reti):
+        summary = summary.supernet()  <span class="cm"># accorcio il prefisso di 1 bit</span>
+    extra = summary.num_addresses - <span class="fn">sum</span>(r.num_addresses <span class="kw">for</span> r <span class="kw">in</span> reti)
+    <span class="fn">print</span>(<span class="st">f"Summary route unica : {summary}  (+{extra} indirizzi)"</span>)</pre></div>
+    <div class="stack">
+      <div><div class="code-cap">Esecuzione</div><pre class="term sm"><span class="code-label">output</span><span class="cm">» 4 · 104.16.20.0/24 104.16.20.0/25</span>
+SOVRAPPOSIZIONE: 104.16.20.0/25 è contenuta in 104.16.20.0/24
+  il router instrada verso 104.16.20.0/25 (prefisso più specifico)
+
+<span class="cm">» 5 · sei /24 da 200.45.8.0</span>
+Aggregazione esatta : 200.45.8.0/22, 200.45.12.0/23
+Summary route unica : 200.45.8.0/21  (+512 indirizzi)</pre></div>
+      <div class="callout callout-blue"><span class="callout-icon">🧩</span><span><span class="mono">riassumi_reti()</span> parte dalla prima rete e accorcia il prefisso di 1 bit finché contiene tutte le altre: il metodo dei <b>bit in comune</b>, fatto in codice.</span></div>
+      <div class="callout callout-yellow"><span class="callout-icon">🧮</span><span>Sei reti → <b>due</b> rotte esatte (/22 + /23) oppure <b>una</b> summary /21 che spreca 512 indirizzi.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 24 · LAB · ESECUZIONE E RISULTATI -->
+<div class="slide" data-section="lab">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">Esecuzione e risultati da leggere con cura</h2><span class="section-num">L6</span></div>
+  <div class="code2">
+    <div class="stack">
+      <div><div class="code-cap">Opzioni 1 e 2</div><pre class="term sm"><span class="code-label">output</span><span class="cm">» 1 · 169.254.1.1</span>
+INDIRIZZO 169.254.1.1
+  binario: 10101001.11111110.00000001.00000001
+  è privato
+  è link-local (APIPA)
+
+<span class="cm">» 2 · 192.168.1.77/24</span>
+Nota: 192.168.1.77/24 non è un indirizzo di rete, uso 192.168.1.0/24
+
+RETE 192.168.1.0/24
+  indirizzo di rete  : 192.168.1.0
+  broadcast          : 192.168.1.255
+  netmask / hostmask : 255.255.255.0 / 0.0.0.255
+  indirizzi totali   : 256
+  host utilizzabili  : 254  (192.168.1.1 -&gt; 192.168.1.254)</pre></div>
+      <div class="card"><h3 class="c1" style="margin-bottom:6px">Per continuare</h3>
+        <ul><li>perché <span class="mono">/31</span> e <span class="mono">/32</span> sono casi a parte?</li><li>aggiungi il <b>confronto</b> tra due IP (<span class="mono">==  &lt;  &gt;</span>)</li><li>aggiungi la verifica di <b>appartenenza</b> a una rete (<span class="mono">in</span>)</li><li>verifica se due IP sono nella <b>stessa subnet</b> (confronta <span class="mono">.network</span>)</li></ul></div>
+    </div>
+    <div class="stack">
+      <div class="card tw"><h3 class="c4">Opzione 1 · Python 3.13</h3>
+        <table class="rr-table">
+          <tr><td class="rr-type">172.17.0.5</td><td class="rr-desc">privato</td></tr>
+          <tr><td class="rr-type">127.0.0.1</td><td class="rr-desc">privato · loopback</td></tr>
+          <tr><td class="rr-type">169.254.1.1</td><td class="rr-desc">privato · link-local</td></tr>
+          <tr><td class="rr-type">8.8.8.8</td><td class="rr-desc">pubblico (global)</td></tr>
+          <tr><td class="rr-type">224.0.0.1</td><td class="rr-desc">pubblico (global) · multicast</td></tr>
+          <tr><td class="rr-type">255.255.255.255</td><td class="rr-desc">privato · riservato</td></tr>
+        </table></div>
+      <div class="callout callout-red"><span class="callout-icon">⚠️</span><span><span class="mono">is_private</span> <b>non</b> significa «RFC 1918» (include loopback, link-local…) e 224.0.0.1 risulta <span class="mono">is_global</span>: le categorie del modulo <b>non sempre coincidono</b> con IANA e RFC e possono cambiare tra versioni di Python.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 25 · RIEPILOGO -->
+<div class="slide" data-section="riepilogo">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent1)"></div><h2 style="color:var(--accent1)">Riepilogo e verifica lampo</h2></div>
+  <div class="two-col">
+    <div class="card"><h3>📌 Da ricordare</h3>
+      <ul>
+        <li>Rete = host a 0 · broadcast = host a 1 · <span class="mono">0.0.0.0</span> «questo host» / default route</li>
+        <li><span class="mono">127.0.0.0/8</span> loopback · <span class="mono">169.254.0.0/16</span> APIPA (DHCP muto)</li>
+        <li>Privati RFC 1918: per uscire serve il <b>NAT</b> · statico/dinamico ≠ pubblico/privato</li>
+        <li>Overlap: vince il <b>prefisso più lungo</b> · si previene con Whois e IPAM</li>
+        <li>Supernetting: i bit in comune danno il prefix · la summary può coprire più reti del necessario</li>
+        <li>Python: <span class="mono">ip_address</span> · <span class="mono">ip_network</span> · <span class="mono">ip_interface</span></li>
+      </ul>
+    </div>
+    <div class="stack">
+      <details><summary>1 · Un PC mostra 169.254.20.3: cosa è successo?</summary><p class="sol">APIPA: nessuna risposta dal server DHCP</p></details>
+      <details><summary>2 · Perché due LAN possono usare entrambe 192.168.1.0/24?</summary><p class="sol">L'univocità serve solo nella LAN; verso Internet c'è il NAT con IP pubblico</p></details>
+      <details><summary>3 · Con 104.16.20.0/24 e 104.16.20.0/25, dove va un pacchetto per 104.16.20.100?</summary><p class="sol">Alla /25: prefisso più specifico</p></details>
+      <details><summary>4 · Aggrega 192.168.4.0/24, 192.168.5.0/24, 192.168.6.0/24, 192.168.7.0/24</summary><p class="sol">192.168.4.0/22 (255.255.252.0): 8+8+6 bit in comune</p></details>
+      <details><summary>5 · Differenza tra ip_address e ip_interface?</summary><p class="sol">ip_address = solo l'IP · ip_interface = IP + prefisso, e .network dà la rete</p></details>
+      <details><summary>6 · A cosa serve strict=False in ip_network()?</summary><p class="sol">Azzera i bit host invece di dare ValueError</p></details>
+    </div>
+  </div>
+</div>
+
+</div>
+<div id="nav">
+  <button id="btn-prev">← Indietro</button>
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+  <button id="btn-next">Avanti →</button>
+  <div id="section-label"></div>
+</div>
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total = slides.length;
+let current = 0;
+const sectionNames = {"intro": "Introduzione", "riservati": "3.3 · Indirizzi speciali", "pubpriv": "3.4 · Pubblici e privati", "overlap": "4.4 · Overlap in CIDR", "supernet": "5.3 · Supernetting", "lab": "Lab 6 · Python", "riepilogo": "Riepilogo"};
+function render() {
+  document.getElementById('slide-counter').textContent =
+    String(current + 1).padStart(2,'0') + ' / ' + String(total).padStart(2,'0');
+  document.getElementById('progress-fill').style.width = ((current + 1) / total * 100) + '%';
+  document.getElementById('btn-prev').disabled = current === 0;
+  document.getElementById('btn-next').disabled = current === total - 1;
+  document.getElementById('section-label').textContent = sectionNames[slides[current].dataset.section] || '';
+}
+function goTo(idx) {
+  if (idx < 0 || idx >= total || idx === current) return;
+  const prev = current;
+  slides[prev].classList.remove('active');
+  slides[prev].classList.add('exit');
+  setTimeout(() => slides[prev].classList.remove('exit'), 420);
+  current = idx;
+  slides[current].scrollTop = 0;
+  slides[current].classList.add('active');
+  render();
+}
+document.getElementById('btn-prev').addEventListener('click', () => goTo(current - 1));
+document.getElementById('btn-next').addEventListener('click', () => goTo(current + 1));
+document.addEventListener('keydown', e => {
+  if (['ArrowRight','ArrowDown','PageDown'].includes(e.key)) goTo(current + 1);
+  if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key)) goTo(current - 1);
+});
+// swipe su smartphone e tablet
+let tx = 0, ty = 0, tSkip = false;
+document.addEventListener('touchstart', e => {
+  tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+  tSkip = !!(e.target.closest && e.target.closest('pre, .tw'));
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (tSkip) return;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) goTo(current + (dx < 0 ? 1 : -1));
+}, { passive: true });
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('theme-btn').textContent = isDark ? '◐ Dark' : '◑ Light';
+}
+render();
+</script>
+</body>
+</html>
