@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Le prime ACL: chi passa e chi no</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Verdana, Arial, sans-serif;
+      background: #f0f4f8; color: #1a202c;
+      padding: 30px 20px; font-size: 17px; line-height: 1.7;
+    }
+    .page { max-width: 900px; margin: 0 auto; }
+
+    header {
+      background: linear-gradient(135deg, #1a365d, #2b6cb0);
+      color: white; border-radius: 10px;
+      padding: 28px 34px; margin-bottom: 26px;
+    }
+    header h1 { font-size: 1.75rem; margin-bottom: 6px; line-height: 1.3; }
+    header p  { font-size: 1rem; opacity: 0.92; }
+    .badge {
+      display: inline-block; background: rgba(255,255,255,0.2);
+      border-radius: 20px; padding: 3px 14px;
+      font-size: 0.85rem; margin-top: 12px; margin-right: 5px;
+    }
+
+    .card {
+      background: white; border-radius: 10px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.1);
+      padding: 24px 30px; margin-bottom: 22px;
+    }
+    .card h2 {
+      font-size: 1.28rem; color: #2b6cb0;
+      border-left: 5px solid #2b6cb0;
+      padding-left: 12px; margin-bottom: 14px; line-height: 1.35;
+    }
+    .card p { margin: 8px 0; }
+    .part-num {
+      display: inline-block; background: #2b6cb0; color: white;
+      width: 36px; height: 36px; border-radius: 50%;
+      text-align: center; line-height: 36px; font-size: 1.05rem;
+      font-weight: 700; margin-right: 10px; vertical-align: middle;
+    }
+    .part-extra .part-num { background: #805ad5; }
+    .part-extra h2 { color: #805ad5; border-left-color: #805ad5; }
+
+    svg.topo { width: 100%; height: auto; display: block; margin: 8px 0 4px; }
+
+    /* le due regole */
+    .rule { border: 2px solid #cbd5e0; border-radius: 8px; padding: 14px 18px; margin: 12px 0;
+            display: flex; gap: 16px; align-items: flex-start; }
+    .rule .k { flex-shrink: 0; font-weight: 700; font-size: 0.8rem; border-radius: 6px;
+               padding: 4px 10px; text-align: center; line-height: 1.3; }
+    .rule.std { border-color: #3182ce; background: #ebf8ff; }
+    .rule.std .k { background: #3182ce; color: white; }
+    .rule.ext { border-color: #dd6b20; background: #fffaf0; }
+    .rule.ext .k { background: #dd6b20; color: white; }
+    .rule .t { font-size: 1.05rem; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; margin-top: 8px; }
+    th { background: #2b6cb0; color: white; padding: 9px 12px; text-align: left; font-weight: 600; }
+    th.c, td.c { text-align: center; width: 150px; }
+    td { padding: 8px 12px; border-bottom: 1px solid #e2e8f0; }
+    tr:nth-child(even) td { background: #f7fafc; }
+    .ok, .no { display: inline-block; font-weight: 700; border-radius: 4px; padding: 0 10px; font-size: 0.88rem; }
+    .ok { background: #c6f6d5; color: #22543d; }
+    .no { background: #fed7d7; color: #9b2c2c; }
+
+    .info-box { background: #ebf8ff; border-left: 5px solid #3182ce; border-radius: 5px;
+                padding: 12px 18px; margin: 14px 0; }
+
+    .doc {
+      background: #f8faff; border: 1px solid #c3dafe; border-left: 5px solid #4285f4;
+      border-radius: 6px; padding: 12px 18px; margin: 14px 0;
+    }
+    .doc .t { font-weight: 700; color: #1a56c4; margin-bottom: 4px; }
+    .doc .t::before { content: '📄 '; }
+
+    .q { margin: 10px 0; padding-left: 46px; position: relative; }
+    .q b.n { position: absolute; left: 0; top: 0; color: #2b6cb0; }
+    .part-extra .q b.n { color: #805ad5; }
+
+    code { background: #edf2f7; padding: 1px 7px; border-radius: 3px;
+           font-family: 'Courier New', monospace; font-size: 0.92em; color: #2d3748; }
+
+    footer { text-align: center; font-size: 0.85rem; color: #a0aec0;
+             margin-top: 30px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
+
+    @media (max-width: 640px) {
+      body { padding: 16px; font-size: 16px; }
+      header { padding: 22px 20px; }
+      header h1 { font-size: 1.4rem; }
+      .card { padding: 18px 16px; }
+      .rule { flex-direction: column; gap: 8px; }
+      th, td { padding: 7px 8px; }
+      th.c, td.c { width: auto; }
+    }
+    @media print {
+      @page { margin: 1.2cm; }
+      body { background: white; padding: 0; font-size: 10pt; line-height: 1.4; }
+      .page { max-width: none; }
+      header { padding: 12px 20px; margin-bottom: 10px; }
+      header, th, .part-num, .doc, .info-box, .rule, .rule .k, .ok, .no
+        { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .card { box-shadow: none; border: 1px solid #cbd5e0; padding: 10px 16px; margin-bottom: 10px;
+              break-inside: avoid; }
+      th, td { padding: 4px 8px; }
+      .rule, .doc, .info-box { padding: 6px 12px; margin: 6px 0; }
+      footer { margin-top: 10px; padding-top: 6px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>Le prime ACL: chi passa e chi no</h1>
+    <p>La rete della scuola funziona già. Tocca a voi decidere chi può parlare con chi.</p>
+    <span class="badge">5ª ITT · Sistemi e Reti</span>
+    <span class="badge">⏱ 1 ora</span>
+    <span class="badge">Packet Tracer · file <strong>ACL_Scuola.pkt</strong></span>
+  </header>
+
+  <!-- ================= LA RETE ================= -->
+  <section class="card">
+    <h2>La rete</h2>
+    <p>Indirizzi e routing sono già configurati e tutti raggiungono tutti. Non modificarli: aggiungi solo le ACL.</p>
+
+    <svg class="topo" viewBox="0 0 860 230" role="img" aria-label="Topologia: R-AULE con le reti Studenti e Docenti, R-UFFICI con Segreteria e Server, collegati dalla rete 10.0.0.0/30">
+      <style>
+        .ln { stroke: #4a5568; stroke-width: 2.5; }
+        .pl { font: 600 13px 'Courier New', monospace; fill: #2d3748;
+              paint-order: stroke; stroke: white; stroke-width: 4px; }
+        .rn { font: 700 12px 'Segoe UI', Verdana, sans-serif; fill: white; }
+        .bn { font: 700 15px 'Segoe UI', Verdana, sans-serif; fill: #1a202c; }
+        .ba { font: 13px 'Courier New', monospace; fill: #2d3748; }
+        .bs { font: 12px 'Segoe UI', Verdana, sans-serif; fill: #4a5568; }
+      </style>
+      <line class="ln" x1="320" y1="115" x2="540" y2="115"/>
+      <line class="ln" x1="320" y1="115" x2="220" y2="50"/>
+      <line class="ln" x1="320" y1="115" x2="220" y2="180"/>
+      <line class="ln" x1="540" y1="115" x2="640" y2="50"/>
+      <line class="ln" x1="540" y1="115" x2="640" y2="180"/>
+
+      <text class="pl" x="270" y="102" text-anchor="end">G0/0</text>
+      <text class="pl" x="270" y="140" text-anchor="end">G0/1</text>
+      <text class="pl" x="358" y="106">G0/2</text>
+      <text class="pl" x="502" y="106" text-anchor="end">G0/2</text>
+      <text class="pl" x="590" y="102">G0/0</text>
+      <text class="pl" x="590" y="140">G0/1</text>
+      <text class="ba" x="430" y="138" text-anchor="middle" style="paint-order: stroke; stroke: white; stroke-width: 4px;">10.0.0.0/30</text>
+
+      <circle cx="320" cy="115" r="34" fill="#2b6cb0"/>
+      <text class="rn" x="320" y="119" text-anchor="middle">R-AULE</text>
+      <circle cx="540" cy="115" r="34" fill="#2b6cb0"/>
+      <text class="rn" x="540" y="119" text-anchor="middle">R-UFFICI</text>
+
+      <g stroke-width="2">
+        <rect x="20" y="14" width="200" height="72" rx="8" fill="#ebf8ff" stroke="#90cdf4"/>
+        <rect x="20" y="144" width="200" height="72" rx="8" fill="#ebf8ff" stroke="#90cdf4"/>
+        <rect x="640" y="14" width="200" height="72" rx="8" fill="#faf5ff" stroke="#d6bcfa"/>
+        <rect x="640" y="144" width="200" height="72" rx="8" fill="#faf5ff" stroke="#d6bcfa"/>
+      </g>
+      <text class="bn" x="120" y="40" text-anchor="middle">STUDENTI</text>
+      <text class="ba" x="120" y="60" text-anchor="middle">192.168.10.0/24</text>
+      <text class="bs" x="120" y="77" text-anchor="middle">2 PC</text>
+      <text class="bn" x="120" y="170" text-anchor="middle">DOCENTI</text>
+      <text class="ba" x="120" y="190" text-anchor="middle">192.168.20.0/24</text>
+      <text class="bs" x="120" y="207" text-anchor="middle">2 PC</text>
+      <text class="bn" x="740" y="40" text-anchor="middle">SEGRETERIA</text>
+      <text class="ba" x="740" y="60" text-anchor="middle">192.168.30.0/24</text>
+      <text class="bs" x="740" y="77" text-anchor="middle">2 PC</text>
+      <text class="bn" x="740" y="170" text-anchor="middle">SERVER</text>
+      <text class="ba" x="740" y="190" text-anchor="middle">192.168.40.0/24</text>
+      <text class="bs" x="740" y="207" text-anchor="middle">SERVER-SCUOLA: .10</text>
+    </svg>
+  </section>
+
+  <!-- ================= REGOLE ================= -->
+  <section class="card">
+    <h2><span class="part-num">1</span>Le regole</h2>
+    <div class="rule std">
+      <span class="k">ACL<br>standard</span>
+      <span class="t">Gli <strong>studenti</strong> non devono raggiungere la rete della <strong>segreteria</strong>.</span>
+    </div>
+    <div class="rule ext">
+      <span class="k">ACL<br>extended</span>
+      <span class="t">Sul <strong>SERVER-SCUOLA</strong> gli studenti possono usare <strong>solo il sito web</strong>: niente ping e niente FTP.</span>
+    </div>
+    <p>Tutto il resto deve continuare a funzionare. Router, interfaccia e verso di ogni ACL li scegli tu.</p>
+  </section>
+
+  <!-- ================= COLLAUDO ================= -->
+  <section class="card">
+    <h2><span class="part-num">2</span>Collaudo</h2>
+    <p>A ACL applicate, queste prove devono dare questo risultato:</p>
+    <table>
+      <tr><th>Prova</th><th class="c">da uno studente</th><th class="c">da un docente</th></tr>
+      <tr><td>ping a un PC della segreteria</td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="ok">✓ sì</span></td></tr>
+      <tr><td>sito web <code>http://192.168.40.10</code></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td></tr>
+      <tr><td>ping a SERVER-SCUOLA</td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="ok">✓ sì</span></td></tr>
+      <tr><td><code>ftp 192.168.40.10</code> (utente e password: <code>cisco</code>)</td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="ok">✓ sì</span></td></tr>
+      <tr><td>ping tra studenti e docenti</td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td></tr>
+    </table>
+    <p>Anche dalla segreteria sito web, ping e FTP verso il server devono funzionare.</p>
+  </section>
+
+  <!-- ================= DOMANDE ================= -->
+  <section class="card">
+    <h2><span class="part-num">3</span>Domande</h2>
+    <div class="doc">
+      <div class="t">Nel Documento Google <code>Cognome_Nome_ACL</code> — rispondi in 2-3 righe</div>
+      <p class="q"><b class="n">D1</b> Su quale router, interfaccia e verso hai messo ciascuna ACL? Perché proprio lì?</p>
+      <p class="q"><b class="n">D2</b> Prova un ping da un PC della segreteria a uno studente. Funziona? Perché?</p>
+      <p class="q"><b class="n">D3</b> Dopo le prove del collaudo, <code>show access-lists</code> mostra dei <em>matches</em> accanto alle righe. Quali righe sono state usate e da quali prove?</p>
+    </div>
+  </section>
+
+  <!-- ================= EXTRA ================= -->
+  <section class="card part-extra">
+    <h2><span class="part-num">★</span>Se hai finito</h2>
+    <p class="q"><b class="n">E1</b> Ci si può collegare in Telnet a R-UFFICI (password <code>cisco</code>): prova da uno studente. Fai in modo che possano entrare <strong>solo i docenti</strong>.</p>
+    <p class="q"><b class="n">E2</b> Anche i <strong>docenti</strong> non devono usare l'FTP del server, ma sito web e ping devono continuare a funzionare.</p>
+  </section>
+
+  <div class="info-box">
+    <strong>Consegna su Classroom:</strong> il file <code>Cognome_Nome_ACL.pkt</code> e il Documento Google <code>Cognome_Nome_ACL</code>.
+  </div>
+
+  <footer>Sistemi e Reti · classe 5ª ITT · Esercizio sulle ACL</footer>
+</div>
+</body>
+</html>
