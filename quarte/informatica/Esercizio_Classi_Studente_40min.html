@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Esercizio C++ – La media dei voti</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 13.5px;
+      color: #1a1a1a;
+      background: #fff;
+      padding: 36px 48px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* ── INTESTAZIONE ── */
+    .header { display: flex; margin-bottom: 28px; }
+    .header-left {
+      background: #1b3a5c;
+      color: #fff;
+      padding: 14px 20px;
+      flex: 0 0 52%;
+      display: flex;
+      align-items: center;
+    }
+    .header-left h1 {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.35;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    .header-right {
+      background: #2e5f8a;
+      color: #e8f0f8;
+      padding: 14px 18px;
+      flex: 1;
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .header-right .school { font-weight: 700; font-size: 13.5px; color: #fff; }
+    .header-right .topics {
+      font-style: italic;
+      font-size: 11.5px;
+      margin-top: 4px;
+      line-height: 1.45;
+      color: #c8ddf0;
+    }
+    .header-right .time { font-weight: 700; font-size: 11.5px; margin-top: 6px; color: #fff; }
+
+    /* ── SEZIONI ── */
+    h2 {
+      color: #1e6fa8;
+      font-size: 14.5px;
+      font-weight: 700;
+      margin: 26px 0 8px;
+      border-bottom: 2px solid #1e6fa8;
+      padding-bottom: 3px;
+    }
+    h3 { font-size: 13.5px; font-weight: 600; margin: 18px 0 6px; color: #1a1a1a; }
+
+    .scenario { margin-bottom: 4px; line-height: 1.65; }
+
+    /* ── TABELLE ── */
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 13px; }
+    thead tr { background: #1b3a5c; color: #fff; }
+    thead th { padding: 8px 12px; text-align: left; font-weight: 600; letter-spacing: 0.2px; }
+    tbody tr:nth-child(even) { background: #f0f5fa; }
+    tbody tr:nth-child(odd)  { background: #fff; }
+    tbody td {
+      padding: 7px 12px;
+      border-bottom: 1px solid #d4dfe8;
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    tbody td code, p code, li code {
+      background: #e8f0f8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      color: #1b3a5c;
+    }
+    .star { color: #1e6fa8; font-size: 14px; }
+
+    .menu-table thead th:first-child { width: 50px; text-align: center; }
+    .menu-table tbody td:first-child { text-align: center; font-weight: 700; color: #1b3a5c; }
+
+    /* ── VISIBILITA' ── */
+    .vis {
+      display: inline-block;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+    .vis.priv { background: #fde4e1; color: #a12a1c; }
+    .vis.pub  { background: #dff3e4; color: #1d6b35; }
+    .metodi-table tbody td:first-child { width: 80px; }
+    .metodi-table tbody td:nth-child(2) { white-space: nowrap; }
+    .menu-table tbody td:first-child { white-space: nowrap; }
+
+    /* ── DIAGRAMMA UML ── */
+    .uml-wrap {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 22px;
+      align-items: start;
+      margin: 10px 0 18px;
+    }
+    .uml {
+      border: 2px solid #1b3a5c;
+      border-radius: 4px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      color: #1b3a5c;
+      background: #f7fafd;
+    }
+    .uml .uml-name {
+      background: #1b3a5c;
+      color: #fff;
+      text-align: center;
+      font-weight: 700;
+      padding: 6px;
+      font-size: 13px;
+    }
+    .uml .uml-sec { padding: 7px 12px; line-height: 1.65; }
+    .uml .uml-sec + .uml-sec { border-top: 2px solid #1b3a5c; }
+    .uml .m { color: #a12a1c; font-weight: 700; }
+    .uml .p { color: #1d6b35; font-weight: 700; }
+    .uml .extra { color: #1e6fa8; }
+
+    /* ── OUTPUT CONSOLE ── */
+    .out-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 10px 0 18px; }
+    .out-label { font-size: 12px; font-weight: 600; color: #1b3a5c; margin-bottom: 4px; }
+    pre.out {
+      background: #f0f5fa;
+      border: 1px solid #d4dfe8;
+      border-left: 4px solid #2e5f8a;
+      border-radius: 4px;
+      padding: 10px 12px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #1b3a5c;
+      overflow-x: auto;
+    }
+
+    /* ── BOX SUGGERIMENTO ── */
+    .hint {
+      background: #eaf4fd;
+      border-left: 5px solid #1e6fa8;
+      border-radius: 4px;
+      padding: 12px 16px;
+      margin: 18px 0;
+      font-size: 12.8px;
+      line-height: 1.65;
+      color: #1a2a38;
+    }
+    .hint strong { color: #1b3a5c; }
+    .hint code {
+      background: #d2e9f7;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      color: #0d3050;
+    }
+
+    .vincoli-table tbody td:first-child { font-weight: 700; color: #1b3a5c; white-space: nowrap; width: 160px; }
+
+    p { margin-bottom: 6px; line-height: 1.65; }
+    ul { margin: 6px 0 10px 20px; line-height: 1.7; }
+    ol { margin: 6px 0 10px 22px; line-height: 1.7; }
+
+    /* ── PULSANTE TEMA ── */
+    #theme-btn {
+      position: fixed;
+      top: 12px;
+      right: 16px;
+      z-index: 100;
+      background: #fff;
+      border: 1px solid #c9dbe9;
+      color: #1b3a5c;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    #theme-btn:hover { background: #1b3a5c; color: #fff; border-color: #1b3a5c; }
+    @media (max-width: 1000px) { body { padding-top: 56px; } }
+
+    /* ── TEMA SCURO (solo a schermo: in stampa la pagina resta chiara) ── */
+    @media screen {
+      [data-theme="dark"] { color-scheme: dark; }
+      [data-theme="dark"] body { background: #0f1720; color: #dbe4ee; }
+      [data-theme="dark"] h2 { color: #5fb0ee; border-bottom-color: #5fb0ee; }
+      [data-theme="dark"] h3 { color: #e8eef5; }
+      [data-theme="dark"] thead tr { background: #1f4470; }
+      [data-theme="dark"] tbody tr:nth-child(odd)  { background: #131d29; }
+      [data-theme="dark"] tbody tr:nth-child(even) { background: #182536; }
+      [data-theme="dark"] tbody td { border-bottom-color: #2a3a4d; }
+      [data-theme="dark"] tbody td code,
+      [data-theme="dark"] p code,
+      [data-theme="dark"] li code { background: #1e2f43; color: #a9d4ff; }
+      [data-theme="dark"] .star { color: #5fb0ee; }
+      [data-theme="dark"] .menu-table tbody td:first-child,
+      [data-theme="dark"] .vincoli-table tbody td:first-child,
+      [data-theme="dark"] .out-label { color: #a9d4ff; }
+      [data-theme="dark"] .vis.priv { background: #3b1c19; color: #ff9d90; }
+      [data-theme="dark"] .vis.pub  { background: #163222; color: #8ee0a8; }
+      [data-theme="dark"] .uml { background: #111b26; border-color: #4a8fd0; color: #d3e6f8; }
+      [data-theme="dark"] .uml .uml-name { background: #1f4470; }
+      [data-theme="dark"] .uml .uml-sec + .uml-sec { border-top-color: #4a8fd0; }
+      [data-theme="dark"] .uml .m { color: #ff9d90; }
+      [data-theme="dark"] .uml .p { color: #8ee0a8; }
+      [data-theme="dark"] .uml .extra { color: #5fb0ee; }
+      [data-theme="dark"] pre.out { background: #142131; border-color: #2a3a4d; border-left-color: #4a8fd0; color: #d3e6f8; }
+      [data-theme="dark"] .hint { background: #13263a; border-left-color: #3d8fd1; color: #d6e4f0; }
+      [data-theme="dark"] .hint strong { color: #a9d4ff; }
+      [data-theme="dark"] .hint code { background: #1d3a57; color: #d4ebff; }
+      [data-theme="dark"] #theme-btn { background: #142131; border-color: #2a3a4d; color: #d3e6f8; }
+      [data-theme="dark"] #theme-btn:hover { background: #5fb0ee; border-color: #5fb0ee; color: #0f1720; }
+    }
+
+    /* ── SCHERMI PICCOLI E STAMPA ── */
+    @media (max-width: 640px) {
+      body { padding: 56px 16px 20px; }
+      .header { flex-direction: column; }
+      .header-left { flex: none; }
+      .header-right { text-align: left; }
+      .out-grid, .uml-wrap { grid-template-columns: 1fr; }
+      table { display: block; overflow-x: auto; }
+    }
+    @media print {
+      body { padding: 0; }
+      #theme-btn { display: none; }
+      table, pre.out, .hint, .uml { break-inside: avoid; }
+      h2, h3 { break-after: avoid; }
+      pre.out { white-space: pre-wrap; font-size: 11px; }
+      .vis, .uml .uml-name, thead tr { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+  <script>
+    (function () {
+      try { if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+
+  <button id="theme-btn" onclick="toggleTheme()">◐ Dark</button>
+
+  <!-- ══════════════ INTESTAZIONE ══════════════ -->
+  <div class="header">
+    <div class="header-left">
+      <h1>ESERCIZIO C++ –<br>LA MEDIA DEI VOTI</h1>
+    </div>
+    <div class="header-right">
+      <span class="school">ITT Midossi – Classe 4°</span>
+      <span class="topics">Argomenti: classi e oggetti, attributi private,<br>metodi public e private, costruttore, getter</span>
+      <span class="time">Tempo a disposizione: 40 minuti</span>
+    </div>
+  </div>
+
+  <!-- ══════════════ SCENARIO ══════════════ -->
+  <h2>Scenario</h2>
+  <p class="scenario">
+    Il registro elettronico deve tenere i <strong>voti</strong> di ogni studente e calcolarne la
+    <strong>media</strong>. Un voto è accettato solo se è compreso <strong>tra 1 e 10</strong>.
+    Scrivi la classe <code>Studente</code>: i dati devono essere <strong>protetti</strong>, così nessuno può
+    cambiare la media o il numero dei voti senza passare dai metodi.
+  </p>
+
+  <!-- ══════════════ PARTE 1 ══════════════ -->
+  <h2>Parte 1 – La classe Studente</h2>
+
+  <div class="uml-wrap">
+    <div class="uml">
+      <div class="uml-name">Studente</div>
+      <div class="uml-sec">
+        <span class="m">-</span> nome : string<br>
+        <span class="m">-</span> sommaVoti : double<br>
+        <span class="m">-</span> numeroVoti : int
+      </div>
+      <div class="uml-sec">
+        <span class="p">+</span> Studente(nomeStudente : string)<br>
+        <span class="m">-</span> votoValido(voto : double) : bool<br>
+        <span class="p">+</span> getNome() : string<br>
+        <span class="p">+</span> aggiungiVoto(voto : double) : bool<br>
+        <span class="p">+</span> getMedia() : double<br>
+        <span class="p">+</span> stampa()<br>
+        <span class="extra"><span class="p">+</span> isSufficiente() : bool &#9733;</span>
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-top: 0;">Attributi (tutti <span class="vis priv">private</span>)</h3>
+      <table>
+        <thead>
+          <tr><th>Attributo</th><th>Contiene</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>nome</code></td><td>il nome dello studente</td></tr>
+          <tr><td><code>sommaVoti</code></td><td>la somma di tutti i voti inseriti</td></tr>
+          <tr><td><code>numeroVoti</code></td><td>quanti voti sono stati inseriti</td></tr>
+        </tbody>
+      </table>
+      <p>Nel diagramma <code>-</code> vuol dire <strong>private</strong> e <code>+</code> vuol dire
+        <strong>public</strong>; il tipo è scritto dopo i due punti.</p>
+    </div>
+  </div>
+
+  <!-- ══════════════ PARTE 2 ══════════════ -->
+  <h2>Parte 2 – I metodi</h2>
+
+  <table class="metodi-table">
+    <thead>
+      <tr><th>Visibilità</th><th>Metodo</th><th>Cosa fa</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>Studente(string nomeStudente)</code></td>
+        <td><strong>Costruttore</strong>: il nome arriva dal parametro, <code>sommaVoti</code> e
+          <code>numeroVoti</code> partono da 0</td>
+      </tr>
+      <tr>
+        <td><span class="vis priv">private</span></td>
+        <td><code>bool votoValido(double voto)</code></td>
+        <td>Restituisce <code>true</code> se il voto è compreso tra 1 e 10 (estremi inclusi), altrimenti
+          <code>false</code>. Serve solo dentro la classe</td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>string getNome()</code></td>
+        <td>Restituisce il nome</td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>bool aggiungiVoto(double voto)</code></td>
+        <td>Controlla il voto <strong>usando <code>votoValido</code></strong>. Se è valido lo aggiunge alla somma,
+          aumenta di 1 il numero dei voti e restituisce <code>true</code>; altrimenti non cambia nulla e
+          restituisce <code>false</code></td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>double getMedia()</code></td>
+        <td>Restituisce la media dei voti; se non ci sono ancora voti restituisce 0</td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>void stampa()</code></td>
+        <td>Stampa nel formato <code>Giulia: 3 voti, media 7.5</code></td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><span class="star">&#9733;</span> <code>bool isSufficiente()</code></td>
+        <td>Restituisce <code>true</code> se la media è almeno 6</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>Il metodo contrassegnato con <span class="star">&#9733;</span> è <strong>facoltativo</strong>: affrontalo solo
+    dopo aver completato tutto il resto.</p>
+
+  <!-- ══════════════ PARTE 3 ══════════════ -->
+  <h2>Parte 3 – Funzione main()</h2>
+
+  <p>Nel <code>main</code> esegui, in ordine, i passi seguenti:</p>
+
+  <table class="menu-table">
+    <thead>
+      <tr><th>N°</th><th>Passo</th><th>Cosa deve fare</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>Istanzia</td>
+        <td>crea due oggetti di tipo <code>Studente</code>: <code>a</code> con nome <code>"Giulia"</code> e
+          <code>b</code> con nome <code>"Marco"</code></td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>Voti di Giulia</td>
+        <td>aggiungi a Giulia i voti 6, 7.5 e 9, poi chiama <code>stampa</code></td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>Voto non valido</td>
+        <td>prova ad aggiungere a Giulia il voto 11: se <code>aggiungiVoto</code> restituisce <code>false</code>
+          stampa <code>Voto 11 non valido</code>. Poi stampa di nuovo Giulia</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>Voti di Marco</td>
+        <td>stampa Marco <strong>prima</strong> di dargli voti; poi aggiungi 5 e 4 e stampalo di nuovo</td>
+      </tr>
+      <tr>
+        <td><span class="star">&#9733;</span> 5</td>
+        <td>Esito</td>
+        <td>per ognuno dei due studenti stampa nome ed esito usando <code>getNome</code> e
+          <code>isSufficiente</code>, ad esempio <code>Marco: insufficiente</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ══════════════ CONTROLLO RAPIDO ══════════════ -->
+  <div class="hint">
+    <strong>Controllo rapido:</strong> il tuo programma deve stampare esattamente l'output seguente.
+  </div>
+
+  <div class="out-grid">
+    <div>
+      <div class="out-label">Passi 1 – 4</div>
+<pre class="out">Giulia: 3 voti, media 7.5
+Voto 11 non valido
+Giulia: 3 voti, media 7.5
+Marco: 0 voti, media 0
+Marco: 2 voti, media 4.5</pre>
+    </div>
+    <div>
+      <div class="out-label"><span class="star">&#9733;</span> Passo 5</div>
+<pre class="out">Giulia: sufficiente
+Marco: insufficiente</pre>
+    </div>
+  </div>
+
+  <script>
+    function aggiornaPulsante() {
+      var scuro = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.getElementById('theme-btn').textContent = scuro ? '◑ Light' : '◐ Dark';
+    }
+    function toggleTheme() {
+      var html = document.documentElement;
+      var prossimo = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', prossimo);
+      try { localStorage.setItem('theme', prossimo); } catch (e) {}
+      aggiornaPulsante();
+    }
+    aggiornaPulsante();
+  </script>
+
+</body>
+</html>
