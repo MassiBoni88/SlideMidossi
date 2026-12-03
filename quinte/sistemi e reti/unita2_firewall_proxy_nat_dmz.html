@@ -1026,6 +1026,66 @@ R1# <span class="cmd">show access-lists</span></pre>
   </div>
 </div>
 
+<!-- ═══ SLIDE — L3: VISUALIZZARE ED ELIMINARE LE ACL ═══ -->
+<div class="slide" data-section="acl" data-l="L3">
+  <div class="section-header">
+    <div class="section-dot" style="background:var(--accent3)"></div>
+    <h2 style="color:var(--accent3)">Visualizzare ed eliminare le ACL</h2>
+    <span class="section-num"></span>
+  </div>
+  <div class="two-col-l">
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent4);">Vedere cosa è configurato <span class="extra-badge">Anteprima Lez. 8</span></h3>
+<pre><span class="cmt">! tutte le ACL, con i contatori dei match</span>
+R1# <span class="cmd">show access-lists</span>
+Extended IP access list 110
+    <span class="arg">10</span> deny tcp any 10.0.0.0 0.0.0.255 eq telnet <span class="ok">(12 match(es))</span>
+    <span class="arg">20</span> permit ip any any <span class="ok">(148 match(es))</span>
+
+<span class="cmt">! una sola ACL</span>
+R1# <span class="cmd">show access-lists</span> <span class="arg">110</span>
+
+<span class="cmt">! su quale interfaccia è applicata e in che verso</span>
+R1# <span class="cmd">show ip interface</span> g0/0
+  Outgoing access list is not set
+  Inbound  access list is <span class="arg">110</span>
+
+<span class="cmt">! le righe come compaiono nella configurazione</span>
+R1# <span class="cmd">show running-config | include access</span></pre>
+      </div>
+      <div class="callout callout-blue">
+        <span class="callout-icon">🔎</span>
+        <span><strong>10, 20…</strong> sono i <strong>numeri di sequenza</strong> delle righe; tra parentesi c'è quante volte la regola è scattata. Una regola sempre a 0 match forse è nel posto sbagliato. Per azzerare i contatori: <code>clear access-list counters</code>.</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3 style="color:var(--accent2);">Eliminare una ACL</h3>
+<pre><span class="cmt">! 1) staccarla dall'interfaccia</span>
+R1(config)# <span class="cmd">interface</span> g0/0
+R1(config-if)# <span class="kw">no</span> <span class="cmd">ip access-group</span> <span class="arg">110</span> <span class="ok">in</span>
+
+<span class="cmt">! 2) cancellarla (tutte le righe)</span>
+R1(config)# <span class="kw">no</span> <span class="cmd">access-list</span> <span class="arg">110</span>
+
+<span class="cmt">! eliminare UNA sola riga</span>
+R1(config)# <span class="cmd">ip access-list extended</span> <span class="arg">110</span>
+R1(config-ext-nacl)# <span class="kw">no</span> <span class="arg">10</span>
+<span class="cmt">! (standard: ip access-list standard 10)</span></pre>
+      </div>
+      <div class="callout callout-red">
+        <span class="callout-icon">⚠️</span>
+        <span><code>no access-list 110 deny tcp …</code> <strong>non</strong> toglie solo quella riga: cancella <strong>tutta</strong> la ACL 110. Per una riga sola si usa il numero di sequenza.</span>
+      </div>
+      <div class="callout callout-yellow">
+        <span class="callout-icon">📍</span>
+        <span>Prima si <strong>stacca</strong>, poi si cancella o si riscrive: se la ACL è ancora applicata, alla prima riga nuova scatta il <code>deny any</code> implicito e si blocca tutto il resto (anche se stessi, se collegati in SSH).</span>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ═══ SLIDE — L4: IL PROXY SERVER ═══ -->
 <div class="slide" data-section="proxy" data-l="L4">
   <div class="section-header">
