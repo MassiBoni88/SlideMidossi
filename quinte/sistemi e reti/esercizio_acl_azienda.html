@@ -58,6 +58,10 @@
     .rule.ext { border-color: #dd6b20; background: #fffaf0; }
     .rule.ext .k { background: #dd6b20; color: white; }
     .rule .t { font-size: 1.05rem; }
+    .newcmd { margin-top: 8px; padding: 8px 12px; border-radius: 6px; font-size: 0.95rem;
+              background: white; border: 1px dashed #3182ce; }
+    .newcmd b { color: #2b6cb0; }
+    .table-note { font-size: 0.88rem; color: #4a5568; margin-top: 6px; }
 
     .ports { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
     .ports span { background: #edf2f7; border: 1px solid #cbd5e0; border-radius: 6px;
@@ -126,7 +130,7 @@
     <h1>ACL su tre router: uffici, stabilimento e CED</h1>
     <p>La rete dell'azienda funziona già. Tocca a voi decidere chi può parlare con chi.</p>
     <span class="badge">5ª ITT · Sistemi e Reti</span>
-    <span class="badge">⏱ 1 ora</span>
+    <span class="badge">⏱ 1 ora e mezza</span>
     <span class="badge">Packet Tracer · file <strong>ACL_Azienda.pkt</strong></span>
   </header>
 
@@ -207,25 +211,32 @@
   <section class="card">
     <h2><span class="part-num">1</span>Le regole</h2>
     <div class="rule std">
-      <span class="k">ACL<br>standard</span>
+      <span class="k">Regola 1<br>ACL standard</span>
       <span class="t">Il reparto <strong>PRODUZIONE</strong> non deve raggiungere la rete dell'<strong>AMMINISTRAZIONE</strong>.</span>
     </div>
     <div class="rule ext">
-      <span class="k">ACL<br>estesa</span>
+      <span class="k">Regola 2<br>ACL estesa</span>
       <span class="t">Gli <strong>OSPITI</strong> possono usare solo il sito di <strong>SRV-WEB</strong> in <strong>HTTP (TCP, porta 80)</strong>. Tutto il resto, verso qualsiasi rete, è bloccato: anche HTTPS e ping.</span>
     </div>
     <div class="rule ext">
-      <span class="k">ACL<br>estesa</span>
+      <span class="k">Regola 3<br>ACL estesa</span>
       <span class="t">L'<strong>FTP (TCP, porta 21)</strong> di <strong>SRV-FILE</strong> è riservato all'<strong>AMMINISTRAZIONE</strong>: nessun'altra rete lo può usare.</span>
     </div>
-    <p>Protocolli e porte da usare nelle ACL estese:</p>
+    <div class="rule std">
+      <span class="k">Regola 4<br>ACL standard</span>
+      <span class="t">Ai <strong>tre router</strong> ci si può collegare in <strong>Telnet (TCP, porta 23)</strong> solo dall'<strong>AMMINISTRAZIONE</strong>.
+        <span class="newcmd" style="display:block;"><b>Comando nuovo.</b> Questa ACL non va su un'interfaccia ma sulle linee virtuali del router, da cui passano le connessioni Telnet:<br><code>line vty 0 4</code> → <code>access-class &lt;numero ACL&gt; in</code></span>
+      </span>
+    </div>
+    <p>Protocolli e porte usati nell'esercizio:</p>
     <div class="ports">
       <span>HTTP → <code>tcp</code> porta <code>80</code></span>
       <span>HTTPS → <code>tcp</code> porta <code>443</code></span>
       <span>FTP → <code>tcp</code> porta <code>21</code></span>
+      <span>Telnet → <code>tcp</code> porta <code>23</code></span>
       <span>ping → <code>icmp</code></span>
     </div>
-    <p>Tutto il resto deve continuare a funzionare. Router, interfaccia e verso di ogni ACL li scegli tu.</p>
+    <p>Tutto il resto deve continuare a funzionare. Per le regole 1, 2 e 3 router, interfaccia e verso li scegli tu.</p>
   </section>
 
   <!-- ================= COLLAUDO ================= -->
@@ -241,8 +252,12 @@
       <tr><td>sito web <code>https://192.168.50.10</code></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td></tr>
       <tr><td>ping a SRV-WEB</td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td></tr>
       <tr><td><code>ftp 192.168.50.20</code> (utente e password: <code>cisco</code>)</td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+      <tr><td><code>telnet 10.0.0.1</code> (R-UFFICI)</td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+      <tr><td><code>telnet 10.0.0.2</code> (R-CED)</td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+      <tr><td><code>telnet 10.0.0.5</code> (R-STABILIMENTO)</td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td></tr>
     </table>
     </div>
+    <p class="table-note">Telnet: ✓ vuol dire che compare la richiesta <code>Password:</code> (la password è <code>cisco</code>).</p>
   </section>
 
   <!-- ================= DOMANDE ================= -->
@@ -250,9 +265,11 @@
     <h2><span class="part-num">3</span>Domande</h2>
     <div class="doc">
       <div class="t">Nel Documento Google <code>Cognome_Nome_ACL_Azienda</code> — rispondi in 2-3 righe</div>
-      <p class="q"><b class="n">D1</b> Su quale router, interfaccia e verso hai messo ciascuna ACL? Perché proprio lì?</p>
+      <p class="q"><b class="n">D1</b> Regole 1, 2 e 3: su quale router, interfaccia e verso hai messo ciascuna ACL? Perché proprio lì?</p>
       <p class="q"><b class="n">D2</b> Prova un ping dall'amministrazione a un PC della produzione. Funziona? Perché?</p>
       <p class="q"><b class="n">D3</b> Il ping dell'ospite verso SRV-WEB viene bloccato. Quale riga dell'ACL lo ferma? La trovi in <code>show access-lists</code>?</p>
+      <p class="q"><b class="n">D4</b> La quarta regola l'hai dovuta scrivere su tutti e tre i router. Perché non basta metterla su uno solo?</p>
+      <p class="q"><b class="n">D5</b> Dall'amministrazione prova <code>telnet 192.168.30.1</code>: è sempre R-STABILIMENTO, eppure non funziona, mentre <code>telnet 10.0.0.5</code> sì. Perché?</p>
     </div>
   </section>
 
@@ -260,7 +277,7 @@
   <section class="card part-extra">
     <h2><span class="part-num">★</span>Se hai finito</h2>
     <p class="q"><b class="n">E1</b> Cambio di programma: anche il <strong>commerciale</strong> deve poter usare l'FTP di SRV-FILE. Modifica l'ACL della terza regola <strong>senza cancellarla</strong>: ti servono i numeri di sequenza di <code>show access-lists</code>.</p>
-    <p class="q"><b class="n">E2</b> Ci si può collegare in <strong>Telnet (TCP, porta 23)</strong> a R-CED (password <code>cisco</code>): prova da un PC. Fai in modo che possa entrare <strong>solo l'amministrazione</strong>.</p>
+    <p class="q"><b class="n">E2</b> Rifai l'ACL della terza regola come ACL <strong>con nome</strong> (<code>ip access-list extended FTP-SRV-FILE</code>) e mettila al posto di quella numerata. Il collaudo deve dare lo stesso risultato.</p>
   </section>
 
   <div class="info-box">
