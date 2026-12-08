@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ACL su tre router: uffici, stabilimento e CED</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Verdana, Arial, sans-serif;
+      background: #f0f4f8; color: #1a202c;
+      padding: 30px 20px; font-size: 17px; line-height: 1.7;
+    }
+    .page { max-width: 900px; margin: 0 auto; }
+
+    header {
+      background: linear-gradient(135deg, #1a365d, #2b6cb0);
+      color: white; border-radius: 10px;
+      padding: 28px 34px; margin-bottom: 26px;
+    }
+    header h1 { font-size: 1.75rem; margin-bottom: 6px; line-height: 1.3; }
+    header p  { font-size: 1rem; opacity: 0.92; }
+    .badge {
+      display: inline-block; background: rgba(255,255,255,0.2);
+      border-radius: 20px; padding: 3px 14px;
+      font-size: 0.85rem; margin-top: 12px; margin-right: 5px;
+    }
+
+    .card {
+      background: white; border-radius: 10px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.1);
+      padding: 24px 30px; margin-bottom: 22px;
+    }
+    .card h2 {
+      font-size: 1.28rem; color: #2b6cb0;
+      border-left: 5px solid #2b6cb0;
+      padding-left: 12px; margin-bottom: 14px; line-height: 1.35;
+    }
+    .card p { margin: 8px 0; }
+    .part-num {
+      display: inline-block; background: #2b6cb0; color: white;
+      width: 36px; height: 36px; border-radius: 50%;
+      text-align: center; line-height: 36px; font-size: 1.05rem;
+      font-weight: 700; margin-right: 10px; vertical-align: middle;
+    }
+    .part-extra .part-num { background: #805ad5; }
+    .part-extra h2 { color: #805ad5; border-left-color: #805ad5; }
+
+    svg.topo { width: 100%; height: auto; display: block; margin: 8px 0 4px; }
+
+    /* le tre regole */
+    .rule { border: 2px solid #cbd5e0; border-radius: 8px; padding: 14px 18px; margin: 12px 0;
+            display: flex; gap: 16px; align-items: flex-start; }
+    .rule .k { flex-shrink: 0; font-weight: 700; font-size: 0.8rem; border-radius: 6px;
+               padding: 4px 10px; text-align: center; line-height: 1.3; min-width: 84px; }
+    .rule.std { border-color: #3182ce; background: #ebf8ff; }
+    .rule.std .k { background: #3182ce; color: white; }
+    .rule.ext { border-color: #dd6b20; background: #fffaf0; }
+    .rule.ext .k { background: #dd6b20; color: white; }
+    .rule .t { font-size: 1.05rem; }
+
+    .ports { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
+    .ports span { background: #edf2f7; border: 1px solid #cbd5e0; border-radius: 6px;
+                  padding: 2px 10px; font-size: 0.92rem; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; margin-top: 8px; }
+    th { background: #2b6cb0; color: white; padding: 9px 12px; text-align: left; font-weight: 600; }
+    th.c, td.c { text-align: center; width: 112px; }
+    th.c { font-size: 0.82rem; line-height: 1.25; }
+    td { padding: 8px 12px; border-bottom: 1px solid #e2e8f0; }
+    tr:nth-child(even) td { background: #f7fafc; }
+    .ok, .no { display: inline-block; font-weight: 700; border-radius: 4px; padding: 0 10px; font-size: 0.88rem; }
+    .ok { background: #c6f6d5; color: #22543d; }
+    .no { background: #fed7d7; color: #9b2c2c; }
+    .na { color: #a0aec0; font-weight: 700; }
+
+    .info-box { background: #ebf8ff; border-left: 5px solid #3182ce; border-radius: 5px;
+                padding: 12px 18px; margin: 14px 0; }
+
+    .doc {
+      background: #f8faff; border: 1px solid #c3dafe; border-left: 5px solid #4285f4;
+      border-radius: 6px; padding: 12px 18px; margin: 14px 0;
+    }
+    .doc .t { font-weight: 700; color: #1a56c4; margin-bottom: 4px; }
+    .doc .t::before { content: '📄 '; }
+
+    .q { margin: 10px 0; padding-left: 46px; position: relative; }
+    .q b.n { position: absolute; left: 0; top: 0; color: #2b6cb0; }
+    .part-extra .q b.n { color: #805ad5; }
+
+    code { background: #edf2f7; padding: 1px 7px; border-radius: 3px;
+           font-family: 'Courier New', monospace; font-size: 0.92em; color: #2d3748; }
+
+    footer { text-align: center; font-size: 0.85rem; color: #a0aec0;
+             margin-top: 30px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
+
+    @media (max-width: 640px) {
+      body { padding: 16px; font-size: 16px; }
+      header { padding: 22px 20px; }
+      header h1 { font-size: 1.4rem; }
+      .card { padding: 18px 16px; }
+      .rule { flex-direction: column; gap: 8px; }
+      .table-wrap { overflow-x: auto; }
+      th, td { padding: 7px 6px; }
+      th.c, td.c { width: auto; }
+    }
+    @media print {
+      @page { margin: 1.2cm; }
+      body { background: white; padding: 0; font-size: 10pt; line-height: 1.4; }
+      .page { max-width: none; }
+      header { padding: 12px 20px; margin-bottom: 10px; }
+      header, th, .part-num, .doc, .info-box, .rule, .rule .k, .ok, .no, .ports span
+        { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .card { box-shadow: none; border: 1px solid #cbd5e0; padding: 10px 16px; margin-bottom: 10px;
+              break-inside: avoid; }
+      th, td { padding: 4px 8px; }
+      .rule, .doc, .info-box { padding: 6px 12px; margin: 6px 0; }
+      footer { margin-top: 10px; padding-top: 6px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>ACL su tre router: uffici, stabilimento e CED</h1>
+    <p>La rete dell'azienda funziona già. Tocca a voi decidere chi può parlare con chi.</p>
+    <span class="badge">5ª ITT · Sistemi e Reti</span>
+    <span class="badge">⏱ 1 ora</span>
+    <span class="badge">Packet Tracer · file <strong>ACL_Azienda.pkt</strong></span>
+  </header>
+
+  <!-- ================= LA RETE ================= -->
+  <section class="card">
+    <h2>La rete</h2>
+    <p>Indirizzi e routing sono già configurati e tutti raggiungono tutti. Non modificarli: aggiungi solo le ACL.</p>
+
+    <svg class="topo" viewBox="0 0 860 340" role="img" aria-label="Topologia: R-UFFICI con le reti Amministrazione e Commerciale, R-STABILIMENTO con Produzione e Ospiti, entrambi collegati a R-CED che serve la rete dei server">
+      <style>
+        .ln { stroke: #4a5568; stroke-width: 2.5; }
+        .pl { font: 600 13px 'Courier New', monospace; fill: #2d3748;
+              paint-order: stroke; stroke: white; stroke-width: 4px; }
+        .rn { font: 700 12px 'Segoe UI', Verdana, sans-serif; fill: white; }
+        .bn { font: 700 15px 'Segoe UI', Verdana, sans-serif; fill: #1a202c; }
+        .ba { font: 13px 'Courier New', monospace; fill: #2d3748; }
+        .bs { font: 12px 'Segoe UI', Verdana, sans-serif; fill: #4a5568; }
+        .wn { font: 13px 'Courier New', monospace; fill: #2d3748;
+              paint-order: stroke; stroke: white; stroke-width: 4px; }
+      </style>
+      <!-- collegamenti -->
+      <line class="ln" x1="430" y1="128" x2="430" y2="80"/>
+      <line class="ln" x1="215" y1="200" x2="430" y2="128"/>
+      <line class="ln" x1="645" y1="200" x2="430" y2="128"/>
+      <line class="ln" x1="215" y1="200" x2="110" y2="268"/>
+      <line class="ln" x1="215" y1="200" x2="320" y2="268"/>
+      <line class="ln" x1="645" y1="200" x2="540" y2="268"/>
+      <line class="ln" x1="645" y1="200" x2="750" y2="268"/>
+
+      <!-- etichette porte -->
+      <text class="pl" x="440" y="96">G0/0</text>
+      <text class="pl" x="362" y="134" text-anchor="end">G0/1</text>
+      <text class="pl" x="498" y="134">G0/2</text>
+      <text class="pl" x="262" y="172">G0/2</text>
+      <text class="pl" x="598" y="172" text-anchor="end">G0/2</text>
+      <text class="pl" x="150" y="248" text-anchor="end">G0/0</text>
+      <text class="pl" x="280" y="248">G0/1</text>
+      <text class="pl" x="580" y="248" text-anchor="end">G0/0</text>
+      <text class="pl" x="710" y="248">G0/1</text>
+      <text class="wn" x="300" y="150" text-anchor="end">10.0.0.0/30</text>
+      <text class="wn" x="560" y="150">10.0.0.4/30</text>
+
+      <!-- router -->
+      <rect x="370" y="108" width="120" height="40" rx="20" fill="#2b6cb0"/>
+      <text class="rn" x="430" y="132" text-anchor="middle">R-CED</text>
+      <rect x="155" y="180" width="120" height="40" rx="20" fill="#2b6cb0"/>
+      <text class="rn" x="215" y="204" text-anchor="middle">R-UFFICI</text>
+      <rect x="575" y="180" width="140" height="40" rx="20" fill="#2b6cb0"/>
+      <text class="rn" x="645" y="204" text-anchor="middle">R-STABILIMENTO</text>
+
+      <!-- reti -->
+      <g stroke-width="2">
+        <rect x="300" y="6" width="260" height="74" rx="8" fill="#faf5ff" stroke="#d6bcfa"/>
+        <rect x="20" y="268" width="180" height="66" rx="8" fill="#ebf8ff" stroke="#90cdf4"/>
+        <rect x="230" y="268" width="180" height="66" rx="8" fill="#ebf8ff" stroke="#90cdf4"/>
+        <rect x="450" y="268" width="180" height="66" rx="8" fill="#fffaf0" stroke="#fbd38d"/>
+        <rect x="660" y="268" width="180" height="66" rx="8" fill="#fffaf0" stroke="#fbd38d"/>
+      </g>
+      <text class="bn" x="430" y="28" text-anchor="middle">SERVER</text>
+      <text class="ba" x="430" y="47" text-anchor="middle">192.168.50.0/24</text>
+      <text class="bs" x="430" y="68" text-anchor="middle">SRV-WEB: .10 (web) · SRV-FILE: .20 (FTP)</text>
+      <text class="bn" x="110" y="292" text-anchor="middle">AMMINISTRAZIONE</text>
+      <text class="ba" x="110" y="311" text-anchor="middle">192.168.10.0/24</text>
+      <text class="bs" x="110" y="327" text-anchor="middle">2 PC</text>
+      <text class="bn" x="320" y="292" text-anchor="middle">COMMERCIALE</text>
+      <text class="ba" x="320" y="311" text-anchor="middle">192.168.20.0/24</text>
+      <text class="bs" x="320" y="327" text-anchor="middle">2 PC</text>
+      <text class="bn" x="540" y="292" text-anchor="middle">PRODUZIONE</text>
+      <text class="ba" x="540" y="311" text-anchor="middle">192.168.30.0/24</text>
+      <text class="bs" x="540" y="327" text-anchor="middle">2 PC</text>
+      <text class="bn" x="750" y="292" text-anchor="middle">OSPITI</text>
+      <text class="ba" x="750" y="311" text-anchor="middle">192.168.40.0/24</text>
+      <text class="bs" x="750" y="327" text-anchor="middle">1 PC</text>
+    </svg>
+  </section>
+
+  <!-- ================= REGOLE ================= -->
+  <section class="card">
+    <h2><span class="part-num">1</span>Le regole</h2>
+    <div class="rule std">
+      <span class="k">ACL<br>standard</span>
+      <span class="t">Il reparto <strong>PRODUZIONE</strong> non deve raggiungere la rete dell'<strong>AMMINISTRAZIONE</strong>.</span>
+    </div>
+    <div class="rule ext">
+      <span class="k">ACL<br>estesa</span>
+      <span class="t">Gli <strong>OSPITI</strong> possono usare solo il sito di <strong>SRV-WEB</strong> in <strong>HTTP (TCP, porta 80)</strong>. Tutto il resto, verso qualsiasi rete, è bloccato: anche HTTPS e ping.</span>
+    </div>
+    <div class="rule ext">
+      <span class="k">ACL<br>estesa</span>
+      <span class="t">L'<strong>FTP (TCP, porta 21)</strong> di <strong>SRV-FILE</strong> è riservato all'<strong>AMMINISTRAZIONE</strong>: nessun'altra rete lo può usare.</span>
+    </div>
+    <p>Protocolli e porte da usare nelle ACL estese:</p>
+    <div class="ports">
+      <span>HTTP → <code>tcp</code> porta <code>80</code></span>
+      <span>HTTPS → <code>tcp</code> porta <code>443</code></span>
+      <span>FTP → <code>tcp</code> porta <code>21</code></span>
+      <span>ping → <code>icmp</code></span>
+    </div>
+    <p>Tutto il resto deve continuare a funzionare. Router, interfaccia e verso di ogni ACL li scegli tu.</p>
+  </section>
+
+  <!-- ================= COLLAUDO ================= -->
+  <section class="card">
+    <h2><span class="part-num">2</span>Collaudo</h2>
+    <p>A ACL applicate, queste prove devono dare questo risultato:</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Prova</th><th class="c">da AMMINI&shy;STRAZIONE</th><th class="c">da COMMER&shy;CIALE</th><th class="c">da PRODU&shy;ZIONE</th><th class="c">da OSPITI</th></tr>
+      <tr><td>ping a un PC dell'amministrazione</td><td class="c"><span class="na">—</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+      <tr><td>ping a un PC del commerciale</td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="na">—</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+      <tr><td>sito web <code>http://192.168.50.10</code></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td></tr>
+      <tr><td>sito web <code>https://192.168.50.10</code></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+      <tr><td>ping a SRV-WEB</td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+      <tr><td><code>ftp 192.168.50.20</code> (utente e password: <code>cisco</code>)</td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+    </table>
+    </div>
+  </section>
+
+  <!-- ================= DOMANDE ================= -->
+  <section class="card">
+    <h2><span class="part-num">3</span>Domande</h2>
+    <div class="doc">
+      <div class="t">Nel Documento Google <code>Cognome_Nome_ACL_Azienda</code> — rispondi in 2-3 righe</div>
+      <p class="q"><b class="n">D1</b> Su quale router, interfaccia e verso hai messo ciascuna ACL? Perché proprio lì?</p>
+      <p class="q"><b class="n">D2</b> Prova un ping dall'amministrazione a un PC della produzione. Funziona? Perché?</p>
+      <p class="q"><b class="n">D3</b> Il ping dell'ospite verso SRV-WEB viene bloccato. Quale riga dell'ACL lo ferma? La trovi in <code>show access-lists</code>?</p>
+    </div>
+  </section>
+
+  <!-- ================= EXTRA ================= -->
+  <section class="card part-extra">
+    <h2><span class="part-num">★</span>Se hai finito</h2>
+    <p class="q"><b class="n">E1</b> Cambio di programma: anche il <strong>commerciale</strong> deve poter usare l'FTP di SRV-FILE. Modifica l'ACL della terza regola <strong>senza cancellarla</strong>: ti servono i numeri di sequenza di <code>show access-lists</code>.</p>
+    <p class="q"><b class="n">E2</b> Ci si può collegare in <strong>Telnet (TCP, porta 23)</strong> a R-CED (password <code>cisco</code>): prova da un PC. Fai in modo che possa entrare <strong>solo l'amministrazione</strong>.</p>
+  </section>
+
+  <div class="info-box">
+    <strong>Consegna su Classroom:</strong> il file <code>Cognome_Nome_ACL_Azienda.pkt</code> e il Documento Google <code>Cognome_Nome_ACL_Azienda</code>.
+  </div>
+
+  <footer>Sistemi e Reti · classe 5ª ITT · Esercizio sulle ACL con tre router</footer>
+</div>
+</body>
+</html>
