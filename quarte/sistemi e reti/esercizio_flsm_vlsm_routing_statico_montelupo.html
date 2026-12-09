@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monte Lupo — FLSM, VLSM e routing statico</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Verdana, Arial, sans-serif;
+      background: #f0f4f8; color: #1a202c;
+      padding: 30px 20px; font-size: 17px; line-height: 1.7;
+    }
+    .page { max-width: 900px; margin: 0 auto; }
+
+    header {
+      background: linear-gradient(135deg, #1a365d, #2b6cb0);
+      color: white; border-radius: 10px;
+      padding: 28px 34px; margin-bottom: 26px;
+    }
+    header h1 { font-size: 1.75rem; margin-bottom: 6px; line-height: 1.3; }
+    header p  { font-size: 1rem; opacity: 0.92; }
+    .badge {
+      display: inline-block; background: rgba(255,255,255,0.2);
+      border-radius: 20px; padding: 3px 14px;
+      font-size: 0.85rem; margin-top: 12px; margin-right: 5px;
+    }
+
+    .card {
+      background: white; border-radius: 10px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.1);
+      padding: 24px 30px; margin-bottom: 22px;
+    }
+    .card h2 {
+      font-size: 1.28rem; color: #2b6cb0;
+      border-left: 5px solid #2b6cb0;
+      padding-left: 12px; margin-bottom: 14px; line-height: 1.35;
+    }
+    .card h3 { font-size: 1.05rem; color: #2c5282; margin: 18px 0 4px; }
+    .card p { margin: 8px 0; }
+    .part-num {
+      display: inline-block; background: #2b6cb0; color: white;
+      width: 36px; height: 36px; border-radius: 50%;
+      text-align: center; line-height: 36px; font-size: 1.05rem;
+      font-weight: 700; margin-right: 10px; vertical-align: middle;
+    }
+    .tag {
+      display: inline-block; border-radius: 4px; padding: 1px 9px;
+      font-size: 0.8rem; font-weight: bold; margin-left: 6px; vertical-align: middle;
+      background: #edf2f7; color: #4a5568;
+    }
+
+    svg.topo { width: 100%; height: auto; display: block; margin: 6px 0 4px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; margin-top: 8px; }
+    th { background: #2b6cb0; color: white; padding: 9px 12px; text-align: left; font-weight: 600; }
+    td { padding: 9px 12px; border-bottom: 1px solid #e2e8f0; }
+    tr:nth-child(even) td { background: #f7fafc; }
+    td.num { font-weight: 700; text-align: center; }
+
+    .info-box { background: #ebf8ff; border-left: 5px solid #3182ce; border-radius: 5px;
+                padding: 12px 18px; margin: 14px 0; }
+    .tip-box  { background: #f0fff4; border-left: 5px solid #38a169; border-radius: 5px;
+                padding: 12px 18px; margin: 14px 0; }
+    .info-box ul, .tip-box ul { margin-left: 20px; }
+
+
+    .check {
+      background: #f0fff4; border: 2px solid #38a169; border-radius: 8px;
+      padding: 14px 20px; margin-top: 16px;
+    }
+    .check .title { font-weight: 700; color: #22543d; margin-bottom: 6px; }
+    .check ul { list-style: none; }
+    .check li { padding: 4px 0 4px 30px; position: relative; }
+    .check li::before { content: '✓'; position: absolute; left: 4px; top: 4px;
+                        color: #38a169; font-weight: 700; }
+
+
+    code { background: #edf2f7; padding: 1px 7px; border-radius: 3px;
+           font-family: 'Courier New', monospace; font-size: 0.92em; color: #2d3748; }
+
+    footer { text-align: center; font-size: 0.85rem; color: #a0aec0;
+             margin-top: 30px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
+
+    @media (max-width: 640px) {
+      body { padding: 16px; font-size: 16px; }
+      header { padding: 22px 20px; }
+      header h1 { font-size: 1.4rem; }
+      .card { padding: 18px 16px; }
+      th, td { padding: 7px 8px; }
+    }
+    @media print {
+      @page { margin: 1.2cm; }
+      body { background: white; padding: 0; font-size: 10pt; line-height: 1.4; }
+      .page { max-width: none; }
+      header { background: #1a365d !important; padding: 12px 20px; margin-bottom: 10px;
+               -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .card { box-shadow: none; border: 1px solid #cbd5e0; padding: 10px 16px; margin-bottom: 10px;
+              break-inside: avoid; }
+      th, td { padding: 4px 8px; }
+      th, .part-num, .check, .info-box, .tip-box
+        { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .info-box, .tip-box { padding: 6px 12px; margin: 6px 0; }
+      .check { padding: 6px 12px; margin-top: 8px; }
+      footer { margin-top: 10px; padding-top: 6px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>Monte Lupo: tre stazioni, una funivia</h1>
+    <p>Dividi gli indirizzi con sottoreti fisse e variabili, poi fai parlare i tre router con le rotte statiche.</p>
+    <span class="badge">4ª ITT · Sistemi e Reti</span>
+    <span class="badge">⏱ 2 ore</span>
+    <span class="badge">Packet Tracer</span>
+    <span class="badge">FLSM · VLSM · rotte statiche</span>
+  </header>
+
+  <!-- ================= LA RETE ================= -->
+  <section class="card">
+    <h2>La rete</h2>
+    <p>Il comprensorio sciistico di Monte Lupo ha tre stazioni lungo la funivia: <strong>Valle</strong> (router R1),
+       <strong>Intermedia</strong> (R2) e <strong>Vetta</strong> (R3), collegate in catena.
+       Il gestore ha due blocchi di indirizzi: <code>192.168.150.0/24</code> per le LAN e
+       <code>172.16.1.0/28</code> per i collegamenti tra i router.</p>
+
+    <svg class="topo" viewBox="0 0 860 345" role="img" aria-label="Topologia: R1 Valle con Biglietteria e Noleggio, R2 Intermedia con Rifugio, R3 Vetta con Ristorante e Webcam; R1, R2 e R3 collegati in catena">
+      <style>
+        .site { stroke-width: 2; stroke-dasharray: 7 5; }
+        .ln { stroke: #4a5568; stroke-width: 2.5; }
+        .pl { font: 600 13px 'Courier New', monospace; fill: #2d3748;
+              paint-order: stroke; stroke: white; stroke-width: 4px; }
+        .dev { font: 700 15px 'Segoe UI', Verdana, sans-serif; fill: white; }
+        .lan { font: 700 15px 'Segoe UI', Verdana, sans-serif; fill: #1a202c; }
+        .hst { font: 13px 'Segoe UI', Verdana, sans-serif; fill: #4a5568; }
+        .lk  { font: 13px 'Segoe UI', Verdana, sans-serif; fill: #4a5568;
+               paint-order: stroke; stroke: white; stroke-width: 5px; }
+        .sl  { font: 700 13px 'Segoe UI', Verdana, sans-serif; letter-spacing: 1px; }
+      </style>
+      <!-- stazioni -->
+      <rect class="site" x="10"  y="8" width="330" height="330" rx="12" fill="#ebf8ff" stroke="#90cdf4"/>
+      <rect class="site" x="355" y="8" width="150" height="330" rx="12" fill="#f0fff4" stroke="#9ae6b4"/>
+      <rect class="site" x="520" y="8" width="330" height="330" rx="12" fill="#faf5ff" stroke="#d6bcfa"/>
+      <text class="sl" x="26"  y="32" fill="#2b6cb0">VALLE</text>
+      <text class="sl" x="430" y="32" fill="#2f855a" text-anchor="middle">INTERMEDIA</text>
+      <text class="sl" x="834" y="32" fill="#805ad5" text-anchor="end">VETTA</text>
+
+      <!-- collegamenti tra router (la funivia sale) -->
+      <line class="ln" x1="175" y1="118" x2="430" y2="92"/>
+      <line class="ln" x1="430" y1="92"  x2="685" y2="66"/>
+      <!-- router → switch -->
+      <line class="ln" x1="175" y1="118" x2="95"  y2="180"/>
+      <line class="ln" x1="175" y1="118" x2="255" y2="180"/>
+      <line class="ln" x1="430" y1="92"  x2="430" y2="180"/>
+      <line class="ln" x1="685" y1="66"  x2="605" y2="180"/>
+      <line class="ln" x1="685" y1="66"  x2="765" y2="180"/>
+      <!-- switch → PC -->
+      <g class="ln">
+        <line x1="95"  y1="210" x2="55"  y2="255"/><line x1="95"  y1="210" x2="135" y2="255"/>
+        <line x1="255" y1="210" x2="215" y2="255"/><line x1="255" y1="210" x2="295" y2="255"/>
+        <line x1="430" y1="210" x2="390" y2="255"/><line x1="430" y1="210" x2="470" y2="255"/>
+        <line x1="605" y1="210" x2="565" y2="255"/><line x1="605" y1="210" x2="645" y2="255"/>
+        <line x1="765" y1="210" x2="725" y2="255"/><line x1="765" y1="210" x2="805" y2="255"/>
+      </g>
+
+      <!-- porte -->
+      <text class="pl" x="124" y="150" text-anchor="end">G0/0</text>
+      <text class="pl" x="226" y="150">G0/1</text>
+      <text class="pl" x="206" y="104">G0/2</text>
+      <text class="pl" x="398" y="84"  text-anchor="end">G0/1</text>
+      <text class="pl" x="462" y="78">G0/2</text>
+      <text class="pl" x="438" y="140">G0/0</text>
+      <text class="pl" x="652" y="56"  text-anchor="end">G0/2</text>
+      <text class="pl" x="636" y="132" text-anchor="end">G0/0</text>
+      <text class="pl" x="734" y="132">G0/1</text>
+      <text class="lk" x="272" y="128" text-anchor="middle">collegamento · 2 host</text>
+      <text class="lk" x="584" y="102" text-anchor="middle">collegamento · 2 host</text>
+
+      <!-- router -->
+      <circle cx="175" cy="118" r="26" fill="#2b6cb0"/>
+      <text class="dev" x="175" y="123" text-anchor="middle">R1</text>
+      <circle cx="430" cy="92" r="26" fill="#2b6cb0"/>
+      <text class="dev" x="430" y="97" text-anchor="middle">R2</text>
+      <circle cx="685" cy="66" r="26" fill="#2b6cb0"/>
+      <text class="dev" x="685" y="71" text-anchor="middle">R3</text>
+
+      <!-- switch -->
+      <g>
+        <rect x="63"  y="180" width="64" height="30" rx="5" fill="#319795"/>
+        <text class="dev" x="95"  y="201" text-anchor="middle">SW</text>
+        <rect x="223" y="180" width="64" height="30" rx="5" fill="#319795"/>
+        <text class="dev" x="255" y="201" text-anchor="middle">SW</text>
+        <rect x="398" y="180" width="64" height="30" rx="5" fill="#319795"/>
+        <text class="dev" x="430" y="201" text-anchor="middle">SW</text>
+        <rect x="573" y="180" width="64" height="30" rx="5" fill="#319795"/>
+        <text class="dev" x="605" y="201" text-anchor="middle">SW</text>
+        <rect x="733" y="180" width="64" height="30" rx="5" fill="#319795"/>
+        <text class="dev" x="765" y="201" text-anchor="middle">SW</text>
+      </g>
+
+      <!-- PC -->
+      <g fill="white" stroke="#4a5568" stroke-width="2">
+        <rect x="38"  y="255" width="34" height="24" rx="3"/><rect x="118" y="255" width="34" height="24" rx="3"/>
+        <rect x="198" y="255" width="34" height="24" rx="3"/><rect x="278" y="255" width="34" height="24" rx="3"/>
+        <rect x="373" y="255" width="34" height="24" rx="3"/><rect x="453" y="255" width="34" height="24" rx="3"/>
+        <rect x="548" y="255" width="34" height="24" rx="3"/><rect x="628" y="255" width="34" height="24" rx="3"/>
+        <rect x="708" y="255" width="34" height="24" rx="3"/><rect x="788" y="255" width="34" height="24" rx="3"/>
+      </g>
+      <g stroke="#4a5568" stroke-width="2">
+        <line x1="47"  y1="283" x2="63"  y2="283"/><line x1="127" y1="283" x2="143" y2="283"/>
+        <line x1="207" y1="283" x2="223" y2="283"/><line x1="287" y1="283" x2="303" y2="283"/>
+        <line x1="382" y1="283" x2="398" y2="283"/><line x1="462" y1="283" x2="478" y2="283"/>
+        <line x1="557" y1="283" x2="573" y2="283"/><line x1="637" y1="283" x2="653" y2="283"/>
+        <line x1="717" y1="283" x2="733" y2="283"/><line x1="797" y1="283" x2="813" y2="283"/>
+      </g>
+
+      <!-- nomi delle reti -->
+      <text class="lan" x="95"  y="310" text-anchor="middle">Biglietteria</text>
+      <text class="hst" x="95"  y="328" text-anchor="middle">58 host</text>
+      <text class="lan" x="255" y="310" text-anchor="middle">Noleggio</text>
+      <text class="hst" x="255" y="328" text-anchor="middle">25 host</text>
+      <text class="lan" x="430" y="310" text-anchor="middle">Rifugio</text>
+      <text class="hst" x="430" y="328" text-anchor="middle">100 host</text>
+      <text class="lan" x="605" y="310" text-anchor="middle">Ristorante</text>
+      <text class="hst" x="605" y="328" text-anchor="middle">12 host</text>
+      <text class="lan" x="765" y="310" text-anchor="middle">Webcam</text>
+      <text class="hst" x="765" y="328" text-anchor="middle">5 host</text>
+    </svg>
+
+    <table>
+      <tr><th>Rete</th><th>Stazione</th><th>Porta del router</th><th>Host (router compreso)</th></tr>
+      <tr><td>Biglietteria</td><td>Valle</td><td>R1 G0/0</td><td class="num">58</td></tr>
+      <tr><td>Noleggio</td><td>Valle</td><td>R1 G0/1</td><td class="num">25</td></tr>
+      <tr><td>Rifugio (Wi-Fi ospiti)</td><td>Intermedia</td><td>R2 G0/0</td><td class="num">100</td></tr>
+      <tr><td>Ristorante</td><td>Vetta</td><td>R3 G0/0</td><td class="num">12</td></tr>
+      <tr><td>Webcam e meteo</td><td>Vetta</td><td>R3 G0/1</td><td class="num">5</td></tr>
+      <tr><td>Collegamento R1–R2</td><td>—</td><td>R1 G0/2 – R2 G0/1</td><td class="num">2</td></tr>
+      <tr><td>Collegamento R2–R3</td><td>—</td><td>R2 G0/2 – R3 G0/2</td><td class="num">2</td></tr>
+    </table>
+  </section>
+
+  <!-- ================= PARTE 1 ================= -->
+  <section class="card">
+    <h2><span class="part-num">1</span>Piano di indirizzamento <span class="tag">35 min</span></h2>
+
+    <h3>A · Collegamenti: sottoreti fisse (FLSM)</h3>
+    <p>Dividi <code>172.16.1.0/28</code> in <strong>4 sottoreti di uguale dimensione</strong>.
+       R1–R2 usa la prima, R2–R3 la seconda; le altre due restano di riserva.</p>
+
+    <h3>B · LAN: sottoreti variabili (VLSM)</h3>
+    <p>Dividi <code>192.168.150.0/24</code> tra le cinque LAN: a ognuna la sottorete più piccola che la contiene.</p>
+  </section>
+
+  <!-- ================= PARTE 2 ================= -->
+  <section class="card">
+    <h2><span class="part-num">2</span>Indirizzi in Packet Tracer <span class="tag">35 min</span></h2>
+    <p>Apri <code>MonteLupo.pkt</code> (su Classroom): router <strong>2911</strong>, switch <strong>2960</strong>, PC e cavi
+       ci sono già, ma nessun dispositivo è configurato. Salvalo subito come <code>Cognome_Nome_MonteLupo.pkt</code>,
+       poi configura router e PC secondo il tuo piano.</p>
+    <div class="check">
+      <div class="title">Controlla prima di andare avanti</div>
+      <ul>
+        <li>Ogni PC fa <code>ping</code> al proprio gateway.</li>
+        <li>Un PC della Biglietteria fa <code>ping</code> a un PC del Noleggio (stesso router).</li>
+        <li>Un PC della Biglietteria fa <code>ping</code> a R2 sul collegamento R1–R2: <strong>non</strong> risponde, è normale: manca ancora il routing.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ================= PARTE 3 ================= -->
+  <section class="card">
+    <h2><span class="part-num">3</span>Tabelle di routing e rotte statiche <span class="tag">35 min</span></h2>
+    <p>Configura le rotte statiche sui tre router dalla scheda <strong>Config</strong>: ogni router deve conoscere tutte le reti.</p>
+    <div class="check">
+      <div class="title">Controlla</div>
+      <ul>
+        <li>Nella tabella di routing di ogni router in Packet Tracer compaiono tutte e sette le reti.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ================= PARTE 4 ================= -->
+  <section class="card">
+    <h2><span class="part-num">4</span>Collaudo <span class="tag">15 min</span></h2>
+    <div class="check">
+      <div class="title">Deve funzionare</div>
+      <ul>
+        <li>Ogni PC fa <code>ping</code> a un PC di ciascuna delle altre quattro LAN.</li>
+        <li><code>tracert</code> da un PC delle Webcam a un PC della Biglietteria: attraversa i tre router.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="info-box">
+    <strong>Consegna su Classroom:</strong> solo il file <code>Cognome_Nome_MonteLupo.pkt</code>.
+  </div>
+
+  <footer>Sistemi e Reti · classe 4ª ITT · Esercizio FLSM, VLSM e routing statico</footer>
+</div>
+</body>
+</html>
