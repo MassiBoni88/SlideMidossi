@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ACL su due router: Hotel Belvedere</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Verdana, Arial, sans-serif;
+      background: #f0f4f8; color: #1a202c;
+      padding: 30px 20px; font-size: 17px; line-height: 1.7;
+    }
+    .page { max-width: 900px; margin: 0 auto; }
+
+    header {
+      background: linear-gradient(135deg, #1a365d, #2b6cb0);
+      color: white; border-radius: 10px;
+      padding: 28px 34px; margin-bottom: 26px;
+    }
+    header h1 { font-size: 1.75rem; margin-bottom: 6px; line-height: 1.3; }
+    header p  { font-size: 1rem; opacity: 0.92; }
+    .badge {
+      display: inline-block; background: rgba(255,255,255,0.2);
+      border-radius: 20px; padding: 3px 14px;
+      font-size: 0.85rem; margin-top: 12px; margin-right: 5px;
+    }
+
+    .card {
+      background: white; border-radius: 10px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.1);
+      padding: 24px 30px; margin-bottom: 22px;
+    }
+    .card h2 {
+      font-size: 1.28rem; color: #2b6cb0;
+      border-left: 5px solid #2b6cb0;
+      padding-left: 12px; margin-bottom: 14px; line-height: 1.35;
+    }
+    .card p { margin: 8px 0; }
+    .part-num {
+      display: inline-block; background: #2b6cb0; color: white;
+      width: 36px; height: 36px; border-radius: 50%;
+      text-align: center; line-height: 36px; font-size: 1.05rem;
+      font-weight: 700; margin-right: 10px; vertical-align: middle;
+    }
+    .part-extra .part-num { background: #805ad5; }
+    .part-extra h2 { color: #805ad5; border-left-color: #805ad5; }
+
+    svg.topo { width: 100%; height: auto; display: block; margin: 8px 0 4px; }
+
+    /* le regole */
+    .rule { border: 2px solid #90cdf4; background: #f7fbff; border-radius: 8px;
+            padding: 14px 18px; margin: 12px 0;
+            display: flex; gap: 16px; align-items: flex-start; }
+    .rule .k { flex-shrink: 0; font-weight: 700; font-size: 0.85rem; border-radius: 6px;
+               padding: 4px 10px; text-align: center; line-height: 1.3; min-width: 84px;
+               background: #2b6cb0; color: white; }
+    .rule .t { font-size: 1.05rem; }
+    .task { background: #fffaf0; border-left: 5px solid #dd6b20; border-radius: 5px;
+            padding: 12px 18px; margin: 16px 0 8px; }
+    .table-note { font-size: 0.88rem; color: #4a5568; margin-top: 6px; }
+
+    .ports { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
+    .ports span { background: #edf2f7; border: 1px solid #cbd5e0; border-radius: 6px;
+                  padding: 2px 10px; font-size: 0.92rem; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; margin-top: 8px; }
+    th { background: #2b6cb0; color: white; padding: 9px 12px; text-align: left; font-weight: 600; }
+    th.c, td.c { text-align: center; width: 112px; }
+    th.c { font-size: 0.82rem; line-height: 1.25; }
+    td { padding: 8px 12px; border-bottom: 1px solid #e2e8f0; }
+    tr:nth-child(even) td { background: #f7fafc; }
+    .ok, .no { display: inline-block; font-weight: 700; border-radius: 4px; padding: 0 10px; font-size: 0.88rem; }
+    .ok { background: #c6f6d5; color: #22543d; }
+    .no { background: #fed7d7; color: #9b2c2c; }
+    .na { color: #a0aec0; font-weight: 700; }
+
+    .info-box { background: #ebf8ff; border-left: 5px solid #3182ce; border-radius: 5px;
+                padding: 12px 18px; margin: 14px 0; }
+
+    .doc {
+      background: #f8faff; border: 1px solid #c3dafe; border-left: 5px solid #4285f4;
+      border-radius: 6px; padding: 12px 18px; margin: 14px 0;
+    }
+    .doc .t { font-weight: 700; color: #1a56c4; margin-bottom: 4px; }
+    .doc .t::before { content: '📄 '; }
+
+    .q { margin: 10px 0; padding-left: 46px; position: relative; }
+    .q b.n { position: absolute; left: 0; top: 0; color: #2b6cb0; }
+    .part-extra .q b.n { color: #805ad5; }
+
+    code { background: #edf2f7; padding: 1px 7px; border-radius: 3px;
+           font-family: 'Courier New', monospace; font-size: 0.92em; color: #2d3748; }
+
+    footer { text-align: center; font-size: 0.85rem; color: #a0aec0;
+             margin-top: 30px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
+
+    @media (max-width: 640px) {
+      body { padding: 16px; font-size: 16px; }
+      header { padding: 22px 20px; }
+      header h1 { font-size: 1.4rem; }
+      .card { padding: 18px 16px; }
+      .rule { flex-direction: column; gap: 8px; }
+      .table-wrap { overflow-x: auto; }
+      th, td { padding: 7px 6px; }
+      th.c, td.c { width: auto; }
+    }
+    @media print {
+      @page { margin: 1.2cm; }
+      body { background: white; padding: 0; font-size: 10pt; line-height: 1.4; }
+      .page { max-width: none; }
+      header { padding: 12px 20px; margin-bottom: 10px; }
+      header, th, .part-num, .doc, .info-box, .task, .rule, .rule .k, .ok, .no, .ports span
+        { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .card { box-shadow: none; border: 1px solid #cbd5e0; padding: 10px 16px; margin-bottom: 10px;
+              break-inside: avoid; }
+      th, td { padding: 4px 8px; }
+      .rule, .doc, .info-box, .task { padding: 6px 12px; margin: 6px 0; }
+      footer { margin-top: 10px; padding-top: 6px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>ACL su due router: Hotel Belvedere</h1>
+    <p>La rete dell'hotel funziona già. Tocca a voi decidere quali ACL usare, in che ordine e dove.</p>
+    <span class="badge">5ª ITT · Sistemi e Reti</span>
+    <span class="badge">⏱ 1 ora</span>
+    <span class="badge">Packet Tracer · file <strong>ACL_Hotel.pkt</strong></span>
+  </header>
+
+  <!-- ================= LA RETE ================= -->
+  <section class="card">
+    <h2>La rete</h2>
+    <p>Indirizzi, routing e DNS sono già configurati e tutti raggiungono tutti. Non modificarli: aggiungi solo le ACL.</p>
+
+    <svg class="topo" viewBox="0 0 860 330" role="img" aria-label="Topologia: R-HALL con le reti Reception e Camere, collegato a R-SERVIZI con le reti Server e Direzione">
+      <style>
+        .ln { stroke: #4a5568; stroke-width: 2.5; }
+        .pl { font: 600 13px 'Courier New', monospace; fill: #2d3748;
+              paint-order: stroke; stroke: white; stroke-width: 4px; }
+        .rn { font: 700 12px 'Segoe UI', Verdana, sans-serif; fill: white; }
+        .bn { font: 700 15px 'Segoe UI', Verdana, sans-serif; fill: #1a202c; }
+        .ba { font: 13px 'Courier New', monospace; fill: #2d3748; }
+        .bs { font: 12px 'Segoe UI', Verdana, sans-serif; fill: #4a5568; }
+        .wn { font: 13px 'Courier New', monospace; fill: #2d3748;
+              paint-order: stroke; stroke: white; stroke-width: 4px; }
+      </style>
+      <!-- collegamenti -->
+      <line class="ln" x1="245" y1="154" x2="640" y2="154"/>
+      <line class="ln" x1="245" y1="154" x2="130" y2="236"/>
+      <line class="ln" x1="245" y1="154" x2="360" y2="236"/>
+      <line class="ln" x1="640" y1="154" x2="640" y2="90"/>
+      <line class="ln" x1="640" y1="154" x2="640" y2="236"/>
+
+      <!-- etichette porte -->
+      <text class="pl" x="170" y="198" text-anchor="end">G0/0</text>
+      <text class="pl" x="340" y="216">G0/1</text>
+      <text class="pl" x="314" y="178">G0/2</text>
+      <text class="pl" x="564" y="178" text-anchor="end">G0/2</text>
+      <text class="pl" x="650" y="118">G0/0</text>
+      <text class="pl" x="650" y="210">G0/1</text>
+      <text class="wn" x="440" y="144" text-anchor="middle">10.0.0.0/30</text>
+      <text class="wn" x="314" y="144">.1</text>
+      <text class="wn" x="564" y="144" text-anchor="end">.2</text>
+
+      <!-- router -->
+      <rect x="185" y="134" width="120" height="40" rx="20" fill="#2b6cb0"/>
+      <text class="rn" x="245" y="158" text-anchor="middle">R-HALL</text>
+      <rect x="570" y="134" width="140" height="40" rx="20" fill="#2b6cb0"/>
+      <text class="rn" x="640" y="158" text-anchor="middle">R-SERVIZI</text>
+
+      <!-- reti -->
+      <g stroke-width="2">
+        <rect x="460" y="4" width="360" height="86" rx="8" fill="#faf5ff" stroke="#d6bcfa"/>
+        <rect x="10" y="236" width="240" height="88" rx="8" fill="#ebf8ff" stroke="#90cdf4"/>
+        <rect x="270" y="236" width="180" height="88" rx="8" fill="#ebf8ff" stroke="#90cdf4"/>
+        <rect x="550" y="236" width="180" height="88" rx="8" fill="#fffaf0" stroke="#fbd38d"/>
+      </g>
+      <text class="bn" x="640" y="25" text-anchor="middle">SERVER</text>
+      <text class="ba" x="640" y="44" text-anchor="middle">192.168.30.0/24</text>
+      <text class="bs" x="640" y="63" text-anchor="middle">SRV-WEB: .10 (www.hotelbelvedere.it)</text>
+      <text class="bs" x="640" y="80" text-anchor="middle">SRV-DNS: .20 (server DNS)</text>
+      <text class="bn" x="130" y="258" text-anchor="middle">RECEPTION</text>
+      <text class="ba" x="130" y="277" text-anchor="middle">192.168.10.0/24</text>
+      <text class="bs" x="130" y="296" text-anchor="middle">PC-REC1: .10 (capo ricevimento)</text>
+      <text class="bs" x="130" y="313" text-anchor="middle">PC-REC2: .11</text>
+      <text class="bn" x="360" y="258" text-anchor="middle">CAMERE</text>
+      <text class="ba" x="360" y="277" text-anchor="middle">192.168.20.0/24</text>
+      <text class="bs" x="360" y="296" text-anchor="middle">PC-CAMERA1: .11</text>
+      <text class="bs" x="360" y="313" text-anchor="middle">PC-CAMERA2: .12</text>
+      <text class="bn" x="640" y="258" text-anchor="middle">DIREZIONE</text>
+      <text class="ba" x="640" y="277" text-anchor="middle">192.168.40.0/24</text>
+      <text class="bs" x="640" y="296" text-anchor="middle">PC-DIR1: .11</text>
+      <text class="bs" x="640" y="313" text-anchor="middle">PC-DIR2: .12</text>
+    </svg>
+  </section>
+
+  <!-- ================= REGOLE ================= -->
+  <section class="card">
+    <h2><span class="part-num">1</span>Le regole</h2>
+    <div class="rule">
+      <span class="k">Regola 1</span>
+      <span class="t">La <strong>DIREZIONE</strong> non deve ricevere traffico dalle <strong>CAMERE</strong> né dalla <strong>RECEPTION</strong>. Fa eccezione il PC del <strong>capo ricevimento</strong> (192.168.10.10), che la deve poter raggiungere.</span>
+    </div>
+    <div class="rule">
+      <span class="k">Regola 2</span>
+      <span class="t">Dalle <strong>CAMERE</strong> verso la rete <strong>SERVER</strong> passa solo quello che serve per aprire il sito <code>www.hotelbelvedere.it</code> in <strong>HTTP</strong> e <strong>HTTPS</strong>. Tutto il resto verso quella rete è bloccato, anche il ping.</span>
+    </div>
+    <div class="rule">
+      <span class="k">Regola 3</span>
+      <span class="t">Ai <strong>due router</strong> ci si collega in <strong>Telnet</strong> solo dalla <strong>RECEPTION</strong>: dalle CAMERE e dalla DIREZIONE no. Usa solo ACL applicate alle interfacce, senza <code>line vty</code>.</span>
+    </div>
+
+    <div class="task">
+      <strong>Per ogni regola decidi tu:</strong> ACL standard o estesa, l'ordine delle righe, e su quale router, interfaccia e verso applicarla. Tutto il traffico non citato nelle regole deve continuare a passare.
+    </div>
+
+    <p>Protocolli e porte:</p>
+    <div class="ports">
+      <span>HTTP → <code>tcp</code> porta <code>80</code></span>
+      <span>HTTPS → <code>tcp</code> porta <code>443</code></span>
+      <span>DNS → <code>udp</code> porta <code>53</code></span>
+      <span>Telnet → <code>tcp</code> porta <code>23</code></span>
+      <span>ping → <code>icmp</code></span>
+    </div>
+  </section>
+
+  <!-- ================= COLLAUDO ================= -->
+  <section class="card">
+    <h2><span class="part-num">2</span>Collaudo</h2>
+    <p>A ACL applicate, queste prove devono dare questo risultato:</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Prova</th><th class="c">da PC-REC1 (capo)</th><th class="c">da PC-REC2</th><th class="c">dalle CAMERE</th><th class="c">dalla DIREZIONE</th></tr>
+      <tr><td>sito <code>http://www.hotelbelvedere.it</code></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td></tr>
+      <tr><td>sito <code>https://www.hotelbelvedere.it</code></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td></tr>
+      <tr><td>ping a SRV-WEB</td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="ok">✓ sì</span></td></tr>
+      <tr><td>ping a un PC della direzione</td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="na">—</span></td></tr>
+      <tr><td>ping a un PC delle camere</td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="na">—</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+      <tr><td><code>telnet 10.0.0.1</code> (R-HALL)</td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+      <tr><td><code>telnet 10.0.0.2</code> (R-SERVIZI)</td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+    </table>
+    </div>
+    <p class="table-note">Telnet: ✓ vuol dire che compare la richiesta <code>Password:</code> (la password è <code>cisco</code>).</p>
+  </section>
+
+  <!-- ================= DOMANDE ================= -->
+  <section class="card">
+    <h2><span class="part-num">3</span>Domande</h2>
+    <div class="doc">
+      <div class="t">Nel Documento Google <code>Cognome_Nome_ACL_Hotel</code> — rispondi in 2-3 righe</div>
+      <p class="q"><b class="n">D1</b> Per ogni regola: ACL standard o estesa? Su quale router, interfaccia e verso l'hai messa? Perché proprio lì?</p>
+      <p class="q"><b class="n">D2</b> Regola 1: cosa succede se la riga che riguarda il capo ricevimento la scrivi dopo quella che blocca la reception? Perché?</p>
+      <p class="q"><b class="n">D3</b> Dalle camere <code>http://192.168.30.10</code> funzionerebbe anche senza una delle righe che hai scritto, mentre <code>http://www.hotelbelvedere.it</code> no. Quale riga è e perché serve?</p>
+      <p class="q"><b class="n">D4</b> Dalla direzione il ping a un PC delle camere non funziona, anche se nessuna regola lo vieta. Perché?</p>
+    </div>
+  </section>
+
+  <!-- ================= EXTRA ================= -->
+  <section class="card part-extra">
+    <h2><span class="part-num">★</span>Se hai finito</h2>
+    <p class="q"><b class="n">E1</b> Rifai come ACL <strong>con nome</strong> quella che hai applicato all'interfaccia delle camere. Poi, <strong>senza cancellarla</strong>, aggiungi nel punto giusto una riga che permetta alle camere il ping verso SRV-WEB. Ti servono i numeri di sequenza di <code>show access-lists</code>.</p>
+  </section>
+
+  <div class="info-box">
+    <strong>Consegna su Classroom:</strong> il file <code>Cognome_Nome_ACL_Hotel.pkt</code> e il Documento Google <code>Cognome_Nome_ACL_Hotel</code>.
+  </div>
+
+  <footer>Sistemi e Reti · classe 5ª ITT · Esercizio sulle ACL con due router</footer>
+</div>
+</body>
+</html>
