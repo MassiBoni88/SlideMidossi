@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Esercizio C++ – Il rover su Marte</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 13.5px;
+      color: #1a1a1a;
+      background: #fff;
+      padding: 36px 48px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* ── INTESTAZIONE ── */
+    .header { display: flex; margin-bottom: 28px; }
+    .header-left {
+      background: #1b3a5c;
+      color: #fff;
+      padding: 14px 20px;
+      flex: 0 0 52%;
+      display: flex;
+      align-items: center;
+    }
+    .header-left h1 {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.35;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    .header-right {
+      background: #2e5f8a;
+      color: #e8f0f8;
+      padding: 14px 18px;
+      flex: 1;
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .header-right .school { font-weight: 700; font-size: 13.5px; color: #fff; }
+    .header-right .topics {
+      font-style: italic;
+      font-size: 11.5px;
+      margin-top: 4px;
+      line-height: 1.45;
+      color: #c8ddf0;
+    }
+    .header-right .time { font-weight: 700; font-size: 11.5px; margin-top: 6px; color: #fff; }
+
+    /* ── SEZIONI ── */
+    h2 {
+      color: #1e6fa8;
+      font-size: 14.5px;
+      font-weight: 700;
+      margin: 26px 0 8px;
+      border-bottom: 2px solid #1e6fa8;
+      padding-bottom: 3px;
+    }
+    h3 { font-size: 13.5px; font-weight: 600; margin: 18px 0 6px; color: #1a1a1a; }
+
+    .scenario { margin-bottom: 4px; line-height: 1.65; }
+
+    /* ── TABELLE ── */
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 13px; }
+    thead tr { background: #1b3a5c; color: #fff; }
+    thead th { padding: 8px 12px; text-align: left; font-weight: 600; letter-spacing: 0.2px; }
+    tbody tr:nth-child(even) { background: #f0f5fa; }
+    tbody tr:nth-child(odd)  { background: #fff; }
+    tbody td {
+      padding: 7px 12px;
+      border-bottom: 1px solid #d4dfe8;
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    tbody td code, p code, li code {
+      background: #e8f0f8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      color: #1b3a5c;
+    }
+    .star { color: #1e6fa8; font-size: 14px; }
+
+    .menu-table thead th:first-child { width: 50px; text-align: center; }
+    .menu-table tbody td:first-child { text-align: center; font-weight: 700; color: #1b3a5c; }
+
+    /* ── VISIBILITA' ── */
+    .vis {
+      display: inline-block;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+    .vis.priv { background: #fde4e1; color: #a12a1c; }
+    .vis.pub  { background: #dff3e4; color: #1d6b35; }
+    .metodi-table tbody td:first-child { width: 80px; }
+    .metodi-table tbody td:nth-child(2) { white-space: nowrap; }
+    .menu-table tbody td:first-child { white-space: nowrap; }
+
+    /* ── DIAGRAMMA UML ── */
+    .uml-wrap {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 22px;
+      align-items: start;
+      margin: 10px 0 18px;
+    }
+    .uml {
+      border: 2px solid #1b3a5c;
+      border-radius: 4px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      color: #1b3a5c;
+      background: #f7fafd;
+    }
+    .uml .uml-name {
+      background: #1b3a5c;
+      color: #fff;
+      text-align: center;
+      font-weight: 700;
+      padding: 6px;
+      font-size: 13px;
+    }
+    .uml .uml-sec { padding: 7px 12px; line-height: 1.65; }
+    .uml .uml-sec + .uml-sec { border-top: 2px solid #1b3a5c; }
+    .uml .m { color: #a12a1c; font-weight: 700; }
+    .uml .p { color: #1d6b35; font-weight: 700; }
+    .uml .extra { color: #1e6fa8; }
+
+    /* ── OUTPUT CONSOLE ── */
+    .out-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 10px 0 18px; }
+    .out-label { font-size: 12px; font-weight: 600; color: #1b3a5c; margin-bottom: 4px; }
+    pre.out {
+      background: #f0f5fa;
+      border: 1px solid #d4dfe8;
+      border-left: 4px solid #2e5f8a;
+      border-radius: 4px;
+      padding: 10px 12px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #1b3a5c;
+      overflow-x: auto;
+    }
+
+    /* ── BOX SUGGERIMENTO ── */
+    .hint {
+      background: #eaf4fd;
+      border-left: 5px solid #1e6fa8;
+      border-radius: 4px;
+      padding: 12px 16px;
+      margin: 18px 0;
+      font-size: 12.8px;
+      line-height: 1.65;
+      color: #1a2a38;
+    }
+    .hint strong { color: #1b3a5c; }
+    .hint code {
+      background: #d2e9f7;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      color: #0d3050;
+    }
+
+    .vincoli-table tbody td:first-child { font-weight: 700; color: #1b3a5c; white-space: nowrap; width: 160px; }
+
+    p { margin-bottom: 6px; line-height: 1.65; }
+    ul { margin: 6px 0 10px 20px; line-height: 1.7; }
+    ol { margin: 6px 0 10px 22px; line-height: 1.7; }
+    td ol { margin: 4px 0 0 18px; line-height: 1.55; }
+    .uml-wrap { grid-template-columns: 360px 1fr; }
+
+    /* ── MAPPA DI MARTE ── */
+    .marte-wrap { margin: 14px 0 18px; }
+    .marte-scroll { overflow-x: auto; }
+    .marte { display: block; width: 100%; min-width: 560px; height: auto; }
+    .marte .sabbia { fill: #efcfa6; }
+    .marte .griglia { stroke: #d9ae7c; stroke-width: 1; }
+    .marte .bordo { fill: #b5683a; }
+    .marte .fondo { fill: #7d3f20; }
+    .marte .roccia { fill: #2e5f8a; }
+    .marte .luce { fill: #6f9cc4; }
+    .marte .rover { fill: #fff; stroke: #1b3a5c; stroke-width: 2; }
+    .marte .freccia { fill: #1b3a5c; }
+    .marte text { font-family: "Consolas", "Courier New", monospace; font-size: 12px; font-weight: 700; fill: #1b3a5c; text-anchor: middle; }
+    .marte .simbolo { font-size: 15px; }
+    .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; font-size: 12px; }
+    .legenda code {
+      background: #e8f0f8;
+      border-radius: 3px;
+      padding: 1px 6px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-weight: 700;
+      color: #1b3a5c;
+    }
+    .comandi-table thead th:first-child { width: 90px; }
+    .comandi-table tbody td:last-child { white-space: nowrap; }
+    .passi-table tbody td:nth-child(2) { white-space: nowrap; }
+    .uml-wrap > div, .out-grid > div { min-width: 0; }
+
+    /* ── PULSANTE TEMA ── */
+    #theme-btn {
+      position: fixed;
+      top: 12px;
+      right: 16px;
+      z-index: 100;
+      background: #fff;
+      border: 1px solid #c9dbe9;
+      color: #1b3a5c;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    #theme-btn:hover { background: #1b3a5c; color: #fff; border-color: #1b3a5c; }
+    @media (max-width: 1000px) { body { padding-top: 56px; } }
+
+    /* ── TEMA SCURO (solo a schermo: in stampa la pagina resta chiara) ── */
+    @media screen {
+      [data-theme="dark"] { color-scheme: dark; }
+      [data-theme="dark"] body { background: #0f1720; color: #dbe4ee; }
+      [data-theme="dark"] h2 { color: #5fb0ee; border-bottom-color: #5fb0ee; }
+      [data-theme="dark"] h3 { color: #e8eef5; }
+      [data-theme="dark"] thead tr { background: #1f4470; }
+      [data-theme="dark"] tbody tr:nth-child(odd)  { background: #131d29; }
+      [data-theme="dark"] tbody tr:nth-child(even) { background: #182536; }
+      [data-theme="dark"] tbody td { border-bottom-color: #2a3a4d; }
+      [data-theme="dark"] tbody td code,
+      [data-theme="dark"] p code,
+      [data-theme="dark"] li code { background: #1e2f43; color: #a9d4ff; }
+      [data-theme="dark"] .star { color: #5fb0ee; }
+      [data-theme="dark"] .menu-table tbody td:first-child,
+      [data-theme="dark"] .vincoli-table tbody td:first-child,
+      [data-theme="dark"] .out-label { color: #a9d4ff; }
+      [data-theme="dark"] .vis.priv { background: #3b1c19; color: #ff9d90; }
+      [data-theme="dark"] .vis.pub  { background: #163222; color: #8ee0a8; }
+      [data-theme="dark"] .uml { background: #111b26; border-color: #4a8fd0; color: #d3e6f8; }
+      [data-theme="dark"] .uml .uml-name { background: #1f4470; }
+      [data-theme="dark"] .uml .uml-sec + .uml-sec { border-top-color: #4a8fd0; }
+      [data-theme="dark"] .uml .m { color: #ff9d90; }
+      [data-theme="dark"] .uml .p { color: #8ee0a8; }
+      [data-theme="dark"] .uml .extra { color: #5fb0ee; }
+      [data-theme="dark"] pre.out { background: #142131; border-color: #2a3a4d; border-left-color: #4a8fd0; color: #d3e6f8; }
+      [data-theme="dark"] .hint { background: #13263a; border-left-color: #3d8fd1; color: #d6e4f0; }
+      [data-theme="dark"] .hint strong { color: #a9d4ff; }
+      [data-theme="dark"] .hint code { background: #1d3a57; color: #d4ebff; }
+      [data-theme="dark"] .marte .sabbia { fill: #a8744a; }
+      [data-theme="dark"] .marte .griglia { stroke: #8a5a35; }
+      [data-theme="dark"] .marte .bordo { fill: #7a4122; }
+      [data-theme="dark"] .marte .fondo { fill: #4a2412; }
+      [data-theme="dark"] .marte .roccia { fill: #16324f; }
+      [data-theme="dark"] .marte .luce { fill: #5c8fbf; }
+      [data-theme="dark"] .marte text { fill: #a9d4ff; }
+      [data-theme="dark"] .legenda code { background: #1e2f43; color: #a9d4ff; }
+      [data-theme="dark"] #theme-btn { background: #142131; border-color: #2a3a4d; color: #d3e6f8; }
+      [data-theme="dark"] #theme-btn:hover { background: #5fb0ee; border-color: #5fb0ee; color: #0f1720; }
+    }
+
+    /* ── SCHERMI PICCOLI E STAMPA ── */
+    @media (max-width: 640px) {
+      body { padding: 56px 16px 20px; }
+      .header { flex-direction: column; }
+      .header-left { flex: none; }
+      .header-right { text-align: left; }
+      .out-grid, .uml-wrap { grid-template-columns: 1fr; }
+      table { display: block; overflow-x: auto; }
+      .metodi-table thead { display: none; }
+      .metodi-table tbody, .metodi-table tbody tr { display: block; width: 100%; }
+      .metodi-table tbody tr { border-top: 1px solid #d4dfe8; padding: 8px 12px; }
+      .metodi-table tbody td { display: block; border: 0; padding: 2px 0; }
+      .metodi-table tbody td:first-child { display: inline-block; width: auto; margin-right: 6px; }
+      .metodi-table tbody td:nth-child(2) { display: inline-block; white-space: normal; }
+    }
+    @media print {
+      body { padding: 0; }
+      #theme-btn { display: none; }
+      tr, pre.out, .hint, .uml, .marte-wrap, .comandi-table { break-inside: avoid; }
+      h2, h3, h2 + p { break-after: avoid; }
+      pre.out { white-space: pre-wrap; font-size: 11px; }
+      .vis, .uml .uml-name, thead tr, .header-left, .header-right, .marte { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+  <script>
+    (function () {
+      try { if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+
+  <button id="theme-btn" onclick="toggleTheme()">◐ Dark</button>
+
+  <!-- ══════════════ INTESTAZIONE ══════════════ -->
+  <div class="header">
+    <div class="header-left">
+      <h1>ESERCIZIO C++ –<br>IL ROVER SU MARTE</h1>
+    </div>
+    <div class="header-right">
+      <span class="school">ITT Midossi – Classe 4°</span>
+      <span class="topics">Argomenti: incapsulamento, costruttore con controlli,<br>metodi public e private, stringhe</span>
+      <span class="time">Tempo a disposizione: 2 ore</span>
+    </div>
+  </div>
+
+  <!-- ══════════════ SCENARIO ══════════════ -->
+  <h2>Scenario</h2>
+
+  <p class="scenario">
+    Un segnale radio impiega fino a 22 minuti per arrivare su Marte: un rover non si può guidare in diretta. Dalla
+    Terra si invia una <strong>stringa di comandi</strong>, ad esempio <code>"ARAA"</code>; il rover la esegue da solo,
+    lungo un canyon, e si <strong>ferma al primo comando che non riesce</strong>. Scrivi la classe <code>Rover</code>:
+    dall'esterno si possono solo inviare comandi e leggere lo stato. <strong>Motori e batteria sono privati.</strong>
+  </p>
+
+  <div class="marte-wrap">
+    <div class="marte-scroll">
+      <svg class="marte" viewBox="0 0 737 98" role="img" aria-label="Il canyon: 16 celle numerate da 0 a 15. Crateri nelle celle 6, 10 e 12, rocce nelle celle 1, 9 e 14, rover nella cella 0">
+        <rect class="sabbia" x="0.5" y="20" width="736" height="54" />
+        <g class="griglia">
+          <line x1="0.5" y1="20" x2="0.5" y2="74" />
+          <line x1="46.5" y1="20" x2="46.5" y2="74" />
+          <line x1="92.5" y1="20" x2="92.5" y2="74" />
+          <line x1="138.5" y1="20" x2="138.5" y2="74" />
+          <line x1="184.5" y1="20" x2="184.5" y2="74" />
+          <line x1="230.5" y1="20" x2="230.5" y2="74" />
+          <line x1="276.5" y1="20" x2="276.5" y2="74" />
+          <line x1="322.5" y1="20" x2="322.5" y2="74" />
+          <line x1="368.5" y1="20" x2="368.5" y2="74" />
+          <line x1="414.5" y1="20" x2="414.5" y2="74" />
+          <line x1="460.5" y1="20" x2="460.5" y2="74" />
+          <line x1="506.5" y1="20" x2="506.5" y2="74" />
+          <line x1="552.5" y1="20" x2="552.5" y2="74" />
+          <line x1="598.5" y1="20" x2="598.5" y2="74" />
+          <line x1="644.5" y1="20" x2="644.5" y2="74" />
+          <line x1="690.5" y1="20" x2="690.5" y2="74" />
+          <line x1="736.5" y1="20" x2="736.5" y2="74" />
+          <line x1="0" y1="20" x2="737" y2="20" />
+          <line x1="0" y1="74" x2="737" y2="74" />
+        </g>
+        <text x="23" y="13">0</text><text class="simbolo" x="23" y="92">.</text>
+        <text x="69" y="13">1</text><text class="simbolo" x="69" y="92">*</text>
+        <polygon class="roccia" points="56,58 59,42 68,34 79,40 83,58" /><polygon class="luce" points="59,42 68,34 71,44 65,50" />
+        <text x="115" y="13">2</text><text class="simbolo" x="115" y="92">.</text>
+        <text x="161" y="13">3</text><text class="simbolo" x="161" y="92">.</text>
+        <text x="207" y="13">4</text><text class="simbolo" x="207" y="92">.</text>
+        <text x="253" y="13">5</text><text class="simbolo" x="253" y="92">.</text>
+        <text x="299" y="13">6</text><text class="simbolo" x="299" y="92">#</text>
+        <circle class="bordo" cx="299" cy="47" r="18" /><circle class="fondo" cx="300" cy="49" r="13" />
+        <text x="345" y="13">7</text><text class="simbolo" x="345" y="92">.</text>
+        <text x="391" y="13">8</text><text class="simbolo" x="391" y="92">.</text>
+        <text x="437" y="13">9</text><text class="simbolo" x="437" y="92">*</text>
+        <polygon class="roccia" points="424,58 427,42 436,34 447,40 451,58" /><polygon class="luce" points="427,42 436,34 439,44 433,50" />
+        <text x="483" y="13">10</text><text class="simbolo" x="483" y="92">#</text>
+        <circle class="bordo" cx="483" cy="47" r="18" /><circle class="fondo" cx="484" cy="49" r="13" />
+        <text x="529" y="13">11</text><text class="simbolo" x="529" y="92">.</text>
+        <text x="575" y="13">12</text><text class="simbolo" x="575" y="92">#</text>
+        <circle class="bordo" cx="575" cy="47" r="18" /><circle class="fondo" cx="576" cy="49" r="13" />
+        <text x="621" y="13">13</text><text class="simbolo" x="621" y="92">.</text>
+        <text x="667" y="13">14</text><text class="simbolo" x="667" y="92">*</text>
+        <polygon class="roccia" points="654,58 657,42 666,34 677,40 681,58" /><polygon class="luce" points="657,42 666,34 669,44 663,50" />
+        <text x="713" y="13">15</text><text class="simbolo" x="713" y="92">.</text>
+        <rect class="rover" x="8" y="32" width="30" height="30" rx="6" /><polygon class="freccia" points="17,39 32,47 17,55" />
+      </svg>
+    </div>
+    <div class="legenda">
+      <span><code>.</code> sabbia</span>
+      <span><code>#</code> cratere</span>
+      <span><code>*</code> roccia da raccogliere</span>
+      <span><code>@</code> rover</span>
+    </div>
+  </div>
+
+  <table class="menu-table comandi-table">
+    <thead>
+      <tr><th>Comando</th><th>Cosa fa il rover</th><th>Batteria</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>A</code></td><td>va avanti di una cella</td><td>&minus;5</td></tr>
+      <tr><td><code>I</code></td><td>va indietro di una cella</td><td>&minus;5</td></tr>
+      <tr><td><code>S</code></td><td>salta in avanti di due celle, anche sopra un cratere</td><td>&minus;15</td></tr>
+      <tr><td><code>R</code></td><td>raccoglie la roccia che si trova nella sua cella</td><td>&minus;10</td></tr>
+      <tr><td><code>P</code></td><td>apre i pannelli solari</td><td>+20, fino a 100</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ══════════════ PARTE 1 ══════════════ -->
+  <h2>Parte 1 – La classe Rover</h2>
+
+  <div class="uml-wrap">
+    <div class="uml">
+      <div class="uml-name">Rover</div>
+      <div class="uml-sec">
+        <span class="m">-</span> nome : string<br>
+        <span class="m">-</span> posizione : int<br>
+        <span class="m">-</span> batteria : int<br>
+        <span class="m">-</span> campioni : int<br>
+        <span class="m">-</span> terreno : string
+      </div>
+      <div class="uml-sec">
+        <span class="m">-</span> cellaLibera(p : int) : bool<br>
+        <span class="m">-</span> consuma(energia : int) : bool<br>
+        <span class="m">-</span> muovi(passi : int, energia : int) : bool<br>
+        <span class="m">-</span> raccogli() : bool<br>
+        <span class="m">-</span> ricarica() : bool<br>
+        <span class="m">-</span> eseguiComando(c : char) : bool<br>
+        <span class="p">+</span> Rover(nomeRover : string,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;posizioneIniziale : int,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;batteriaIniziale : int)<br>
+        <span class="extra"><span class="p">+</span> Rover(nomeRover : string) &#9733;</span><br>
+        <span class="p">+</span> invia(comandi : string) : bool<br>
+        <span class="p">+</span> getCampioni() : int<br>
+        <span class="p">+</span> stampa()<br>
+        <span class="p">+</span> stampaTerreno()
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-top: 0;">Attributi (tutti <span class="vis priv">private</span>)</h3>
+      <table>
+        <thead>
+          <tr><th>Attributo</th><th>Contiene</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>nome</code></td><td>il nome del rover</td></tr>
+          <tr><td><code>posizione</code></td><td>il numero della cella in cui si trova</td></tr>
+          <tr><td><code>batteria</code></td><td>l'energia, da 0 a 100</td></tr>
+          <tr><td><code>campioni</code></td><td>quante rocce ha raccolto</td></tr>
+          <tr><td><code>terreno</code></td><td>il canyon: <code>terreno[p]</code> è il simbolo della cella
+            <code>p</code></td></tr>
+        </tbody>
+      </table>
+      <p><strong>Non esiste un metodo per impostare la batteria</strong>: cambia solo quando il rover si muove,
+        raccoglie o si ricarica.</p>
+    </div>
+  </div>
+
+  <!-- ══════════════ PARTE 2 ══════════════ -->
+  <h2>Parte 2 – Il costruttore</h2>
+
+  <p><code>Rover(string nomeRover, int posizioneIniziale, int batteriaIniziale)</code> assegna gli attributi in questo
+    ordine, controllando i valori che riceve:</p>
+  <table>
+    <thead>
+      <tr><th>Attributo</th><th>Valore assegnato dal costruttore</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>terreno</code></td>
+        <td>la stringa <code>".*....#..*#.#.*."</code> (copiala da qui)</td>
+      </tr>
+      <tr>
+        <td><code>nome</code></td>
+        <td><code>nomeRover</code>; se è una stringa vuota, <code>"Rover"</code></td>
+      </tr>
+      <tr>
+        <td><code>posizione</code></td>
+        <td><code>posizioneIniziale</code> se la cella è libera (controllala con <code>cellaLibera</code>); altrimenti
+          <code>0</code></td>
+      </tr>
+      <tr>
+        <td><code>batteria</code></td>
+        <td><code>batteriaIniziale</code> se è compresa tra 1 e 100; altrimenti <code>100</code></td>
+      </tr>
+      <tr>
+        <td><code>campioni</code></td>
+        <td>il rover parte con <strong>0 campioni</strong></td>
+      </tr>
+    </tbody>
+  </table>
+  <p><span class="star">&#9733;</span> <strong>Facoltativo:</strong> un secondo costruttore
+    <code>Rover(string nomeRover)</code> che crea un rover sullo stesso terreno, nella cella 4, con batteria 60.</p>
+
+  <!-- ══════════════ PARTE 3 ══════════════ -->
+  <h2>Parte 3 – I metodi</h2>
+
+  <table class="metodi-table">
+    <thead>
+      <tr><th>Visibilità</th><th>Metodo</th><th>Cosa fa</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="vis priv">private</span></td>
+        <td><code>bool cellaLibera(int p)</code></td>
+        <td>Restituisce <code>true</code> se la cella <code>p</code> è dentro il canyon e non è un cratere</td>
+      </tr>
+      <tr>
+        <td><span class="vis priv">private</span></td>
+        <td><code>bool consuma(int energia)</code></td>
+        <td>Se la batteria basta, toglie l'energia e restituisce <code>true</code>; altrimenti stampa
+          <code>Argo: batteria insufficiente</code> e restituisce <code>false</code></td>
+      </tr>
+      <tr>
+        <td><span class="vis priv">private</span></td>
+        <td><code>bool muovi(int passi, int energia)</code></td>
+        <td>Controlla, <strong>in questo ordine</strong>:
+          <ol>
+            <li>se la cella di arrivo non è libera stampa <code>Argo: mossa impossibile</code> e restituisce
+              <code>false</code>;</li>
+            <li>se <code>consuma</code> non riesce restituisce <code>false</code>;</li>
+            <li>altrimenti sposta il rover e restituisce <code>true</code>.</li>
+          </ol>
+        </td>
+      </tr>
+      <tr>
+        <td><span class="vis priv">private</span></td>
+        <td><code>bool raccogli()</code></td>
+        <td>Controlla, <strong>in questo ordine</strong>:
+          <ol>
+            <li>se nella sua cella non c'è una roccia stampa <code>Argo: qui non ci sono rocce</code> e restituisce
+              <code>false</code>;</li>
+            <li>se <code>consuma</code> non riesce restituisce <code>false</code>;</li>
+            <li>altrimenti aumenta i campioni di 1, trasforma la cella in sabbia e restituisce <code>true</code>.</li>
+          </ol>
+        </td>
+      </tr>
+      <tr>
+        <td><span class="vis priv">private</span></td>
+        <td><code>bool ricarica()</code></td>
+        <td>Aumenta la batteria di 20, senza superare 100, e restituisce <code>true</code></td>
+      </tr>
+      <tr>
+        <td><span class="vis priv">private</span></td>
+        <td><code>bool eseguiComando(char c)</code></td>
+        <td>Chiama il metodo giusto per quel comando, ad esempio <code>muovi(2, 15)</code> per <code>'S'</code>, e ne
+          restituisce il risultato. Se il comando non esiste stampa <code>Argo: comando sconosciuto</code> e restituisce
+          <code>false</code></td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>bool invia(string comandi)</code></td>
+        <td>Esegue i comandi uno alla volta. Al primo che fallisce si ferma, stampa
+          <code>Argo: sequenza interrotta al comando 3</code> (si conta da 1) e restituisce <code>false</code>. Se
+          riescono tutti restituisce <code>true</code></td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>int getCampioni()</code></td>
+        <td>Restituisce il numero di campioni</td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>void stampa()</code></td>
+        <td>Stampa nel formato <code>Argo: cella 0, batteria 60, campioni 0</code></td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>void stampaTerreno()</code></td>
+        <td>Stampa il terreno su una riga, con <code>@</code> nella cella del rover</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ══════════════ PARTE 4 ══════════════ -->
+  <h2>Parte 4 – Funzione main()</h2>
+
+  <p>Nel <code>main</code> esegui, in ordine, i passi seguenti:</p>
+
+  <table class="menu-table passi-table">
+    <thead>
+      <tr><th>N°</th><th>Passo</th><th>Cosa deve fare</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>Istanzia</td>
+        <td>crea il rover <code>a</code> con nome <code>"Argo"</code>, cella 0 e batteria 60, e il rover <code>b</code>
+          con nome <code>""</code>, cella 6 e batteria 500. Stampali tutti e due: controlla che il costruttore abbia
+          corretto i valori di <code>b</code></td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>Raccolta</td>
+        <td>invia ad <code>a</code> i comandi <code>"ARAA"</code>; poi stampa il rover e il suo terreno</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>Salto</td>
+        <td>invia ad <code>a</code> i comandi <code>"AAS"</code>; poi stampa il rover e il suo terreno</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>Imprevisti</td>
+        <td>invia ad <code>a</code>, uno dopo l'altro, <code>"AAA"</code>, <code>"R"</code>, <code>"PPX"</code> e
+          <code>"SR"</code>. Invia a <code>b</code> i comandi <code>"PAII"</code>. Alla fine stampa <code>a</code> e il
+          suo terreno, poi <code>b</code> e il suo terreno</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>Attacco hacker</td>
+        <td>aggiungi <code>a.batteria = 100;</code> e <code>a.muovi(2, 0);</code>: il programma non deve più compilare.
+          Trasforma le due righe in commenti e scrivi accanto perché il compilatore le rifiuta</td>
+      </tr>
+      <tr>
+        <td><span class="star">&#9733;</span> 6</td>
+        <td>Missione</td>
+        <td>crea il rover <code>m</code>, <code>"Nova"</code>, con il secondo costruttore. Con <strong>una sola
+          chiamata</strong> a <code>invia</code> raccogli <strong>tutte e 3 le rocce</strong>: se la sequenza riesce e i
+          campioni sono 3, stampa <code>MISSIONE COMPIUTA in 30 comandi</code>, con il numero di comandi che hai usato.
+          <strong>Vince chi ne usa di meno!</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ══════════════ CONTROLLO RAPIDO ══════════════ -->
+  <div class="hint">
+    <strong>Controllo rapido:</strong> il tuo programma deve stampare esattamente l'output seguente.
+  </div>
+
+  <div class="out-grid">
+    <div>
+      <div class="out-label">Passi 1 – 3</div>
+<pre class="out">Argo: cella 0, batteria 60, campioni 0
+Rover: cella 0, batteria 100, campioni 0
+Argo: cella 3, batteria 35, campioni 1
+...@..#..*#.#.*.
+Argo: cella 7, batteria 10, campioni 1
+......#@.*#.#.*.</pre>
+    </div>
+    <div>
+      <div class="out-label">Passo 4</div>
+<pre class="out">Argo: mossa impossibile
+Argo: sequenza interrotta al comando 3
+Argo: batteria insufficiente
+Argo: sequenza interrotta al comando 1
+Argo: comando sconosciuto
+Argo: sequenza interrotta al comando 3
+Argo: qui non ci sono rocce
+Argo: sequenza interrotta al comando 2
+Rover: mossa impossibile
+Rover: sequenza interrotta al comando 4
+Argo: cella 11, batteria 25, campioni 1
+......#..*#@#.*.
+Rover: cella 0, batteria 90, campioni 0
+@*....#..*#.#.*.</pre>
+    </div>
+  </div>
+
+  <script>
+    function aggiornaPulsante() {
+      var scuro = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.getElementById('theme-btn').textContent = scuro ? '◑ Light' : '◐ Dark';
+    }
+    function toggleTheme() {
+      var html = document.documentElement;
+      var prossimo = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', prossimo);
+      try { localStorage.setItem('theme', prossimo); } catch (e) {}
+      aggiornaPulsante();
+    }
+    aggiornaPulsante();
+  </script>
+
+</body>
+</html>
