@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verifica C++ – Box, box! La strategia delle gomme</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 13.5px;
+      color: #1a1a1a;
+      background: #fff;
+      padding: 36px 48px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* ── INTESTAZIONE ── */
+    .header { display: flex; margin-bottom: 28px; }
+    .header-left {
+      background: #1b3a5c;
+      color: #fff;
+      padding: 14px 20px;
+      flex: 0 0 52%;
+      display: flex;
+      align-items: center;
+    }
+    .header-left h1 {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.35;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    .header-right {
+      background: #2e5f8a;
+      color: #e8f0f8;
+      padding: 14px 18px;
+      flex: 1;
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .header-right .school { font-weight: 700; font-size: 13.5px; color: #fff; }
+    .header-right .topics {
+      font-style: italic;
+      font-size: 11.5px;
+      margin-top: 4px;
+      line-height: 1.45;
+      color: #c8ddf0;
+    }
+    .header-right .time { font-weight: 700; font-size: 11.5px; margin-top: 6px; color: #fff; }
+
+    /* ── SEZIONI ── */
+    h2 {
+      color: #1e6fa8;
+      font-size: 14.5px;
+      font-weight: 700;
+      margin: 26px 0 8px;
+      border-bottom: 2px solid #1e6fa8;
+      padding-bottom: 3px;
+    }
+    h3 { font-size: 13.5px; font-weight: 600; margin: 18px 0 6px; color: #1a1a1a; }
+
+    .scenario { margin-bottom: 4px; line-height: 1.65; }
+
+    /* ── TABELLE ── */
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 13px; }
+    thead tr { background: #1b3a5c; color: #fff; }
+    thead th { padding: 8px 12px; text-align: left; font-weight: 600; letter-spacing: 0.2px; }
+    tbody tr:nth-child(even) { background: #f0f5fa; }
+    tbody tr:nth-child(odd)  { background: #fff; }
+    tbody td {
+      padding: 7px 12px;
+      border-bottom: 1px solid #d4dfe8;
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    tbody td code, p code, li code, .strategia-titolo code {
+      background: #e8f0f8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      color: #1b3a5c;
+    }
+    .star { color: #1e6fa8; font-size: 14px; }
+
+    .menu-table thead th:first-child { width: 50px; text-align: center; }
+    .menu-table tbody td:first-child { text-align: center; font-weight: 700; color: #1b3a5c; white-space: nowrap; }
+
+    /* ── VISIBILITA' ── */
+    .vis {
+      display: inline-block;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+    .vis.priv { background: #fde4e1; color: #a12a1c; }
+    .vis.pub  { background: #dff3e4; color: #1d6b35; }
+    .metodi-table tbody td:first-child { width: 80px; }
+    .metodi-table tbody td:nth-child(2) { white-space: nowrap; }
+
+    /* ── DIAGRAMMA UML ── */
+    .uml-wrap {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 22px;
+      align-items: start;
+      margin: 10px 0 18px;
+    }
+    .uml {
+      border: 2px solid #1b3a5c;
+      border-radius: 4px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      color: #1b3a5c;
+      background: #f7fafd;
+    }
+    .uml .uml-name {
+      background: #1b3a5c;
+      color: #fff;
+      text-align: center;
+      font-weight: 700;
+      padding: 6px;
+      font-size: 13px;
+    }
+    .uml .uml-sec { padding: 7px 12px; line-height: 1.65; }
+    .uml .uml-sec + .uml-sec { border-top: 2px solid #1b3a5c; }
+    .uml .m { color: #a12a1c; font-weight: 700; }
+    .uml .p { color: #1d6b35; font-weight: 700; }
+
+    /* ── OUTPUT CONSOLE ── */
+    .out-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 10px 0 18px; }
+    .out-label { font-size: 12px; font-weight: 600; color: #1b3a5c; margin-bottom: 4px; }
+    pre.out {
+      background: #f0f5fa;
+      border: 1px solid #d4dfe8;
+      border-left: 4px solid #2e5f8a;
+      border-radius: 4px;
+      padding: 10px 12px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #1b3a5c;
+      overflow-x: auto;
+    }
+
+    /* ── BOX SUGGERIMENTO ── */
+    .hint {
+      background: #eaf4fd;
+      border-left: 5px solid #1e6fa8;
+      border-radius: 4px;
+      padding: 12px 16px;
+      margin: 18px 0;
+      font-size: 12.8px;
+      line-height: 1.65;
+      color: #1a2a38;
+    }
+    .hint strong { color: #1b3a5c; }
+    .hint code {
+      background: #d2e9f7;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      color: #0d3050;
+    }
+
+    p { margin-bottom: 6px; line-height: 1.65; }
+    ul { margin: 6px 0 10px 20px; line-height: 1.7; }
+    ol { margin: 6px 0 10px 22px; line-height: 1.7; }
+    td ol { margin: 4px 0 0 18px; line-height: 1.55; }
+    .uml-wrap > div, .out-grid > div { min-width: 0; }
+
+    /* ── GOMME ── */
+    .gomme-table tbody td { vertical-align: middle; }
+    .gomme-table tbody td:first-child { white-space: nowrap; }
+    .gomme-table tbody td:not(:first-child) { text-align: center; }
+    .gomme-table thead th:not(:first-child) { text-align: center; }
+    .gomma { width: 30px; height: 30px; vertical-align: middle; margin-right: 8px; }
+    .g-tyre { fill: #1d1f22; }
+    .g-rim { fill: #4a5059; }
+    .g-soft   { stroke: #e10600; fill: #e10600; }
+    .g-medium { stroke: #ffd100; fill: #ffd100; }
+    .g-hard   { stroke: #f4f4f4; fill: #f4f4f4; }
+    .gomma circle.g-soft, .gomma circle.g-medium, .gomma circle.g-hard,
+    .strategia circle.g-hard { fill: none; }
+    .gomma text, .strategia .t-tyre {
+      font-family: "Consolas", "Courier New", monospace;
+      font-weight: 700;
+      text-anchor: middle;
+      stroke: none;
+    }
+    .gomma text { font-size: 11px; }
+    .comandi-table thead th:first-child { width: 90px; }
+    .comandi-table tbody td:last-child { white-space: nowrap; }
+    .passi-table tbody td:nth-child(2) { white-space: nowrap; }
+
+    /* ── GRAFICO DELLA STRATEGIA ── */
+    .strategia-wrap { margin: 6px 0 18px; }
+    .strategia-titolo { font-size: 12.5px; color: #1b3a5c; margin-bottom: 6px; }
+    .strategia-scroll { overflow-x: auto; }
+    .strategia { display: block; width: 100%; min-width: 560px; height: auto; }
+    .strategia text { font-family: "Consolas", "Courier New", monospace; text-anchor: middle; }
+    .strategia .t-lab { font-family: "Segoe UI", Arial, sans-serif; font-size: 11.5px; font-style: italic; text-anchor: end; fill: #5d7891; }
+    .strategia .t-num { font-size: 12px; font-weight: 700; fill: #1b3a5c; }
+    .strategia .t-bar { font-size: 12.5px; font-weight: 700; fill: #1b3a5c; }
+    .strategia .t-cmd { font-size: 15px; font-weight: 700; fill: #1b3a5c; }
+    .strategia .t-time { font-size: 12.5px; fill: #2e5f8a; }
+    .strategia .t-tot { font-size: 13.5px; font-weight: 700; fill: #1b3a5c; }
+    .strategia .t-pit { font-size: 12px; font-weight: 700; fill: #fff; }
+    .strategia .t-tyre { font-size: 8px; fill: #f4f4f4; }
+    .strategia .bar-m { fill: #ffd100; stroke: #c9a400; stroke-width: 1.5; }
+    .strategia .bar-h { fill: #fff; stroke: #8796a5; stroke-width: 1.5; }
+    .strategia .bar-pit { fill: #1b3a5c; }
+    .strategia .asta { stroke: #1b3a5c; stroke-width: 2.5; stroke-linecap: round; }
+    .strategia .bandiera { stroke: #1b3a5c; stroke-width: 1; }
+
+    /* ── PULSANTE TEMA ── */
+    #theme-btn {
+      position: fixed;
+      top: 12px;
+      right: 16px;
+      z-index: 100;
+      background: #fff;
+      border: 1px solid #c9dbe9;
+      color: #1b3a5c;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    #theme-btn:hover { background: #1b3a5c; color: #fff; border-color: #1b3a5c; }
+    @media (max-width: 1000px) { body { padding-top: 56px; } }
+
+    /* ── TEMA SCURO (solo a schermo: in stampa la pagina resta chiara) ── */
+    @media screen {
+      [data-theme="dark"] { color-scheme: dark; }
+      [data-theme="dark"] body { background: #0f1720; color: #dbe4ee; }
+      [data-theme="dark"] h2 { color: #5fb0ee; border-bottom-color: #5fb0ee; }
+      [data-theme="dark"] h3 { color: #e8eef5; }
+      [data-theme="dark"] thead tr { background: #1f4470; }
+      [data-theme="dark"] tbody tr:nth-child(odd)  { background: #131d29; }
+      [data-theme="dark"] tbody tr:nth-child(even) { background: #182536; }
+      [data-theme="dark"] tbody td { border-bottom-color: #2a3a4d; }
+      [data-theme="dark"] tbody td code,
+      [data-theme="dark"] p code,
+      [data-theme="dark"] li code,
+      [data-theme="dark"] .strategia-titolo code { background: #1e2f43; color: #a9d4ff; }
+      [data-theme="dark"] .star { color: #5fb0ee; }
+      [data-theme="dark"] .menu-table tbody td:first-child,
+      [data-theme="dark"] .out-label,
+      [data-theme="dark"] .strategia-titolo { color: #a9d4ff; }
+      [data-theme="dark"] .vis.priv { background: #3b1c19; color: #ff9d90; }
+      [data-theme="dark"] .vis.pub  { background: #163222; color: #8ee0a8; }
+      [data-theme="dark"] .uml { background: #111b26; border-color: #4a8fd0; color: #d3e6f8; }
+      [data-theme="dark"] .uml .uml-name { background: #1f4470; }
+      [data-theme="dark"] .uml .uml-sec + .uml-sec { border-top-color: #4a8fd0; }
+      [data-theme="dark"] .uml .m { color: #ff9d90; }
+      [data-theme="dark"] .uml .p { color: #8ee0a8; }
+      [data-theme="dark"] pre.out { background: #142131; border-color: #2a3a4d; border-left-color: #4a8fd0; color: #d3e6f8; }
+      [data-theme="dark"] .hint { background: #13263a; border-left-color: #3d8fd1; color: #d6e4f0; }
+      [data-theme="dark"] .hint strong { color: #a9d4ff; }
+      [data-theme="dark"] .hint code { background: #1d3a57; color: #d4ebff; }
+      [data-theme="dark"] .g-tyre { stroke: #5b6b7c; stroke-width: 1; }
+      [data-theme="dark"] .strategia .t-lab { fill: #8fb3d4; }
+      [data-theme="dark"] .strategia .t-num,
+      [data-theme="dark"] .strategia .t-cmd,
+      [data-theme="dark"] .strategia .t-tot { fill: #a9d4ff; }
+      [data-theme="dark"] .strategia .t-time { fill: #cfe3f5; }
+      [data-theme="dark"] .strategia .bar-h { fill: #e8eef5; stroke: #e8eef5; }
+      [data-theme="dark"] .strategia .bar-pit { fill: #1f4470; stroke: #4a8fd0; stroke-width: 1.5; }
+      [data-theme="dark"] .strategia .asta { stroke: #a9d4ff; }
+      [data-theme="dark"] .strategia .bandiera { stroke: #a9d4ff; }
+      [data-theme="dark"] #theme-btn { background: #142131; border-color: #2a3a4d; color: #d3e6f8; }
+      [data-theme="dark"] #theme-btn:hover { background: #5fb0ee; border-color: #5fb0ee; color: #0f1720; }
+    }
+
+    /* ── SCHERMI PICCOLI E STAMPA ── */
+    @media (max-width: 640px) {
+      body { padding: 56px 16px 20px; }
+      .header { flex-direction: column; }
+      .header-left { flex: none; }
+      .header-right { text-align: left; }
+      .out-grid, .uml-wrap { grid-template-columns: 1fr; }
+      table { display: block; overflow-x: auto; }
+      .metodi-table thead { display: none; }
+      .metodi-table tbody, .metodi-table tbody tr { display: block; width: 100%; }
+      .metodi-table tbody tr { border-top: 1px solid #d4dfe8; padding: 8px 12px; }
+      .metodi-table tbody td { display: block; border: 0; padding: 2px 0; }
+      .metodi-table tbody td:first-child { display: inline-block; width: auto; margin-right: 6px; }
+      .metodi-table tbody td:nth-child(2) { display: inline-block; white-space: normal; }
+    }
+    @media print {
+      body { padding: 0; }
+      #theme-btn { display: none; }
+      tr, pre.out, .hint, .uml, .strategia-wrap, .gomme-table, .comandi-table { break-inside: avoid; }
+      h2, h3, h2 + p { break-after: avoid; }
+      pre.out { white-space: pre-wrap; font-size: 11px; }
+      .vis, .uml .uml-name, thead tr, .header-left, .header-right, .strategia, .gomma { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+  <script>
+    (function () {
+      try { if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+
+  <button id="theme-btn" onclick="toggleTheme()">◐ Dark</button>
+
+  <!-- ══════════════ INTESTAZIONE ══════════════ -->
+  <div class="header">
+    <div class="header-left">
+      <h1>ESERCIZIO C++ –<br>BOX, BOX! LA STRATEGIA DELLE GOMME</h1>
+    </div>
+    <div class="header-right">
+      <span class="school">ITT Midossi – Classe 4°</span>
+      <span class="topics">Argomenti: incapsulamento, due costruttori con controlli,<br>metodi public e private, stringhe</span>
+      <span class="time">Tempo a disposizione: 1 ora e 40 minuti</span>
+    </div>
+  </div>
+
+  <!-- ══════════════ SCENARIO ══════════════ -->
+  <h2>Scenario</h2>
+
+  <p class="scenario">
+    In Formula 1 non vince solo chi va più forte. Le gomme si consumano a ogni giro e, più sono consumate, più la
+    monoposto rallenta: prima o poi bisogna fermarsi ai box a cambiarle, ma ogni <strong>pit stop costa 20
+    secondi</strong>. Dal muretto box gli ingegneri inviano la strategia come una <strong>stringa di comandi</strong>,
+    ad esempio <code>"GGGHGGG"</code>; la monoposto la esegue un comando alla volta e si <strong>ferma al primo comando
+    che non riesce</strong>. Scrivi la classe <code>Monoposto</code>: dall'esterno si possono solo inviare strategie e
+    leggere lo stato. <strong>Gomme e cronometro sono privati</strong>: nessuno deve poter barare.
+  </p>
+
+  <h3>Le gomme</h3>
+  <table class="gomme-table">
+    <thead>
+      <tr><th>Mescola</th><th>Tempo base di un giro</th><th>Usura a ogni giro</th><th>Giri con gomme nuove</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <svg class="gomma" viewBox="0 0 40 40" aria-hidden="true"><circle class="g-tyre" cx="20" cy="20" r="19" /><circle class="g-soft" cx="20" cy="20" r="13.5" stroke-width="4" /><circle class="g-rim" cx="20" cy="20" r="8.5" /><text class="g-soft" x="20" y="24">S</text></svg>
+          <code>S</code> soft (rossa)
+        </td>
+        <td>90 s</td><td>+25%</td><td>4</td>
+      </tr>
+      <tr>
+        <td>
+          <svg class="gomma" viewBox="0 0 40 40" aria-hidden="true"><circle class="g-tyre" cx="20" cy="20" r="19" /><circle class="g-medium" cx="20" cy="20" r="13.5" stroke-width="4" /><circle class="g-rim" cx="20" cy="20" r="8.5" /><text class="g-medium" x="20" y="24">M</text></svg>
+          <code>M</code> medium (gialla)
+        </td>
+        <td>92 s</td><td>+15%</td><td>6</td>
+      </tr>
+      <tr>
+        <td>
+          <svg class="gomma" viewBox="0 0 40 40" aria-hidden="true"><circle class="g-tyre" cx="20" cy="20" r="19" /><circle class="g-hard" cx="20" cy="20" r="13.5" stroke-width="4" /><circle class="g-rim" cx="20" cy="20" r="8.5" /><text class="g-hard" x="20" y="24">H</text></svg>
+          <code>H</code> hard (bianca)
+        </td>
+        <td>94 s</td><td>+10%</td><td>10</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <table class="menu-table comandi-table">
+    <thead>
+      <tr><th>Comando</th><th>Cosa fa la monoposto</th><th>Tempo</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>G</code></td><td>percorre un giro di pista</td><td>tempo base + <code>usura / 5</code></td></tr>
+      <tr><td><code>S</code> <code>M</code> <code>H</code></td><td>si ferma ai box e monta gomme nuove di quella
+        mescola (usura 0)</td><td>+20 s</td></tr>
+    </tbody>
+  </table>
+
+  <div class="hint">
+    <strong>Durata di un giro</strong> = tempo base della mescola + <code>usura / 5</code> (divisione intera),
+    calcolata con l'usura <strong>di inizio giro</strong>. Un giro si può fare solo se alla fine l'usura <strong>non
+    supera il 100%</strong>: per questo le gomme soft nuove durano esattamente 4 giri.
+  </div>
+
+  <div class="strategia-wrap">
+    <div class="strategia-titolo"><strong>Esempio:</strong> una monoposto parte con gomme <code>M</code> nuove ed
+      esegue la strategia <code>"GGGHGGG"</code>.</div>
+    <div class="strategia-scroll">
+      <svg class="strategia" viewBox="0 0 737 112" role="img" aria-label="Esempio della strategia GGGHGGG partendo con gomme medium nuove: giro 1 usura 0% 92 secondi, giro 2 usura 15% 95 secondi, giro 3 usura 30% 98 secondi, pit stop con gomme hard più 20 secondi, giro 4 usura 0% 94 secondi, giro 5 usura 10% 96 secondi, giro 6 usura 20% 98 secondi. Totale 593 secondi">
+        <defs>
+          <pattern id="scacchi" x="669" y="23" width="12" height="12" patternUnits="userSpaceOnUse">
+            <rect width="12" height="12" fill="#fff" />
+            <rect width="6" height="6" fill="#1d1f22" />
+            <rect x="6" y="6" width="6" height="6" fill="#1d1f22" />
+          </pattern>
+        </defs>
+
+        <text class="t-lab" x="72" y="15">giro</text>
+        <text class="t-lab" x="72" y="43">usura</text>
+        <text class="t-lab" x="72" y="80">comando</text>
+        <text class="t-lab" x="72" y="104">tempo</text>
+
+        <!-- stint 1: medium -->
+        <text class="t-num" x="122" y="15">1</text>
+        <rect class="bar-m" x="84.75" y="22.75" width="74.5" height="32.5" rx="5" />
+        <text class="t-bar" x="122" y="43.5">0%</text>
+        <text class="t-cmd" x="122" y="80">G</text>
+        <text class="t-time" x="122" y="104">92 s</text>
+
+        <text class="t-num" x="202" y="15">2</text>
+        <rect class="bar-m" x="164.75" y="22.75" width="74.5" height="32.5" rx="5" />
+        <text class="t-bar" x="202" y="43.5">15%</text>
+        <text class="t-cmd" x="202" y="80">G</text>
+        <text class="t-time" x="202" y="104">95 s</text>
+
+        <text class="t-num" x="282" y="15">3</text>
+        <rect class="bar-m" x="244.75" y="22.75" width="74.5" height="32.5" rx="5" />
+        <text class="t-bar" x="282" y="43.5">30%</text>
+        <text class="t-cmd" x="282" y="80">G</text>
+        <text class="t-time" x="282" y="104">98 s</text>
+
+        <!-- pit stop -->
+        <text class="t-num" x="362" y="15">box</text>
+        <rect class="bar-pit" x="324" y="22" width="76" height="34" rx="5" />
+        <circle class="g-tyre" cx="344" cy="39" r="12" />
+        <circle class="g-hard" cx="344" cy="39" r="8.5" stroke-width="2.5" />
+        <circle class="g-rim" cx="344" cy="39" r="5.5" />
+        <text class="t-tyre" x="344" y="41.8">H</text>
+        <text class="t-pit" x="378" y="43.5">PIT</text>
+        <text class="t-cmd" x="362" y="80">H</text>
+        <text class="t-time" x="362" y="104">+20 s</text>
+
+        <!-- stint 2: hard -->
+        <text class="t-num" x="442" y="15">4</text>
+        <rect class="bar-h" x="404.75" y="22.75" width="74.5" height="32.5" rx="5" />
+        <text class="t-bar" x="442" y="43.5">0%</text>
+        <text class="t-cmd" x="442" y="80">G</text>
+        <text class="t-time" x="442" y="104">94 s</text>
+
+        <text class="t-num" x="522" y="15">5</text>
+        <rect class="bar-h" x="484.75" y="22.75" width="74.5" height="32.5" rx="5" />
+        <text class="t-bar" x="522" y="43.5">10%</text>
+        <text class="t-cmd" x="522" y="80">G</text>
+        <text class="t-time" x="522" y="104">96 s</text>
+
+        <text class="t-num" x="602" y="15">6</text>
+        <rect class="bar-h" x="564.75" y="22.75" width="74.5" height="32.5" rx="5" />
+        <text class="t-bar" x="602" y="43.5">20%</text>
+        <text class="t-cmd" x="602" y="80">G</text>
+        <text class="t-time" x="602" y="104">98 s</text>
+
+        <!-- arrivo -->
+        <text class="t-num" x="694" y="15">arrivo</text>
+        <line class="asta" x1="668" y1="23" x2="668" y2="57" />
+        <rect class="bandiera" x="669" y="23" width="36" height="24" fill="url(#scacchi)" />
+        <text class="t-time" x="694" y="80">totale</text>
+        <text class="t-tot" x="694" y="104">593 s</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ══════════════ PARTE 1 ══════════════ -->
+  <h2>Parte 1 – La classe Monoposto</h2>
+
+  <div class="uml-wrap">
+    <div class="uml">
+      <div class="uml-name">Monoposto</div>
+      <div class="uml-sec">
+        <span class="m">-</span> pilota : string<br>
+        <span class="m">-</span> mescola : char<br>
+        <span class="m">-</span> usura : int<br>
+        <span class="m">-</span> giri : int<br>
+        <span class="m">-</span> tempo : int
+      </div>
+      <div class="uml-sec">
+        <span class="m">-</span> mescolaValida(m : char) : bool<br>
+        <span class="m">-</span> giro() : bool<br>
+        <span class="m">-</span> pitStop(nuova : char) : bool<br>
+        <span class="m">-</span> eseguiComando(c : char) : bool<br>
+        <span class="p">+</span> Monoposto(nomePilota : string,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;mescolaIniziale : char,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;usuraIniziale : int)<br>
+        <span class="p">+</span> Monoposto(nomePilota : string)<br>
+        <span class="p">+</span> corri(strategia : string) : bool<br>
+        <span class="p">+</span> getGiri() : int<br>
+        <span class="p">+</span> stampa()
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-top: 0;">Attributi (tutti <span class="vis priv">private</span>)</h3>
+      <table>
+        <thead>
+          <tr><th>Attributo</th><th>Contiene</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>pilota</code></td><td>il cognome del pilota</td></tr>
+          <tr><td><code>mescola</code></td><td>la mescola montata: <code>'S'</code>, <code>'M'</code> o <code>'H'</code></td></tr>
+          <tr><td><code>usura</code></td><td>quanto sono consumate le gomme, da 0 a 100 (in %)</td></tr>
+          <tr><td><code>giri</code></td><td>quanti giri ha completato</td></tr>
+          <tr><td><code>tempo</code></td><td>il tempo di gara, in secondi</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Non esistono metodi per impostare il tempo o l'usura</strong>: cambiano solo quando la monoposto
+        corre o si ferma ai box.</p>
+    </div>
+  </div>
+
+  <!-- ══════════════ PARTE 2 ══════════════ -->
+  <h2>Parte 2 – I due costruttori</h2>
+
+  <p><code>Monoposto(string nomePilota, char mescolaIniziale, int usuraIniziale)</code> serve per una monoposto che
+    parte con gomme già usate, per esempio nelle qualifiche. Non si fida dei valori che riceve: prima di assegnarli li
+    controlla.</p>
+  <table>
+    <thead>
+      <tr><th>Attributo</th><th>Valore assegnato dal costruttore</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>pilota</code></td>
+        <td><code>nomePilota</code>; se è una stringa vuota, <code>"Pilota"</code></td>
+      </tr>
+      <tr>
+        <td><code>mescola</code></td>
+        <td><code>mescolaIniziale</code> se è valida (controllala con <code>mescolaValida</code>); altrimenti
+          <code>'M'</code></td>
+      </tr>
+      <tr>
+        <td><code>usura</code></td>
+        <td><code>usuraIniziale</code> se è compresa tra 0 e 100; altrimenti <code>0</code></td>
+      </tr>
+      <tr>
+        <td><code>giri</code>, <code>tempo</code></td>
+        <td>la monoposto parte con <strong>0 giri</strong> e <strong>0 secondi</strong></td>
+      </tr>
+    </tbody>
+  </table>
+  <p><code>Monoposto(string nomePilota)</code> crea una monoposto con <strong>gomme <code>M</code> nuove</strong>
+    (usura 0), 0 giri e 0 secondi. Anche qui, se il nome è una stringa vuota, il pilota diventa
+    <code>"Pilota"</code>.</p>
+
+  <!-- ══════════════ PARTE 3 ══════════════ -->
+  <h2>Parte 3 – I metodi</h2>
+
+  <table class="metodi-table">
+    <thead>
+      <tr><th>Visibilità</th><th>Metodo</th><th>Cosa fa</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="vis priv">private</span></td>
+        <td><code>bool mescolaValida(char m)</code></td>
+        <td>Restituisce <code>true</code> se <code>m</code> è <code>'S'</code>, <code>'M'</code> o <code>'H'</code>.
+          Lo usano il primo costruttore ed <code>eseguiComando</code></td>
+      </tr>
+      <tr>
+        <td><span class="vis priv">private</span></td>
+        <td><code>bool giro()</code></td>
+        <td>Usa il tempo base e l'usura della mescola montata. Controlla, <strong>in questo ordine</strong>:
+          <ol>
+            <li>se alla fine del giro l'usura supererebbe 100 stampa <code>Vega: gomme finite, box box!</code> e
+              restituisce <code>false</code>;</li>
+            <li>altrimenti aggiunge al tempo la durata del giro, <strong>poi</strong> aumenta l'usura, aggiunge 1 ai giri
+              e restituisce <code>true</code>.</li>
+          </ol>
+        </td>
+      </tr>
+      <tr>
+        <td><span class="vis priv">private</span></td>
+        <td><code>bool pitStop(char nuova)</code></td>
+        <td>Controlla, <strong>in questo ordine</strong>:
+          <ol>
+            <li>se l'usura è 0 stampa <code>Vega: gomme ancora nuove</code> e restituisce <code>false</code>;</li>
+            <li>altrimenti monta la mescola <code>nuova</code>, azzera l'usura, aggiunge 20 secondi al tempo e
+              restituisce <code>true</code>.</li>
+          </ol>
+        </td>
+      </tr>
+      <tr>
+        <td><span class="vis priv">private</span></td>
+        <td><code>bool eseguiComando(char c)</code></td>
+        <td>Con <code>'G'</code> chiama <code>giro()</code>; se <code>c</code> è una mescola valida chiama
+          <code>pitStop(c)</code>; ne restituisce il risultato. Altrimenti stampa
+          <code>Vega: comando sconosciuto</code> e restituisce <code>false</code></td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>bool corri(string strategia)</code></td>
+        <td>Esegue i comandi uno alla volta. Al primo che fallisce si ferma, stampa
+          <code>Vega: strategia interrotta al comando 3</code> (si conta da 1) e restituisce <code>false</code>. Se
+          riescono tutti restituisce <code>true</code></td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>int getGiri()</code></td>
+        <td>Restituisce il numero di giri completati</td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>void stampa()</code></td>
+        <td>Stampa nel formato <code>Vega: giro 2, gomme S, usura 80%, tempo 197 s</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ══════════════ PARTE 4 ══════════════ -->
+  <h2>Parte 4 – Funzione main()</h2>
+
+  <p>Nel <code>main</code> esegui, in ordine, i passi seguenti:</p>
+
+  <table class="menu-table passi-table">
+    <thead>
+      <tr><th>N°</th><th>Passo</th><th>Cosa deve fare</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>Griglia di partenza</td>
+        <td>crea la monoposto <code>a</code> con pilota <code>"Vega"</code>, gomme <code>'S'</code> e usura 30; la
+          monoposto <code>b</code> con pilota <code>""</code>, gomme <code>'X'</code> e usura 250; la monoposto
+          <code>c</code> con pilota <code>"Ricci"</code>, usando il <strong>secondo costruttore</strong>. Stampale
+          tutte e tre: controlla che il costruttore abbia corretto i valori di <code>b</code></td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>Via!</td>
+        <td>invia ad <code>a</code> la strategia <code>"GG"</code>; poi stampa <code>a</code></td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>Primo pit stop</td>
+        <td>invia ad <code>a</code> la strategia <code>"HGGG"</code>; poi stampa <code>a</code></td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>Imprevisti</td>
+        <td>invia ad <code>a</code> la strategia <code>"SGGGGG"</code>, a <code>b</code> <code>"GGP"</code> e a
+          <code>c</code> <code>"GSSG"</code>. Alla fine stampa <code>a</code>, <code>b</code> e <code>c</code></td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>Sabotaggio</td>
+        <td>aggiungi <code>a.tempo = 0;</code> e <code>a.giro();</code>: il programma non deve più compilare.
+          Trasforma le due righe in commenti e scrivi accanto perché il compilatore le rifiuta</td>
+      </tr>
+      <tr>
+        <td><span class="star">&#9733;</span> 6</td>
+        <td>Strategia vincente</td>
+        <td>crea la monoposto <code>n</code>, <code>"Nova"</code>, con il secondo costruttore. Con <strong>una sola
+          chiamata</strong> a <code>corri</code> fai percorrere <strong>esattamente 10 giri</strong>, usando almeno
+          <strong>due mescole diverse</strong> (in Formula 1 è obbligatorio). Se la strategia riesce e i giri sono 10,
+          stampa la monoposto. <strong>Vince chi ottiene il tempo più basso!</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ══════════════ CONTROLLO RAPIDO ══════════════ -->
+  <div class="hint">
+    <strong>Controllo rapido:</strong> il tuo programma deve stampare esattamente l'output seguente.
+  </div>
+
+  <div class="out-grid">
+    <div>
+      <div class="out-label">Passi 1 – 3</div>
+<pre class="out">Vega: giro 0, gomme S, usura 30%, tempo 0 s
+Pilota: giro 0, gomme M, usura 0%, tempo 0 s
+Ricci: giro 0, gomme M, usura 0%, tempo 0 s
+Vega: giro 2, gomme S, usura 80%, tempo 197 s
+Vega: giro 5, gomme H, usura 30%, tempo 505 s</pre>
+    </div>
+    <div>
+      <div class="out-label">Passo 4</div>
+<pre class="out">Vega: gomme finite, box box!
+Vega: strategia interrotta al comando 6
+Pilota: comando sconosciuto
+Pilota: strategia interrotta al comando 3
+Ricci: gomme ancora nuove
+Ricci: strategia interrotta al comando 3
+Vega: giro 9, gomme S, usura 100%, tempo 915 s
+Pilota: giro 2, gomme M, usura 30%, tempo 187 s
+Ricci: giro 1, gomme S, usura 0%, tempo 112 s</pre>
+    </div>
+  </div>
+
+  <script>
+    function aggiornaPulsante() {
+      var scuro = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.getElementById('theme-btn').textContent = scuro ? '◑ Light' : '◐ Dark';
+    }
+    function toggleTheme() {
+      var html = document.documentElement;
+      var prossimo = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', prossimo);
+      try { localStorage.setItem('theme', prossimo); } catch (e) {}
+      aggiornaPulsante();
+    }
+    aggiornaPulsante();
+  </script>
+
+</body>
+</html>
