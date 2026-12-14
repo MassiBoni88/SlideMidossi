@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verifica C++ – Le montagne russe</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 13.5px;
+      color: #1a1a1a;
+      background: #fff;
+      padding: 36px 48px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* ── INTESTAZIONE ── */
+    .header { display: flex; margin-bottom: 28px; }
+    .header-left {
+      background: #1b3a5c;
+      color: #fff;
+      padding: 14px 20px;
+      flex: 0 0 52%;
+      display: flex;
+      align-items: center;
+    }
+    .header-left h1 {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.35;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    .header-right {
+      background: #2e5f8a;
+      color: #e8f0f8;
+      padding: 14px 18px;
+      flex: 1;
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .header-right .school { font-weight: 700; font-size: 13.5px; color: #fff; }
+    .header-right .topics {
+      font-style: italic;
+      font-size: 11.5px;
+      margin-top: 4px;
+      line-height: 1.45;
+      color: #c8ddf0;
+    }
+    .header-right .time { font-weight: 700; font-size: 11.5px; margin-top: 6px; color: #fff; }
+
+    /* ── SEZIONI ── */
+    h2 {
+      color: #1e6fa8;
+      font-size: 14.5px;
+      font-weight: 700;
+      margin: 26px 0 8px;
+      border-bottom: 2px solid #1e6fa8;
+      padding-bottom: 3px;
+    }
+    h3 { font-size: 13.5px; font-weight: 600; margin: 18px 0 6px; color: #1a1a1a; }
+
+    .scenario { margin-bottom: 4px; line-height: 1.65; }
+
+    /* ── TABELLE ── */
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 13px; }
+    thead tr { background: #1b3a5c; color: #fff; }
+    thead th { padding: 8px 12px; text-align: left; font-weight: 600; letter-spacing: 0.2px; }
+    tbody tr:nth-child(even) { background: #f0f5fa; }
+    tbody tr:nth-child(odd)  { background: #fff; }
+    tbody td {
+      padding: 7px 12px;
+      border-bottom: 1px solid #d4dfe8;
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    tbody td code, p code, li code {
+      background: #e8f0f8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      color: #1b3a5c;
+    }
+    .star { color: #1e6fa8; font-size: 14px; }
+
+    .menu-table thead th:first-child { width: 50px; text-align: center; }
+    .menu-table tbody td:first-child { text-align: center; font-weight: 700; color: #1b3a5c; white-space: nowrap; }
+    .passi-table tbody td:nth-child(2) { white-space: nowrap; }
+
+    /* ── VISIBILITA' ── */
+    .vis {
+      display: inline-block;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+    .vis.priv { background: #fde4e1; color: #a12a1c; }
+    .vis.pub  { background: #dff3e4; color: #1d6b35; }
+    .metodi-table tbody td:first-child { width: 80px; }
+    .metodi-table tbody td:nth-child(2) { white-space: nowrap; }
+
+    /* ── DIAGRAMMA UML ── */
+    .uml-wrap {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 22px;
+      align-items: start;
+      margin: 10px 0 18px;
+    }
+    .uml {
+      border: 2px solid #1b3a5c;
+      border-radius: 4px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      color: #1b3a5c;
+      background: #f7fafd;
+    }
+    .uml .uml-name {
+      background: #1b3a5c;
+      color: #fff;
+      text-align: center;
+      font-weight: 700;
+      padding: 6px;
+      font-size: 13px;
+    }
+    .uml .uml-sec { padding: 7px 12px; line-height: 1.65; }
+    .uml .uml-sec + .uml-sec { border-top: 2px solid #1b3a5c; }
+    .uml .m { color: #a12a1c; font-weight: 700; }
+    .uml .p { color: #1d6b35; font-weight: 700; }
+    .uml-wrap > div { min-width: 0; }
+
+    /* ── OUTPUT CONSOLE ── */
+    .out-label { font-size: 12px; font-weight: 600; color: #1b3a5c; margin: 12px 0 4px; }
+    pre.out {
+      background: #f0f5fa;
+      border: 1px solid #d4dfe8;
+      border-left: 4px solid #2e5f8a;
+      border-radius: 4px;
+      padding: 10px 12px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #1b3a5c;
+      overflow-x: auto;
+    }
+
+    /* ── BOX SUGGERIMENTO ── */
+    .hint {
+      background: #eaf4fd;
+      border-left: 5px solid #1e6fa8;
+      border-radius: 4px;
+      padding: 12px 16px;
+      margin: 18px 0;
+      font-size: 12.8px;
+      line-height: 1.65;
+      color: #1a2a38;
+    }
+    .hint strong { color: #1b3a5c; }
+    .hint code {
+      background: #d2e9f7;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12.5px;
+      color: #0d3050;
+    }
+
+    p { margin-bottom: 6px; line-height: 1.65; }
+    ol { margin: 6px 0 10px 22px; line-height: 1.7; }
+    td ol { margin: 4px 0 0 18px; line-height: 1.55; }
+
+    /* ── DISEGNO DELLE MONTAGNE RUSSE ── */
+    .scena-wrap { margin: 14px 0 6px; }
+    .scena-scroll, .stati-scroll { overflow-x: auto; }
+    .scena { display: block; width: 100%; min-width: 560px; height: auto; }
+    .scena text { font-family: "Segoe UI", Arial, sans-serif; text-anchor: middle; }
+    .scena .terreno { stroke: #9fb4c8; stroke-width: 2; }
+    .scena .binario { fill: none; stroke: #1b3a5c; stroke-width: 4; stroke-linejoin: round; }
+    .scena .supporti line { stroke: #a9bfd3; stroke-width: 2; }
+    .scena .tetto { fill: #1b3a5c; }
+    .scena .pilastro { stroke: #1b3a5c; stroke-width: 3; }
+    .scena .banchina { fill: #c9d8e6; }
+    .scena .t-tetto { font-size: 12px; font-weight: 800; letter-spacing: 3px; fill: #fff; }
+    .scena .vagone { fill: #1e6fa8; }
+    .scena .muso { fill: #e0533d; }
+    .scena .occhio { fill: #fff; }
+    .scena .ruota { fill: #1b3a5c; }
+    .scena .metro-fondo { fill: #fff; stroke: #1b3a5c; stroke-width: 1.5; }
+    .scena .metro-tacca { fill: #e0533d; }
+    .scena .cartello { fill: #1b3a5c; }
+    .scena .t-cartello { font-size: 10px; font-weight: 700; fill: #c8ddf0; letter-spacing: 1px; }
+    .scena .t-cartello-big { font-size: 14px; font-weight: 800; fill: #fff; }
+    .scena .asticella { stroke: #ffd100; stroke-width: 4; stroke-linecap: round; }
+    .scena .omino { fill: none; stroke: #2e5f8a; stroke-width: 3; stroke-linecap: round; }
+    .scena .testa-omino { fill: #2e5f8a; }
+
+    /* ── DIAGRAMMA DEGLI STATI ── */
+    .stati { display: block; width: 100%; min-width: 560px; height: auto; margin: 6px 0 14px; }
+    .stati text { font-family: "Segoe UI", Arial, sans-serif; text-anchor: middle; }
+    .stati .box-aperte { fill: #dff3e4; stroke: #1d6b35; stroke-width: 2; }
+    .stati .box-chiuse { fill: #fde4e1; stroke: #a12a1c; stroke-width: 2; }
+    .stati .t-aperte { fill: #1d6b35; }
+    .stati .t-chiuse { fill: #a12a1c; }
+    .stati .t-stato { font-size: 13.5px; font-weight: 800; letter-spacing: 0.5px; }
+    .stati .t-sub { font-size: 11.5px; fill: #1a2a38; }
+    .stati .arco { fill: none; stroke: #1b3a5c; stroke-width: 2; }
+    .stati .punta { fill: #1b3a5c; }
+    .stati .t-arco { font-size: 12px; fill: #1b3a5c; }
+    .stati .t-code { font-family: "Consolas", "Courier New", monospace; font-weight: 700; }
+
+    /* ── PULSANTE TEMA ── */
+    #theme-btn {
+      position: fixed;
+      top: 12px;
+      right: 16px;
+      z-index: 100;
+      background: #fff;
+      border: 1px solid #c9dbe9;
+      color: #1b3a5c;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+    #theme-btn:hover { background: #1b3a5c; color: #fff; border-color: #1b3a5c; }
+    @media (max-width: 1000px) { body { padding-top: 56px; } }
+
+    /* ── TEMA SCURO (solo a schermo: in stampa la pagina resta chiara) ── */
+    @media screen {
+      [data-theme="dark"] { color-scheme: dark; }
+      [data-theme="dark"] body { background: #0f1720; color: #dbe4ee; }
+      [data-theme="dark"] h2 { color: #5fb0ee; border-bottom-color: #5fb0ee; }
+      [data-theme="dark"] h3 { color: #e8eef5; }
+      [data-theme="dark"] thead tr { background: #1f4470; }
+      [data-theme="dark"] tbody tr:nth-child(odd)  { background: #131d29; }
+      [data-theme="dark"] tbody tr:nth-child(even) { background: #182536; }
+      [data-theme="dark"] tbody td { border-bottom-color: #2a3a4d; }
+      [data-theme="dark"] tbody td code,
+      [data-theme="dark"] p code,
+      [data-theme="dark"] li code { background: #1e2f43; color: #a9d4ff; }
+      [data-theme="dark"] .star { color: #5fb0ee; }
+      [data-theme="dark"] .menu-table tbody td:first-child,
+      [data-theme="dark"] .out-label { color: #a9d4ff; }
+      [data-theme="dark"] .vis.priv { background: #3b1c19; color: #ff9d90; }
+      [data-theme="dark"] .vis.pub  { background: #163222; color: #8ee0a8; }
+      [data-theme="dark"] .uml { background: #111b26; border-color: #4a8fd0; color: #d3e6f8; }
+      [data-theme="dark"] .uml .uml-name { background: #1f4470; }
+      [data-theme="dark"] .uml .uml-sec + .uml-sec { border-top-color: #4a8fd0; }
+      [data-theme="dark"] .uml .m { color: #ff9d90; }
+      [data-theme="dark"] .uml .p { color: #8ee0a8; }
+      [data-theme="dark"] pre.out { background: #142131; border-color: #2a3a4d; border-left-color: #4a8fd0; color: #d3e6f8; }
+      [data-theme="dark"] .hint { background: #13263a; border-left-color: #3d8fd1; color: #d6e4f0; }
+      [data-theme="dark"] .hint strong { color: #a9d4ff; }
+      [data-theme="dark"] .hint code { background: #1d3a57; color: #d4ebff; }
+      [data-theme="dark"] .scena .terreno { stroke: #2f4a66; }
+      [data-theme="dark"] .scena .binario { stroke: #a9d4ff; }
+      [data-theme="dark"] .scena .supporti line { stroke: #34506d; }
+      [data-theme="dark"] .scena .tetto { fill: #1f4470; }
+      [data-theme="dark"] .scena .pilastro { stroke: #4a8fd0; }
+      [data-theme="dark"] .scena .banchina { fill: #2a3a4d; }
+      [data-theme="dark"] .scena .vagone { fill: #3d8fd1; }
+      [data-theme="dark"] .scena .ruota { fill: #a9d4ff; }
+      [data-theme="dark"] .scena .metro-fondo { fill: #dbe4ee; stroke: #a9d4ff; }
+      [data-theme="dark"] .scena .cartello { fill: #1f4470; }
+      [data-theme="dark"] .scena .omino { stroke: #8fb3d4; }
+      [data-theme="dark"] .scena .testa-omino { fill: #8fb3d4; }
+      [data-theme="dark"] .stati .box-aperte { fill: #163222; stroke: #8ee0a8; }
+      [data-theme="dark"] .stati .box-chiuse { fill: #3b1c19; stroke: #ff9d90; }
+      [data-theme="dark"] .stati .t-aperte { fill: #8ee0a8; }
+      [data-theme="dark"] .stati .t-chiuse { fill: #ff9d90; }
+      [data-theme="dark"] .stati .t-sub { fill: #d6e4f0; }
+      [data-theme="dark"] .stati .arco { stroke: #a9d4ff; }
+      [data-theme="dark"] .stati .punta { fill: #a9d4ff; }
+      [data-theme="dark"] .stati .t-arco { fill: #d3e6f8; }
+      [data-theme="dark"] #theme-btn { background: #142131; border-color: #2a3a4d; color: #d3e6f8; }
+      [data-theme="dark"] #theme-btn:hover { background: #5fb0ee; border-color: #5fb0ee; color: #0f1720; }
+    }
+
+    /* ── SCHERMI PICCOLI E STAMPA ── */
+    @media (max-width: 640px) {
+      body { padding: 56px 16px 20px; }
+      .header { flex-direction: column; }
+      .header-left { flex: none; }
+      .header-right { text-align: left; }
+      .uml-wrap { grid-template-columns: 1fr; }
+      table { display: block; overflow-x: auto; }
+      .metodi-table thead { display: none; }
+      .metodi-table tbody, .metodi-table tbody tr { display: block; width: 100%; }
+      .metodi-table tbody tr { border-top: 1px solid #d4dfe8; padding: 8px 12px; }
+      .metodi-table tbody td { display: block; border: 0; padding: 2px 0; }
+      .metodi-table tbody td:first-child { display: inline-block; width: auto; margin-right: 6px; }
+      .metodi-table tbody td:nth-child(2) { display: inline-block; white-space: normal; }
+    }
+    @media print {
+      body { padding: 0; }
+      #theme-btn { display: none; }
+      tr, pre.out, .hint, .uml, .scena-wrap, .stati { break-inside: avoid; }
+      h2, h3, h2 + p { break-after: avoid; }
+      pre.out { white-space: pre-wrap; font-size: 11px; }
+      .vis, .uml .uml-name, thead tr, .header-left, .header-right, .scena, .stati { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+  <script>
+    (function () {
+      try { if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+
+  <button id="theme-btn" onclick="toggleTheme()">◐ Dark</button>
+
+  <!-- ══════════════ INTESTAZIONE ══════════════ -->
+  <div class="header">
+    <div class="header-left">
+      <h1>ESERCIZIO C++ –<br>LE MONTAGNE RUSSE</h1>
+    </div>
+    <div class="header-right">
+      <span class="school">ITT Midossi – Classe 4°</span>
+      <span class="topics">Argomenti: incapsulamento, due costruttori con controlli,<br>metodi public e private</span>
+      <span class="time">Tempo a disposizione: 1 ora e 40 minuti</span>
+    </div>
+  </div>
+
+  <!-- ══════════════ SCENARIO ══════════════ -->
+  <h2>Scenario</h2>
+
+  <p class="scenario">
+    Al parco divertimenti <strong>MidossiLand</strong> l'attrazione più amata è il <strong>Drago</strong>, un
+    ottovolante con il giro della morte. Prima di ogni corsa l'operatore fa salire le persone <strong>una alla
+    volta</strong>, controllando che siano abbastanza alte, poi abbassa le <strong>barre di sicurezza</strong> e fa
+    partire il treno. Il programma di controllo deve essere a prova di distratto: <strong>con le barre aperte il treno
+    non parte</strong> e <strong>con le barre chiuse non sale nessuno</strong>. Scrivi la classe
+    <code>MontagneRusse</code>: le barre e i passeggeri a bordo sono privati, così nessuno può aprire le barre a metà
+    corsa.
+  </p>
+
+  <div class="scena-wrap">
+    <div class="scena-scroll">
+      <svg class="scena" viewBox="0 0 737 182" role="img" aria-label="Il Drago: a sinistra il cartello dell'altezza minima di 140 centimetri con un bambino troppo basso, al centro la stazione con il treno di 4 vagoni da 2 posti e 3 passeggeri, poi la salita, la discesa e il giro della morte">
+        <!-- terreno -->
+        <line class="terreno" x1="0" y1="173" x2="737" y2="173" />
+
+        <!-- cartello dell'altezza minima -->
+        <rect class="metro-fondo" x="34" y="58" width="12" height="115" />
+        <rect class="metro-tacca" x="34" y="70" width="12" height="12" />
+        <rect class="metro-tacca" x="34" y="94" width="12" height="12" />
+        <rect class="metro-tacca" x="34" y="118" width="12" height="12" />
+        <rect class="metro-tacca" x="34" y="142" width="12" height="12" />
+        <rect class="cartello" x="6" y="16" width="68" height="40" rx="6" />
+        <text class="t-cartello" x="40" y="31">MINIMO</text>
+        <text class="t-cartello-big" x="40" y="48">140 cm</text>
+        <line class="asticella" x1="48" y1="82" x2="86" y2="82" />
+        <circle class="testa-omino" cx="68" cy="99" r="7" />
+        <line class="omino" x1="68" y1="106" x2="68" y2="138" />
+        <line class="omino" x1="68" y1="115" x2="58" y2="127" />
+        <line class="omino" x1="68" y1="115" x2="78" y2="127" />
+        <line class="omino" x1="68" y1="138" x2="60" y2="171" />
+        <line class="omino" x1="68" y1="138" x2="76" y2="171" />
+
+        <!-- supporti -->
+        <g class="supporti">
+          <line x1="320" y1="145" x2="320" y2="173" />
+          <line x1="340" y1="123" x2="340" y2="173" />
+          <line x1="360" y1="89" x2="360" y2="173" />
+          <line x1="380" y1="53" x2="380" y2="173" />
+          <line x1="400" y1="33" x2="400" y2="173" />
+          <line x1="420" y1="33" x2="420" y2="173" />
+          <line x1="440" y1="53" x2="440" y2="173" />
+          <line x1="460" y1="89" x2="460" y2="173" />
+          <line x1="480" y1="123" x2="480" y2="173" />
+          <line x1="500" y1="145" x2="500" y2="173" />
+          <line x1="540" y1="152" x2="540" y2="173" />
+          <line x1="560" y1="152" x2="560" y2="173" />
+          <line x1="580" y1="152" x2="580" y2="173" />
+          <line x1="600" y1="152" x2="600" y2="173" />
+          <line x1="620" y1="152" x2="620" y2="173" />
+          <line x1="640" y1="152" x2="640" y2="173" />
+          <line x1="660" y1="152" x2="660" y2="173" />
+          <line x1="680" y1="152" x2="680" y2="173" />
+          <line x1="700" y1="152" x2="700" y2="173" />
+          <line x1="720" y1="152" x2="720" y2="173" />
+        </g>
+
+        <!-- stazione -->
+        <rect class="banchina" x="96" y="152" width="208" height="21" />
+        <line class="pilastro" x1="108" y1="96" x2="108" y2="152" />
+        <line class="pilastro" x1="292" y1="96" x2="292" y2="152" />
+        <polygon class="tetto" points="90,98 310,98 294,76 106,76" />
+        <text class="t-tetto" x="200" y="92">DRAGO</text>
+
+        <!-- binario: stazione, salita, discesa, giro della morte -->
+        <path class="binario" d="M 92 150 L 300 150 C 350 150 370 28 410 28 C 450 28 470 150 520 150 L 730 150" />
+        <circle class="binario" cx="620" cy="104" r="46" />
+
+        <!-- treno: 4 vagoni da 2 posti, 3 passeggeri -->
+        <circle cx="138" cy="122" r="5.5" fill="#f2c39b" />
+        <circle cx="190" cy="122" r="5.5" fill="#8d5a3b" />
+        <circle cx="228" cy="122" r="5.5" fill="#e9b07a" />
+        <rect class="vagone" x="128" y="130" width="34" height="14" rx="4" />
+        <rect class="vagone" x="166" y="130" width="34" height="14" rx="4" />
+        <rect class="vagone" x="204" y="130" width="34" height="14" rx="4" />
+        <rect class="vagone" x="242" y="130" width="34" height="14" rx="4" />
+        <polygon class="muso" points="274,130 292,137 274,144" />
+        <circle class="occhio" cx="280" cy="135" r="1.8" />
+        <circle class="ruota" cx="136" cy="146" r="2.8" /><circle class="ruota" cx="154" cy="146" r="2.8" />
+        <circle class="ruota" cx="174" cy="146" r="2.8" /><circle class="ruota" cx="192" cy="146" r="2.8" />
+        <circle class="ruota" cx="212" cy="146" r="2.8" /><circle class="ruota" cx="230" cy="146" r="2.8" />
+        <circle class="ruota" cx="250" cy="146" r="2.8" /><circle class="ruota" cx="268" cy="146" r="2.8" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- ══════════════ PARTE 1 ══════════════ -->
+  <h2>Parte 1 – La classe MontagneRusse</h2>
+
+  <div class="uml-wrap">
+    <div class="uml">
+      <div class="uml-name">MontagneRusse</div>
+      <div class="uml-sec">
+        <span class="m">-</span> nome : string<br>
+        <span class="m">-</span> posti : int<br>
+        <span class="m">-</span> altezzaMinima : int<br>
+        <span class="m">-</span> passeggeri : int<br>
+        <span class="m">-</span> barreChiuse : bool
+      </div>
+      <div class="uml-sec">
+        <span class="m">-</span> pieno()<br>
+        <span class="m">-</span> fineCorsa()<br>
+        <span class="p">+</span> MontagneRusse(nomeAttrazione : string,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;postiTreno : int,<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;altezzaRichiesta : int)<br>
+        <span class="p">+</span> MontagneRusse(nomeAttrazione : string)<br>
+        <span class="p">+</span> sali(altezza : int)<br>
+        <span class="p">+</span> chiudiBarre()<br>
+        <span class="p">+</span> parti()<br>
+        <span class="p">+</span> stampa()
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-top: 0;">Attributi (tutti <span class="vis priv">private</span>)</h3>
+      <table>
+        <thead>
+          <tr><th>Attributo</th><th>Contiene</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>nome</code></td><td>il nome dell'attrazione</td></tr>
+          <tr><td><code>posti</code></td><td>quanti posti ha il treno</td></tr>
+          <tr><td><code>altezzaMinima</code></td><td>l'altezza minima per salire, in cm</td></tr>
+          <tr><td><code>passeggeri</code></td><td>quante persone sono sedute sul treno</td></tr>
+          <tr><td><code>barreChiuse</code></td><td><code>true</code> se le barre di sicurezza sono abbassate</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Non esiste un metodo per far scendere i passeggeri</strong>: scendono tutti insieme solo alla fine
+        della corsa.</p>
+    </div>
+  </div>
+
+  <!-- ══════════════ PARTE 2 ══════════════ -->
+  <h2>Parte 2 – I due costruttori</h2>
+
+  <p><code>MontagneRusse(string nomeAttrazione, int postiTreno, int altezzaRichiesta)</code> controlla i valori che
+    riceve prima di assegnarli:</p>
+  <table>
+    <thead>
+      <tr><th>Attributo</th><th>Valore assegnato dal costruttore</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>nome</code></td>
+        <td><code>nomeAttrazione</code></td>
+      </tr>
+      <tr>
+        <td><code>posti</code></td>
+        <td><code>postiTreno</code> se è compreso tra 2 e 24; altrimenti <code>12</code></td>
+      </tr>
+      <tr>
+        <td><code>altezzaMinima</code></td>
+        <td><code>altezzaRichiesta</code> se è compresa tra 100 e 150; altrimenti <code>140</code></td>
+      </tr>
+      <tr>
+        <td><code>passeggeri</code>, <code>barreChiuse</code></td>
+        <td>il treno nasce <strong>vuoto</strong> e con le <strong>barre aperte</strong></td>
+      </tr>
+    </tbody>
+  </table>
+  <p><code>MontagneRusse(string nomeAttrazione)</code> crea un'attrazione <strong>per bambini</strong>: treno da
+    <strong>4 posti</strong> e altezza minima <strong>100 cm</strong>, vuoto e con le barre aperte.</p>
+
+  <!-- ══════════════ PARTE 3 ══════════════ -->
+  <h2>Parte 3 – I metodi</h2>
+
+  <p>Il treno si trova sempre in uno di questi due stati:</p>
+  <div class="stati-scroll">
+    <svg class="stati" viewBox="0 0 737 158" role="img" aria-label="Due stati. Barre aperte: si sale con sali. Con chiudiBarre si passa a barre chiuse: si parte con parti. Con parti il treno fa la corsa, poi fineCorsa fa scendere tutti e riapre le barre, e si torna a barre aperte">
+      <defs>
+        <marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path class="punta" d="M 0 0 L 10 5 L 0 10 z" />
+        </marker>
+      </defs>
+
+      <path class="arco" d="M 230 52 C 290 18 447 18 507 52" marker-end="url(#punta)" />
+      <text class="t-arco" x="368" y="16"><tspan class="t-code">chiudiBarre()</tspan></text>
+
+      <rect class="box-aperte" x="60" y="54" width="240" height="52" rx="10" />
+      <text class="t-stato t-aperte" x="180" y="76">BARRE APERTE</text>
+      <text class="t-sub" x="180" y="95">si sale con <tspan class="t-code">sali()</tspan></text>
+
+      <rect class="box-chiuse" x="437" y="54" width="240" height="52" rx="10" />
+      <text class="t-stato t-chiuse" x="557" y="76">BARRE CHIUSE</text>
+      <text class="t-sub" x="557" y="95">si parte con <tspan class="t-code">parti()</tspan></text>
+
+      <path class="arco" d="M 507 108 C 447 142 290 142 230 108" marker-end="url(#punta)" />
+      <text class="t-arco" x="368" y="153"><tspan class="t-code">parti()</tspan>: corsa, poi <tspan class="t-code">fineCorsa()</tspan> fa scendere tutti e riapre le barre</text>
+    </svg>
+  </div>
+
+  <p><strong>Il tipo restituito dai metodi non è indicato: deducilo dalla descrizione.</strong></p>
+
+  <table class="metodi-table">
+    <thead>
+      <tr><th>Visibilità</th><th>Metodo</th><th>Cosa fa</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="vis priv">private</span></td>
+        <td><code>pieno()</code></td>
+        <td>Restituisce <code>true</code> se tutti i posti del treno sono occupati, altrimenti <code>false</code></td>
+      </tr>
+      <tr>
+        <td><span class="vis priv">private</span></td>
+        <td><code>fineCorsa()</code></td>
+        <td>Fa scendere tutti (azzera i passeggeri) e apre le barre</td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>sali(int altezza)</code></td>
+        <td>Una persona alta <code>altezza</code> cm prova a salire. Controlla, <strong>in questo ordine</strong>:
+          <ol>
+            <li>se le barre sono chiuse stampa <code>Drago: barre chiuse</code> e restituisce <code>false</code>;</li>
+            <li>se è più bassa dell'altezza minima stampa <code>Drago: troppo basso</code> e restituisce
+              <code>false</code>;</li>
+            <li>se il treno è pieno stampa <code>Drago: treno pieno</code> e restituisce <code>false</code>;</li>
+            <li>altrimenti aumenta i passeggeri di 1 e restituisce <code>true</code>.</li>
+          </ol>
+        </td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>chiudiBarre()</code></td>
+        <td>Abbassa le barre di sicurezza</td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>parti()</code></td>
+        <td>Se le barre sono aperte stampa <code>Drago: barre aperte, non si parte</code> e restituisce
+          <code>false</code>. Altrimenti stampa <code>Drago: si parte con 2 passeggeri</code>, chiama
+          <code>fineCorsa()</code> e restituisce <code>true</code></td>
+      </tr>
+      <tr>
+        <td><span class="vis pub">public</span></td>
+        <td><code>stampa()</code></td>
+        <td>Stampa nel formato <code>Drago: 2/12 passeggeri, minimo 140 cm, barre aperte</code> (oppure
+          <code>barre chiuse</code>)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ══════════════ PARTE 4 ══════════════ -->
+  <h2>Parte 4 – Funzione main()</h2>
+
+  <p>Nel <code>main</code> esegui, in ordine, i passi seguenti:</p>
+
+  <table class="menu-table passi-table">
+    <thead>
+      <tr><th>N°</th><th>Passo</th><th>Cosa deve fare</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>Istanzia</td>
+        <td>crea <code>d</code>, il <code>"Drago"</code>, con 30 posti e altezza minima 90, e <code>b</code>, il
+          <code>"Bruco"</code>, con il <strong>secondo costruttore</strong>. Stampali tutti e due: controlla che il
+          costruttore abbia corretto i valori di <code>d</code></td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>Si sale</td>
+        <td>fai salire sul Drago tre persone alte 150, 132 e 140 cm; poi stampa <code>d</code></td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>Partenza</td>
+        <td>prova a far partire <code>d</code>. Poi chiudi le barre e prova a far salire una persona di 170 cm. Stampa
+          <code>d</code>, fallo partire e stampalo di nuovo</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>Il Bruco</td>
+        <td>fai salire sul Bruco cinque bambini alti 110, 120, 104, 130 e 115 cm; poi chiudi le barre e fai partire
+          <code>b</code></td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>Sabotaggio</td>
+        <td>aggiungi <code>d.barreChiuse = false;</code> e <code>d.fineCorsa();</code>: il programma non deve più
+          compilare. Trasforma le due righe in commenti e scrivi accanto perché il compilatore le rifiuta</td>
+      </tr>
+      <tr>
+        <td><span class="star">&#9733;</span> 6</td>
+        <td>La fila</td>
+        <td>davanti al Drago c'è la fila <code>int fila[6] = {155, 128, 170, 139, 181, 147};</code>: con un ciclo
+          <code>for</code> fai salire tutti, poi chiudi le barre e fai partire <code>d</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ══════════════ CONTROLLO RAPIDO ══════════════ -->
+  <div class="hint">
+    <strong>Controllo rapido:</strong> il tuo programma deve stampare esattamente l'output seguente.
+  </div>
+
+  <div class="out-label">Passi 1 – 3</div>
+<pre class="out">Drago: 0/12 passeggeri, minimo 140 cm, barre aperte
+Bruco: 0/4 passeggeri, minimo 100 cm, barre aperte
+Drago: troppo basso
+Drago: 2/12 passeggeri, minimo 140 cm, barre aperte
+Drago: barre aperte, non si parte
+Drago: barre chiuse
+Drago: 2/12 passeggeri, minimo 140 cm, barre chiuse
+Drago: si parte con 2 passeggeri
+Drago: 0/12 passeggeri, minimo 140 cm, barre aperte</pre>
+
+  <div class="out-label">Passo 4</div>
+<pre class="out">Bruco: treno pieno
+Bruco: si parte con 4 passeggeri</pre>
+
+  <div class="out-label"><span class="star">&#9733;</span> Passo 6</div>
+<pre class="out">Drago: troppo basso
+Drago: troppo basso
+Drago: si parte con 4 passeggeri</pre>
+
+  <!-- ══════════════ CONSEGNA ══════════════ -->
+  <div class="hint">
+    <strong>Consegna:</strong> consegna l'intero progetto in un unico file compresso (ad esempio <code>.zip</code>),
+    contenente tutti i file del progetto.
+  </div>
+
+  <script>
+    function aggiornaPulsante() {
+      var scuro = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.getElementById('theme-btn').textContent = scuro ? '◑ Light' : '◐ Dark';
+    }
+    function toggleTheme() {
+      var html = document.documentElement;
+      var prossimo = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', prossimo);
+      try { localStorage.setItem('theme', prossimo); } catch (e) {}
+      aggiornaPulsante();
+    }
+    aggiornaPulsante();
+  </script>
+
+</body>
+</html>
