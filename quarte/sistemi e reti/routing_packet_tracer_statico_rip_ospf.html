@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tabelle di routing in Packet Tracer — Statico, RIP, OSPF</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --panel: #13161f;
+    --border: #1e2330;
+    --accent1: #00d4aa;
+    --accent2: #ff6b6b;
+    --accent3: #ffd93d;
+    --accent4: #6bcbff;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --body-text: #c0c4d0;
+    --code-bg: #080a0f;
+    --grid: rgba(0,212,170,0.03);
+    --c1t: #a0f0e0; --c2t: #ffb3b3; --c3t: #fff0a0; --c4t: #b0e4ff;
+  }
+  [data-theme="light"] {
+    --bg: #ffffff;
+    --panel: #f4f6fb;
+    --border: #cdd2e4;
+    --accent1: #008f72;
+    --accent2: #d63031;
+    --accent3: #b87500;
+    --accent4: #0d6ebd;
+    --text: #1c1e2d;
+    --muted: #717585;
+    --body-text: #3d4255;
+    --code-bg: #edf0f7;
+    --grid: rgba(13,110,189,0.04);
+    --c1t: #00614d; --c2t: #991f20; --c3t: #7a4d00; --c4t: #084d8a;
+  }
+
+  html { font-size: 112%; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  #topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    flex-shrink: 0;
+  }
+  #topbar .course { font-size: 0.85rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+  #topbar .title-bar { font-size: 1.02rem; font-weight: 700; color: var(--accent1); }
+  #topbar-right { display: flex; align-items: center; gap: 14px; }
+  #slide-counter { font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; color: var(--muted); }
+  #theme-btn {
+    background: var(--panel); border: 1px solid var(--border);
+    color: var(--text); padding: 5px 13px; border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
+    cursor: pointer; transition: background 0.2s, color 0.2s;
+  }
+  #theme-btn:hover { background: var(--accent1); color: #000; border-color: var(--accent1); }
+
+  #stage {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 36px 56px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    opacity: 0;
+    transform: translateX(60px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    pointer-events: none;
+  }
+  .slide.active { opacity: 1; transform: translateX(0); pointer-events: all; }
+  .slide.exit   { opacity: 0; transform: translateX(-60px); }
+
+  .slide-title { align-items: center; text-align: center; }
+  .slide-title .big {
+    font-size: clamp(2.6rem, 5.5vw, 4.6rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -2px;
+  }
+  .slide-title .sub { margin-top: 14px; font-size: 1.2rem; color: var(--muted); letter-spacing: 1px; }
+  .slide-title .tag-row {
+    display: flex; gap: 12px; margin-top: 28px;
+    justify-content: center; flex-wrap: wrap;
+  }
+
+  .tag {
+    padding: 6px 16px; border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88rem; font-weight: 700; letter-spacing: 1px;
+  }
+  .tag-green  { background: rgba(0,212,170,0.15);  color: var(--accent1); border: 1px solid var(--accent1); }
+  .tag-red    { background: rgba(255,107,107,0.15); color: var(--accent2); border: 1px solid var(--accent2); }
+  .tag-yellow { background: rgba(255,217,61,0.15);  color: var(--accent3); border: 1px solid var(--accent3); }
+  .tag-blue   { background: rgba(107,203,255,0.15); color: var(--accent4); border: 1px solid var(--accent4); }
+
+  .section-header {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 24px; flex-shrink: 0;
+  }
+  .section-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .section-header h2 {
+    font-size: clamp(1.45rem, 2.4vw, 2.2rem);
+    font-weight: 800; letter-spacing: -1px;
+  }
+  .section-num {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem; color: var(--muted);
+  }
+
+  .two-col   { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; flex: 1; align-items: start; }
+  .two-col-l { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; flex: 1; align-items: start; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; flex: 1; align-items: start; }
+  .one-col   { display: flex; flex-direction: column; gap: 14px; flex: 1; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px 16px;
+  }
+  .card h3 {
+    font-size: 1.02rem; font-weight: 700; margin-bottom: 9px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .card p, .card li { font-size: 0.93rem; color: var(--body-text); line-height: 1.6; }
+  .card ul { padding-left: 15px; }
+  .card li { margin-bottom: 3px; }
+
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(0.75rem, 1.07vw, 0.88rem);
+    line-height: 1.65; overflow-x: auto; position: relative;
+  }
+  .code-label {
+    position: absolute; top: 6px; right: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem; color: var(--muted); letter-spacing: 1px;
+  }
+
+  .callout {
+    border-radius: 8px; padding: 11px 14px;
+    font-size: 0.93rem; line-height: 1.6;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .callout-green  { background: rgba(0,212,170,0.08);  border: 1px solid rgba(0,212,170,0.3);  color: var(--c1t); }
+  .callout-red    { background: rgba(255,107,107,0.08); border: 1px solid rgba(255,107,107,0.3); color: var(--c2t); }
+  .callout-yellow { background: rgba(255,217,61,0.08);  border: 1px solid rgba(255,217,61,0.3);  color: var(--c3t); }
+  .callout-blue   { background: rgba(107,203,255,0.08); border: 1px solid rgba(107,203,255,0.3); color: var(--c4t); }
+  .callout-icon { font-size: 1.13rem; flex-shrink: 0; margin-top: 1px; }
+
+  /* Protocol header */
+  .proto-header { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .proto-row { display: flex; border-bottom: 1px solid var(--border); }
+  .proto-row:last-child { border-bottom: none; }
+  .proto-cell {
+    flex: 1; padding: 5px 8px; text-align: center;
+    border-right: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.77rem; color: var(--body-text);
+  }
+  .proto-cell:last-child { border-right: none; }
+  .proto-cell.hl       { background: rgba(0,212,170,0.1);  color: var(--accent1); }
+  .proto-cell.hl-blue  { background: rgba(107,203,255,0.1); color: var(--accent4); }
+  .proto-cell.hl-yel   { background: rgba(255,217,61,0.1);  color: var(--accent3); }
+  .proto-cell.hl-red   { background: rgba(255,107,107,0.1); color: var(--accent2); }
+  .proto-cell.w2 { flex: 2; }
+  .proto-cell.w3 { flex: 3; }
+  .proto-cell.w4 { flex: 4; }
+
+  /* RR Table */
+  .rr-table { width: 100%; border-collapse: collapse; }
+  .rr-table th {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;
+    letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
+    border-bottom: 1px solid var(--border); padding: 5px 10px; text-align: left;
+  }
+  .rr-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
+  .rr-table tr:last-child td { border-bottom: none; }
+  .rr-type { color: var(--accent1); font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+  .rr-desc { color: var(--body-text); }
+  .rr-ex   { color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 0.77rem; }
+
+  /* overview list */
+  .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; }
+  .ov-item {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .ov-num {
+    font-family: 'JetBrains Mono', monospace; font-size: 1.13rem; font-weight: 700;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .ov-content h4 { font-size: 1rem; font-weight: 700; margin-bottom: 3px; }
+  .ov-content p  { font-size: 0.88rem; color: var(--muted); }
+
+  /* Bottom nav */
+  #nav {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 24px; border-top: 1px solid var(--border);
+    background: var(--panel); flex-shrink: 0;
+  }
+  #nav button {
+    background: var(--border); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 20px; border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.9rem;
+    cursor: pointer; transition: background 0.2s, color 0.2s;
+  }
+  #nav button:hover:not(:disabled) { background: var(--accent1); color: #000; }
+  #nav button:disabled { opacity: 0.3; cursor: default; }
+  #progress-bar {
+    flex: 1; height: 3px; background: var(--border);
+    border-radius: 2px; overflow: hidden;
+  }
+  #progress-fill {
+    height: 100%; background: var(--accent1);
+    border-radius: 2px; transition: width 0.4s ease;
+  }
+  #section-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.82rem;
+    color: var(--muted); min-width: 160px; text-align: right;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+  #stage, #topbar, #nav { position: relative; z-index: 1; }
+
+/* ── aggiunte: home, scroll, componenti Unità 4 ── */
+#topbar{padding-left:64px}
+#home-btn{position:fixed;top:10px;left:14px;z-index:9999;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:rgba(15,17,23,.85);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.15);border-radius:50%;font-size:20px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.4);transition:transform .15s}
+#home-btn:hover{transform:scale(1.12)}
+.slide{justify-content:flex-start;overflow-y:auto}
+.slide>:first-child{margin-top:auto}
+.slide>:last-child{margin-bottom:auto}
+.mono{font-family:'JetBrains Mono',monospace}
+.muted{color:var(--muted)}
+.c1{color:var(--accent1)}.c2{color:var(--accent2)}.c3{color:var(--accent3)}.c4{color:var(--accent4)}
+.stack{display:flex;flex-direction:column;gap:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tw{overflow-x:auto}
+.big-formula{font-family:'JetBrains Mono',monospace;font-size:clamp(1.15rem,2.1vw,1.6rem);font-weight:700;text-align:center;padding:12px;border:1px dashed var(--border);border-radius:8px}
+/* bit */
+.bits{display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap;font-family:'JetBrains Mono',monospace}
+.octet{display:flex;flex-direction:column;align-items:center;gap:5px}
+.octet .bin{display:flex;border:1px solid var(--border);border-radius:5px;overflow:hidden}
+.octet .bin span{width:1.3em;text-align:center;padding:5px 0;font-size:.82rem;font-weight:700}
+.octet .dec{font-size:1.05rem;font-weight:700}
+.bits .dot{font-size:1.4rem;color:var(--muted);padding-bottom:30px}
+.bn{background:rgba(107,203,255,.16);color:var(--accent4)}
+.bs{background:rgba(255,217,61,.16);color:var(--accent3)}
+.bh{background:rgba(0,212,170,.12);color:var(--accent1)}
+.bz{background:transparent;color:var(--muted)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid var(--border)}
+/* barre indirizzi */
+.abar{display:flex;height:58px;border-radius:8px;overflow:hidden;border:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:.72rem}
+.abar>div{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-right:2px solid var(--bg);min-width:0;overflow:hidden;white-space:nowrap;padding:0 2px}
+.abar>div:last-child{border-right:none}
+.abar b{font-size:.8rem}
+.sg1{background:rgba(107,203,255,.2);color:var(--c4t)}
+.sg2{background:rgba(0,212,170,.2);color:var(--c1t)}
+.sg3{background:rgba(255,217,61,.2);color:var(--c3t)}
+.sg4{background:rgba(255,107,107,.2);color:var(--c2t)}
+.sgf{background:repeating-linear-gradient(45deg,transparent 0 6px,var(--border) 6px 8px);color:var(--muted)}
+.ascale{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted);margin:4px 0}
+.meter{height:14px;background:var(--border);border-radius:7px;overflow:hidden}
+.meter>div{height:100%;border-radius:7px}
+.mrow{display:grid;grid-template-columns:11em 1fr 7em;gap:12px;align-items:center;font-size:.88rem}
+/* svg */
+.sv-l{stroke:var(--muted);stroke-width:2;fill:none}
+.sv-hl{stroke:var(--accent1);stroke-width:4;fill:none}
+.sv-r{fill:var(--panel);stroke:var(--accent4);stroke-width:2}
+.sv-pc{fill:var(--panel);stroke:var(--muted);stroke-width:1.5}
+.sv-t{fill:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700}
+.sv-s{fill:var(--muted);font-family:'JetBrains Mono',monospace;font-size:10.5px}
+.sv-a1{fill:var(--accent1)}.sv-a2{fill:var(--accent2)}.sv-a3{fill:var(--accent3)}.sv-a4{fill:var(--accent4)}
+/* box di flusso */
+.fbox{border-radius:8px;padding:9px 14px;text-align:center;font-size:.88rem;color:var(--body-text)}
+.fbox b{display:block;font-size:1rem;margin-bottom:2px}
+.f1{background:rgba(0,212,170,.1);border:1px solid rgba(0,212,170,.4)}
+.f2{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.4)}
+.f3{background:rgba(255,217,61,.1);border:1px solid rgba(255,217,61,.4)}
+.f4{background:rgba(107,203,255,.1);border:1px solid rgba(107,203,255,.4)}
+.farrow{text-align:center;color:var(--muted);font-size:1.2rem;line-height:1.3}
+/* scala IOS */
+.ladder{display:flex;flex-direction:column;gap:8px}
+.lstep{display:flex;align-items:center;gap:14px;font-size:.92rem}
+.lprompt{font-family:'JetBrains Mono',monospace;font-weight:700;padding:9px 14px;border-radius:6px;min-width:13em;text-align:left;color:var(--text)}
+.lcmd{font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--muted);margin-top:2px}
+/* codice */
+.cm{color:var(--muted)}.st{color:var(--accent3)}.kw{color:var(--accent2)}.fn{color:var(--accent4)}.pr{color:var(--accent1)}
+/* quiz */
+details{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:.92rem;color:var(--body-text)}
+details summary{cursor:pointer;color:var(--text);font-weight:700}
+details p.sol{margin-top:8px;color:var(--c1t);font-family:'JetBrains Mono',monospace;font-size:.84rem;line-height:1.6}
+.next-part{display:inline-block;margin-top:14px;padding:10px 20px;border-radius:6px;border:1px solid var(--accent1);color:var(--accent1);text-decoration:none;font-family:'JetBrains Mono',monospace;font-weight:700}
+.next-part:hover{background:var(--accent1);color:#000}
+.two-col>*,.two-col-l>*,.three-col>*,.grid2>*{min-width:0}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.code3{grid-template-columns:1.3fr 1.3fr 1fr}.code3 pre{font-size:.74rem}
+@media (max-width:760px){
+ .grid4{grid-template-columns:1fr 1fr}
+ html{font-size:100%}
+ .slide{padding:18px 14px 28px}
+ .two-col,.two-col-l,.three-col,.overview-grid,.grid2{grid-template-columns:1fr}
+ #section-label{display:none}
+ #topbar .course{font-size:.6rem;letter-spacing:1px}
+ #topbar .title-bar{font-size:.9rem}
+ #nav{padding:10px 12px}
+ #nav button{padding:8px 12px;font-size:.8rem}
+ .octet .bin span{width:1.05em;font-size:.68rem}
+ .lprompt{min-width:0}
+ .lstep{flex-wrap:wrap;margin-left:0!important}
+ .mrow{grid-template-columns:7em 1fr 4.5em;font-size:.78rem}
+ .rr-table td,.rr-table th{padding:5px 6px;font-size:.76rem}
+ .proto-cell{font-size:.56rem;padding:4px 1px}
+}
+/* ── aggiunte: routing in Packet Tracer ── */
+/* finestra Packet Tracer (schematica) */
+.ptwin{border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--code-bg);font-family:'JetBrains Mono',monospace;font-size:.74rem}
+.pt-top{display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--border);color:var(--muted)}
+.pt-top b{color:var(--text)}
+.pt-dots{display:flex;gap:5px}.pt-dots i{width:9px;height:9px;border-radius:50%;background:var(--border);display:block}
+.pt-tabs{display:flex;border-bottom:1px solid var(--border);background:var(--panel)}
+.pt-tabs span{padding:5px 12px;color:var(--muted);border-right:1px solid var(--border)}
+.pt-tabs span.on{color:var(--accent1);background:var(--code-bg);font-weight:700}
+.pt-body{display:grid;grid-template-columns:12.6em 1fr}
+.pt-side{border-right:1px solid var(--border);padding:4px 0 8px}
+.pt-side div{padding:2px 10px;color:var(--body-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-side .g{color:var(--muted);font-size:.64rem;letter-spacing:1px;margin-top:7px}
+.pt-side .on{background:rgba(0,212,170,.15);color:var(--accent1);font-weight:700}
+.pt-main{padding:10px 12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.pt-h{color:var(--text);font-weight:700;font-size:.8rem;text-align:center}
+.pt-f{display:grid;grid-template-columns:auto 6em 1fr;align-items:center;gap:6px;color:var(--body-text)}
+.pt-in{border:1px solid var(--border);border-radius:3px;padding:3px 7px;background:var(--bg);color:var(--accent3);font-weight:700}
+.pt-row{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.pt-btn{border:1px solid var(--border);border-radius:3px;padding:3px 14px;background:var(--panel);color:var(--text)}
+.pt-list{border:1px solid var(--border);border-radius:3px;background:var(--bg);min-height:4.2em;padding:3px 0}
+.pt-list div{padding:1px 7px;color:var(--body-text)}
+.pt-list .sel{background:rgba(107,203,255,.18);color:var(--accent4)}
+.pt-ios{border-top:1px solid var(--border);padding:7px 10px;background:var(--panel)}
+.pt-ios .lab{color:var(--muted);font-size:.64rem;letter-spacing:1px;margin-bottom:4px}
+.pt-ios .cmd{color:var(--body-text);white-space:pre;overflow-x:auto;line-height:1.55}
+.num{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:50%;background:var(--accent1);color:#000;font-weight:800;font-size:.72rem;font-family:'JetBrains Mono',monospace;flex-shrink:0}
+.num.y{background:var(--accent3)}.num.r{background:var(--accent2)}.num.b{background:var(--accent4)}
+/* passi numerati */
+.steps{display:flex;flex-direction:column;gap:9px}
+.step{display:flex;gap:10px;align-items:flex-start;font-size:.93rem;color:var(--body-text);line-height:1.5}
+.step .num{margin-top:2px}
+/* anatomia di una riga */
+.anat{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;font-family:'JetBrains Mono',monospace;padding:6px 0}
+.aseg{display:flex;flex-direction:column;align-items:center;gap:6px}
+.aseg code{font-family:inherit;font-size:clamp(.95rem,1.7vw,1.35rem);font-weight:700;padding:2px 2px 5px;border-bottom:3px solid currentColor}
+.aseg span{font-size:.72rem;color:var(--muted);text-align:center;font-family:'Syne',sans-serif}
+/* output IOS */
+pre.out{font-size:clamp(.64rem,.92vw,.8rem);line-height:1.55;white-space:pre}
+pre .hs{background:rgba(255,217,61,.13);color:var(--c3t)}
+pre .hr{background:rgba(255,107,107,.13);color:var(--c2t)}
+pre .ho{background:rgba(107,203,255,.13);color:var(--c4t)}
+pre .hc{color:var(--c1t)}
+.pre-cap{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--muted);letter-spacing:1px;margin-bottom:6px}
+/* scaletta CLI */
+.lnote{font-size:.8rem;color:var(--muted)}
+.lprompt .p{color:var(--muted);font-weight:400}
+/* confronto */
+.cmp td{vertical-align:top}
+.cmp td.k{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:.75rem;white-space:nowrap}
+.pill{display:inline-block;padding:1px 8px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:.78rem;font-weight:700}
+.p1{background:rgba(0,212,170,.15);color:var(--accent1)}.p2{background:rgba(255,107,107,.15);color:var(--accent2)}
+.p3{background:rgba(255,217,61,.15);color:var(--accent3)}.p4{background:rgba(107,203,255,.15);color:var(--accent4)}
+.lab-step{display:flex;gap:12px;align-items:flex-start}
+.lab-step .ov-num{font-size:1.3rem}
+.lab-step p{font-size:.9rem;color:var(--body-text);line-height:1.55}
+.lab-step h4{font-size:1rem;margin-bottom:3px}
+@media (max-width:760px){
+ .pt-body{grid-template-columns:7.2em 1fr}
+ .pt-side div{padding:2px 6px}
+ .pt-f{grid-template-columns:auto 4.6em 1fr}
+ .anat{gap:8px 10px}
+ .cmp td.k{white-space:normal}
+}
+</style>
+</head>
+<body>
+<a id="home-btn" href="../../index.html" title="Torna all'indice">🏠</a>
+<div id="topbar">
+  <div>
+    <div class="course">ITT Midossi — Quarto Anno · Sistemi e Reti</div>
+    <div class="title-bar">Tabelle di routing in Packet Tracer</div>
+  </div>
+  <div id="topbar-right">
+    <div id="slide-counter"></div>
+    <button id="theme-btn" onclick="toggleTheme()">◑ Light</button>
+  </div>
+</div>
+<div id="stage">
+
+<!-- 1 · TITOLO -->
+<div class="slide slide-title active" data-section="intro">
+  <div class="big">Tabelle di routing</div>
+  <div class="big" style="color:var(--accent1)">in Packet Tracer</div>
+  <div class="sub" style="font-size:1.15rem;font-weight:700;color:var(--text);margin-top:10px">Rotte statiche e RIP da interfaccia grafica · OSPF da riga di comando</div>
+  <div class="sub">Quarto anno — ITT Midossi · Sistemi e Reti</div>
+  <div class="tag-row">
+    <span class="tag tag-green">show ip route</span><span class="tag tag-yellow">Statico</span><span class="tag tag-red">RIP</span><span class="tag tag-blue">OSPF</span>
+  </div>
+</div>
+
+<!-- 2 · PANORAMICA -->
+<div class="slide" data-section="intro">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent1)"></div><h2 style="color:var(--accent1)">Una rete, tre modi di riempire la tabella</h2></div>
+  <div class="overview-grid">
+    <div class="ov-item"><div class="ov-num c1">01</div><div class="ov-content"><h4>Leggere la tabella di routing</h4><p>Codici · AD e metrica · longest prefix match</p></div></div>
+    <div class="ov-item"><div class="ov-num c3">02</div><div class="ov-content"><h4>Rotte statiche · GUI</h4><p>Config → Static · rotta di default · collaudo</p></div></div>
+    <div class="ov-item"><div class="ov-num c2">03</div><div class="ov-content"><h4>RIP · GUI</h4><p>Config → RIP · versione 1 e 2 · guasto di un link</p></div></div>
+    <div class="ov-item"><div class="ov-num c4">04</div><div class="ov-content"><h4>OSPF · CLI</h4><p>router ospf · wildcard · area 0 · vicini</p></div></div>
+    <div class="ov-item"><div class="ov-num c1">05</div><div class="ov-content"><h4>Confronto</h4><p>Stessa rete, tre tabelle · errori tipici</p></div></div>
+    <div class="ov-item"><div class="ov-num c3">LAB</div><div class="ov-content"><h4>Prova tu</h4><p>La stessa rete configurata tre volte, tre file .pkt</p></div></div>
+  </div>
+</div>
+
+<!-- 3 · LA RETE DEL LABORATORIO -->
+<div class="slide" data-section="intro">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent1)"></div><h2>La rete di tutta la lezione</h2></div>
+  <div class="two-col-l">
+    <div class="card">
+      <svg viewBox="0 0 520 302" width="100%" role="img" aria-label="Tre router R1, R2, R3 collegati a triangolo, ognuno con la propria LAN">
+        <line class="sv-l" x1="174" y1="85" x2="346" y2="85"/>
+        <line class="sv-l" x1="165" y1="104" x2="245" y2="196"/>
+        <line class="sv-l" x1="275" y1="196" x2="355" y2="104"/>
+        <line class="sv-l" x1="74" y1="85" x2="126" y2="85"/>
+        <line class="sv-l" x1="394" y1="85" x2="446" y2="85"/>
+        <line class="sv-l" x1="260" y1="239" x2="260" y2="262"/>
+        <rect class="sv-pc" x="4" y="68" width="70" height="34" rx="5"/><text class="sv-t" x="39" y="90" text-anchor="middle">LAN1</text>
+        <text class="sv-s sv-a1" x="4" y="120">192.168.1.0/24</text>
+        <rect class="sv-pc" x="446" y="68" width="70" height="34" rx="5"/><text class="sv-t" x="481" y="90" text-anchor="middle">LAN3</text>
+        <text class="sv-s sv-a1" x="516" y="120" text-anchor="end">192.168.3.0/24</text>
+        <rect class="sv-pc" x="221" y="262" width="78" height="34" rx="5"/><text class="sv-t" x="260" y="284" text-anchor="middle">LAN2</text>
+        <text class="sv-s sv-a1" x="308" y="283">192.168.2.0/24</text>
+        <circle class="sv-r" cx="150" cy="85" r="24"/><text class="sv-t" x="150" y="89" text-anchor="middle">R1</text>
+        <circle class="sv-r" cx="370" cy="85" r="24"/><text class="sv-t" x="370" y="89" text-anchor="middle">R3</text>
+        <circle class="sv-r" cx="260" cy="215" r="24"/><text class="sv-t" x="260" y="219" text-anchor="middle">R2</text>
+        <text class="sv-s sv-a3" x="260" y="74" text-anchor="middle">10.0.0.8/30</text>
+        <text class="sv-s sv-a3" x="188" y="162" text-anchor="end">10.0.0.0/30</text>
+        <text class="sv-s sv-a3" x="332" y="162">10.0.0.4/30</text>
+        <text class="sv-s" x="100" y="78" text-anchor="middle">G0/0 .1</text>
+        <text class="sv-s" x="420" y="78" text-anchor="middle">G0/0 .1</text>
+        <text class="sv-s" x="266" y="254">G0/0 .1</text>
+        <text class="sv-s" x="180" y="102">G0/2 .9</text>
+        <text class="sv-s" x="340" y="102" text-anchor="end">G0/2 .10</text>
+        <text class="sv-s" x="150" y="130" text-anchor="middle">G0/1 .1</text>
+        <text class="sv-s" x="228" y="202" text-anchor="end">G0/1 .2</text>
+        <text class="sv-s" x="292" y="202">G0/2 .5</text>
+        <text class="sv-s" x="372" y="130" text-anchor="middle">G0/1 .6</text>
+      </svg>
+    </div>
+    <div class="stack">
+      <div class="card tw"><table class="rr-table">
+        <tr><th>Router</th><th>G0/0 · LAN</th><th>G0/1</th><th>G0/2</th></tr>
+        <tr><td class="rr-type">R1</td><td class="mono">192.168.1.1/24</td><td class="mono">10.0.0.1/30</td><td class="mono">10.0.0.9/30</td></tr>
+        <tr><td class="rr-type">R2</td><td class="mono">192.168.2.1/24</td><td class="mono">10.0.0.2/30</td><td class="mono">10.0.0.5/30</td></tr>
+        <tr><td class="rr-type">R3</td><td class="mono">192.168.3.1/24</td><td class="mono">10.0.0.6/30</td><td class="mono">10.0.0.10/30</td></tr>
+      </table></div>
+      <div class="callout callout-blue"><span class="callout-icon">🧰</span><span>3 router <b>2911</b> · 3 switch <b>2960</b> · 2 PC per LAN (<span class="mono">.10</span> e <span class="mono">.11</span>, gateway <span class="mono">.1</span>)</span></div>
+      <div class="callout callout-yellow"><span class="callout-icon">🔌</span><span>Router–router: <b>Copper Cross-Over</b>. Router–switch e switch–PC: <b>Copper Straight-Through</b>.</span></div>
+      <div class="callout callout-green"><span class="callout-icon">🏷️</span><span>Config → Settings: <b>Hostname</b> R1, R2, R3. Così i prompt e le tabelle si leggono meglio.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 4 · ANATOMIA DI UNA RIGA -->
+<div class="slide" data-section="tabella">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent1)"></div><h2 style="color:var(--accent1)">Com'è fatta una riga della tabella</h2><span class="section-num">01</span></div>
+  <div class="one-col">
+    <div class="card">
+      <div class="anat">
+        <div class="aseg"><code class="c4">O</code><span>codice<br>(chi l'ha scritta)</span></div>
+        <div class="aseg"><code class="c1">192.168.3.0/24</code><span>rete di<br>destinazione</span></div>
+        <div class="aseg"><code class="c3">[110/2]</code><span>[AD /<br>metrica]</span></div>
+        <div class="aseg"><code>via 10.0.0.10</code><span>next hop<br>(il router vicino)</span></div>
+        <div class="aseg"><code class="muted">00:01:10</code><span>età<br>della rotta</span></div>
+        <div class="aseg"><code class="c2">GigabitEthernet0/2</code><span>interfaccia<br>d'uscita</span></div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="card tw"><table class="rr-table">
+        <tr><th>Codice</th><th>Significato</th></tr>
+        <tr><td class="rr-type">C</td><td class="rr-desc">rete <b>connessa</b>: compare da sola quando l'interfaccia ha un IP ed è accesa</td></tr>
+        <tr><td class="rr-type">L</td><td class="rr-desc"><b>local</b>: l'indirizzo del router stesso, con prefisso /32</td></tr>
+        <tr><td class="rr-type">S</td><td class="rr-desc"><b>statica</b>, scritta a mano</td></tr>
+        <tr><td class="rr-type">S*</td><td class="rr-desc">rotta di <b>default</b> statica (0.0.0.0/0)</td></tr>
+        <tr><td class="rr-type">R · O</td><td class="rr-desc">imparata con <b>RIP</b> · con <b>OSPF</b></td></tr>
+      </table></div>
+      <div class="stack">
+        <div class="card"><h3 class="c3">AD · Administrative Distance</h3><p>Quanto il router si fida della fonte: connessa 0, statica 1, OSPF 110, RIP 120. Se due fonti indicano la stessa rete, vince l'AD <b>più bassa</b>.</p></div>
+        <div class="card"><h3 class="c1">Metrica</h3><p>Quanto è lungo il percorso: <b>hop</b> per RIP, <b>costo</b> per OSPF. Serve a scegliere tra percorsi dello stesso protocollo.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 5 · DOVE SI LEGGE -->
+<div class="slide" data-section="tabella">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent1)"></div><h2 style="color:var(--accent1)">Dove si legge in Packet Tracer</h2><span class="section-num">01</span></div>
+  <div class="two-col-l">
+    <div class="stack">
+      <div class="pre-cap">R1 · SCHEDA CLI · SOLO GLI IP CONFIGURATI</div>
+<pre class="out"><span class="cm">R1#</span><b>show ip route</b>
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       <span class="cm">...</span>
+
+Gateway of last resort is not set
+
+     10.0.0.0/8 is variably subnetted, 4 subnets, 2 masks
+<span class="hc">C       10.0.0.0/30 is directly connected, GigabitEthernet0/1</span>
+L       10.0.0.1/32 is directly connected, GigabitEthernet0/1
+<span class="hc">C       10.0.0.8/30 is directly connected, GigabitEthernet0/2</span>
+L       10.0.0.9/32 is directly connected, GigabitEthernet0/2
+     192.168.1.0/24 is variably subnetted, 2 subnets, 2 masks
+<span class="hc">C       192.168.1.0/24 is directly connected, GigabitEthernet0/0</span>
+L       192.168.1.1/32 is directly connected, GigabitEthernet0/0</pre>
+      <div class="callout callout-red"><span class="callout-icon">🚫</span><span>R1 conosce solo le reti a cui è attaccato. 192.168.2.0 e 192.168.3.0 mancano: il ping da PC1 a PC3 fallisce.</span></div>
+    </div>
+    <div class="stack">
+      <div class="card"><h3 class="c4">🔍 Strumento Inspect</h3><p>La <b>lente</b> nella barra in alto → clic sul router → <b>Routing Table</b>. Le stesse informazioni in una tabella: <span class="mono">Type · Network · Port · Next Hop IP · Metric</span>.</p><p style="margin-top:6px">Nella colonna Metric trovi <b>AD/metrica</b>, per esempio <span class="mono">120/1</span>.</p></div>
+      <div class="card"><h3 class="c1">⌨️ Filtri utili in CLI</h3>
+<pre style="margin-top:4px"><span class="cm">R1#</span>show ip route static
+<span class="cm">R1#</span>show ip route rip
+<span class="cm">R1#</span>show ip route ospf</pre>
+      </div>
+      <div class="callout callout-yellow"><span class="callout-icon">💡</span><span>Le righe senza codice (<i>is variably subnetted</i>) sono solo intestazioni: raggruppano le sottoreti della stessa rete classful.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 6 · LONGEST PREFIX MATCH -->
+<div class="slide" data-section="tabella">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent1)"></div><h2 style="color:var(--accent1)">Come sceglie il router: longest prefix match</h2><span class="section-num">01</span></div>
+  <div class="two-col-l">
+    <div class="stack">
+      <div class="card tw"><h3 class="muted" style="font-size:.85rem">Tabella di un router d'esempio</h3><table class="rr-table">
+        <tr><th>Tipo</th><th>Rete</th><th>Next hop / uscita</th></tr>
+        <tr><td class="rr-type">S*</td><td class="mono">0.0.0.0/0</td><td class="mono">10.0.0.2</td></tr>
+        <tr><td class="rr-type">S</td><td class="mono">192.168.0.0/16</td><td class="mono">10.0.0.10</td></tr>
+        <tr><td class="rr-type">C</td><td class="mono">192.168.3.0/24</td><td class="mono">G0/0</td></tr>
+      </table></div>
+      <div class="card tw"><table class="rr-table">
+        <tr><th>Destinazione</th><th>Corrisponde a</th><th>Vince</th></tr>
+        <tr><td class="mono">192.168.3.25</td><td class="mono">/0 · /16 · /24</td><td><b class="c1">/24</b> → consegna diretta su G0/0</td></tr>
+        <tr><td class="mono">192.168.7.4</td><td class="mono">/0 · /16</td><td><b class="c3">/16</b> → 10.0.0.10</td></tr>
+        <tr><td class="mono">8.8.8.8</td><td class="mono">/0</td><td><b class="c4">default</b> → 10.0.0.2</td></tr>
+      </table></div>
+    </div>
+    <div class="stack">
+      <div class="card"><h3 class="c1">📏 La regola</h3><p>Il router confronta la destinazione con ogni riga. Tra le righe che corrispondono sceglie quella col <b>prefisso più lungo</b>, cioè la più precisa.</p></div>
+      <div class="callout callout-blue"><span class="callout-icon">🌐</span><span><b>0.0.0.0/0</b> corrisponde a qualsiasi indirizzo, ma ha prefisso 0: vince solo quando non c'è niente di meglio.</span></div>
+      <div class="callout callout-red"><span class="callout-icon">⛔</span><span>Nessuna riga corrisponde e manca la default → pacchetto <b>scartato</b>. Al mittente torna <i>Destination host unreachable</i>.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 7 · STATICHE: L'IDEA -->
+<div class="slide" data-section="statico">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent3)"></div><h2 style="color:var(--accent3)">Rotte statiche: le scrivi tu</h2><span class="section-num">02</span></div>
+  <div class="two-col-l">
+    <div class="stack">
+      <div class="callout callout-yellow"><span class="callout-icon">📌</span><span>Una rotta per ogni rete <b>remota</b>, cioè non collegata a quel router. Ognuna ha tre dati: <b>rete · maschera · next hop</b>.</span></div>
+      <div class="card tw"><table class="rr-table">
+        <tr><th>Router</th><th>Rete</th><th>Maschera</th><th>Next hop</th></tr>
+        <tr><td class="rr-type">R1</td><td class="mono">192.168.2.0</td><td class="mono">255.255.255.0</td><td class="mono c3">10.0.0.2</td></tr>
+        <tr><td class="rr-type">R1</td><td class="mono">192.168.3.0</td><td class="mono">255.255.255.0</td><td class="mono c3">10.0.0.10</td></tr>
+        <tr><td class="rr-type">R2</td><td class="mono">192.168.1.0</td><td class="mono">255.255.255.0</td><td class="mono c3">10.0.0.1</td></tr>
+        <tr><td class="rr-type">R2</td><td class="mono">192.168.3.0</td><td class="mono">255.255.255.0</td><td class="mono c3">10.0.0.6</td></tr>
+        <tr><td class="rr-type">R3</td><td class="mono">192.168.1.0</td><td class="mono">255.255.255.0</td><td class="mono c3">10.0.0.9</td></tr>
+        <tr><td class="rr-type">R3</td><td class="mono">192.168.2.0</td><td class="mono">255.255.255.0</td><td class="mono c3">10.0.0.5</td></tr>
+      </table></div>
+    </div>
+    <div class="stack">
+      <div class="card"><h3 class="c3">➡️ Il next hop</h3><p>È l'IP del <b>router vicino</b>, sul link che vi collega. Sta sempre nella stessa rete di una tua interfaccia.</p></div>
+      <div class="callout callout-green"><span class="callout-icon">✅</span><span>Nessun traffico di controllo, percorso deciso da te, AD 1.</span></div>
+      <div class="callout callout-red"><span class="callout-icon">⚠️</span><span>Se un link si guasta la rotta non si sposta da sola. Ogni rete nuova va aggiunta a mano su ogni router.</span></div>
+      <div class="callout callout-blue"><span class="callout-icon">🧮</span><span>Qui bastano 6 rotte. Con 10 router e 30 LAN sarebbero centinaia.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 8 · STATICHE DA GUI -->
+<div class="slide" data-section="statico">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent3)"></div><h2 style="color:var(--accent3)">Da interfaccia grafica: Config → Static</h2><span class="section-num">02</span></div>
+  <div class="two-col-l">
+    <div class="ptwin" aria-label="Schema della scheda Config di Packet Tracer, sezione Static">
+      <div class="pt-top"><span class="pt-dots"><i></i><i></i><i></i></span><b>R1</b></div>
+      <div class="pt-tabs"><span>Physical</span><span class="on">Config</span><span>CLI</span><span>Attributes</span></div>
+      <div class="pt-body">
+        <div class="pt-side">
+          <div class="g">GLOBAL</div><div>Settings</div><div>Algorithm Settings</div>
+          <div class="g">ROUTING</div><div class="on"><span class="num" style="width:1.3em;height:1.3em;font-size:.62rem">2</span> Static</div><div>RIP</div>
+          <div class="g">INTERFACE</div><div>GigabitEthernet0/0</div><div>GigabitEthernet0/1</div><div>GigabitEthernet0/2</div>
+        </div>
+        <div class="pt-main">
+          <div class="pt-h">Static Routes</div>
+          <div class="pt-f"><span class="num y">3</span><span>Network</span><span class="pt-in">192.168.3.0</span></div>
+          <div class="pt-f"><span></span><span>Mask</span><span class="pt-in">255.255.255.0</span></div>
+          <div class="pt-f"><span></span><span>Next Hop</span><span class="pt-in">10.0.0.10</span></div>
+          <div class="pt-row"><span class="num y">4</span><span class="pt-btn">Add</span></div>
+          <div class="pt-h">Network Address</div>
+          <div class="pt-list"><div>192.168.2.0/24 via 10.0.0.2</div><div class="sel">192.168.3.0/24 via 10.0.0.10</div></div>
+          <div class="pt-row"><span class="pt-btn">Remove</span></div>
+        </div>
+      </div>
+      <div class="pt-ios"><div class="lab">EQUIVALENT IOS COMMANDS</div><div class="cmd">R1(config)#ip route 192.168.2.0 255.255.255.0 10.0.0.2
+R1(config)#ip route 192.168.3.0 255.255.255.0 10.0.0.10</div></div>
+    </div>
+    <div class="stack">
+      <div class="steps">
+        <div class="step"><span class="num y">1</span><span>Clic su <b>R1</b> → scheda <b>Config</b></span></div>
+        <div class="step"><span class="num y">2</span><span>Nel menu a sinistra: <b>ROUTING → Static</b></span></div>
+        <div class="step"><span class="num y">3</span><span>Compila <b>Network</b>, <b>Mask</b> e <b>Next Hop</b> con una riga del piano</span></div>
+        <div class="step"><span class="num y">4</span><span><b>Add</b>: la rotta compare nell'elenco</span></div>
+        <div class="step"><span class="num y">5</span><span>Ripeti per tutte le righe, su tutti e tre i router</span></div>
+      </div>
+      <div class="callout callout-blue"><span class="callout-icon">🔁</span><span>In basso <b>Equivalent IOS Commands</b> mostra il comando che la GUI ha scritto al posto tuo: <span class="mono">ip route rete maschera next-hop</span>.</span></div>
+      <div class="callout callout-yellow"><span class="callout-icon">🗑️</span><span>Rotta sbagliata? Selezionala nell'elenco e premi <b>Remove</b>.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 9 · DEFAULT E COLLAUDO -->
+<div class="slide" data-section="statico">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent3)"></div><h2 style="color:var(--accent3)">Rotta di default e collaudo</h2><span class="section-num">02</span></div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="pre-cap">R1 · DOPO LE STATICHE</div>
+<pre class="out"><span class="cm">R1#</span><b>show ip route static</b>
+<span class="hs">S    192.168.2.0/24 [1/0] via 10.0.0.2</span>
+<span class="hs">S    192.168.3.0/24 [1/0] via 10.0.0.10</span></pre>
+      <div class="card"><h3 class="c1">✅ Collaudo</h3>
+        <ul>
+          <li><span class="mono">ping</span> da PC1 a PC3 e da PC3 a PC1</li>
+          <li><span class="mono">tracert 192.168.3.10</span> da PC1: <span class="mono">192.168.1.1 → 10.0.0.10 → 192.168.3.10</span></li>
+        </ul>
+      </div>
+      <div class="callout callout-red"><span class="callout-icon">↩️</span><span>Il ping va <b>e torna</b>. Se R3 non conosce 192.168.1.0 la richiesta arriva, la risposta no: <i>Request timed out</i>.</span></div>
+    </div>
+    <div class="stack">
+      <div class="card"><h3 class="c3">🌐 Rotta di default</h3><p>Quando un router ha <b>una sola uscita</b> (per esempio verso il provider), una rotta copre tutte le reti che non conosce.</p>
+        <div class="pt-f mono" style="margin-top:10px;font-size:.8rem"><span></span><span>Network</span><span class="pt-in">0.0.0.0</span></div>
+        <div class="pt-f mono" style="margin-top:5px;font-size:.8rem"><span></span><span>Mask</span><span class="pt-in">0.0.0.0</span></div>
+        <div class="pt-f mono" style="margin-top:5px;font-size:.8rem"><span></span><span>Next Hop</span><span class="pt-in">IP del vicino</span></div>
+      </div>
+<pre class="out">Gateway of last resort is 10.0.0.1 to network 0.0.0.0
+
+<span class="hs">S*   0.0.0.0/0 [1/0] via 10.0.0.1</span></pre>
+      <div class="callout callout-blue"><span class="callout-icon">💡</span><span>Nel nostro triangolo ogni router ha due uscite, quindi la default non basta: servono le rotte precise.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 10 · RIP: L'IDEA -->
+<div class="slide" data-section="rip">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent2)"></div><h2 style="color:var(--accent2)">RIP: i router si passano le tabelle</h2><span class="section-num">03</span></div>
+  <div class="two-col">
+    <div class="card" style="border-style:dashed">
+      <div class="fbox f2"><b class="c2">Ogni 30 secondi</b>ogni router manda la sua tabella ai vicini</div>
+      <div class="farrow">↓</div>
+      <div class="fbox f3"><b class="c3">Il vicino aggiunge 1 hop</b>e tiene il percorso più corto</div>
+      <div class="farrow">↓</div>
+      <div class="fbox f1"><b class="c1">Dopo qualche giro</b>tutti conoscono tutte le reti</div>
+      <p class="mono muted" style="font-size:.75rem;margin-top:10px;text-align:center">R2 → R1: «192.168.2.0 a 0 hop» · R1 la salva a 1 hop, via 10.0.0.2</p>
+    </div>
+    <div class="stack">
+      <div class="card"><h3 class="c2">✍️ Cosa scrivi tu</h3><p>Solo le reti <b>direttamente connesse</b> al router. Le altre arrivano dai vicini.</p></div>
+      <div class="card"><h3 class="c3">📏 Metrica = hop</h3><p>Il numero di router da attraversare. Massimo 15: a <b>16</b> la rete è irraggiungibile.</p></div>
+      <div class="callout callout-blue"><span class="callout-icon">📚</span><span>Teoria completa (split horizon, timer, convergenza) nella lezione <a class="c4" href="Protocolli%20di%20Routing.html">Protocolli di routing</a>.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 11 · RIP DA GUI -->
+<div class="slide" data-section="rip">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent2)"></div><h2 style="color:var(--accent2)">Da interfaccia grafica: Config → RIP</h2><span class="section-num">03</span></div>
+  <div class="two-col-l">
+    <div class="ptwin" aria-label="Schema della scheda Config di Packet Tracer, sezione RIP">
+      <div class="pt-top"><span class="pt-dots"><i></i><i></i><i></i></span><b>R1</b></div>
+      <div class="pt-tabs"><span>Physical</span><span class="on">Config</span><span>CLI</span><span>Attributes</span></div>
+      <div class="pt-body">
+        <div class="pt-side">
+          <div class="g">GLOBAL</div><div>Settings</div><div>Algorithm Settings</div>
+          <div class="g">ROUTING</div><div>Static</div><div class="on"><span class="num r" style="width:1.3em;height:1.3em;font-size:.62rem">1</span> RIP</div>
+          <div class="g">INTERFACE</div><div>GigabitEthernet0/0</div><div>GigabitEthernet0/1</div><div>GigabitEthernet0/2</div>
+        </div>
+        <div class="pt-main">
+          <div class="pt-h">RIP Routing</div>
+          <div class="pt-f"><span class="num r">2</span><span>Network</span><span class="pt-in">10.0.0.0</span></div>
+          <div class="pt-row"><span class="num r">3</span><span class="pt-btn">Add</span></div>
+          <div class="pt-h">Network Address</div>
+          <div class="pt-list"><div>192.168.1.0</div><div class="sel">10.0.0.0</div></div>
+          <div class="pt-row"><span class="pt-btn">Remove</span></div>
+        </div>
+      </div>
+      <div class="pt-ios"><div class="lab">EQUIVALENT IOS COMMANDS</div><div class="cmd">R1(config)#router rip
+R1(config-router)#network 192.168.1.0
+R1(config-router)#network 10.0.0.0</div></div>
+    </div>
+    <div class="stack">
+      <div class="steps">
+        <div class="step"><span class="num r">1</span><span>Scheda <b>Config</b> → <b>ROUTING → RIP</b></span></div>
+        <div class="step"><span class="num r">2</span><span>Scrivi una rete connessa in <b>Network</b></span></div>
+        <div class="step"><span class="num r">3</span><span><b>Add</b>, poi la rete successiva</span></div>
+      </div>
+      <div class="card tw"><table class="rr-table">
+        <tr><th>Router</th><th>Reti da aggiungere</th></tr>
+        <tr><td class="rr-type">R1</td><td class="mono">192.168.1.0 · 10.0.0.0</td></tr>
+        <tr><td class="rr-type">R2</td><td class="mono">192.168.2.0 · 10.0.0.0</td></tr>
+        <tr><td class="rr-type">R3</td><td class="mono">192.168.3.0 · 10.0.0.0</td></tr>
+      </table></div>
+      <div class="callout callout-yellow"><span class="callout-icon">🏷️</span><span>RIP ragiona per <b>classi</b>: 10.0.0.0 (classe A) copre tutti e due i link. Se scrivi 10.0.0.8, nella configurazione finisce comunque 10.0.0.0.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 12 · RIP VERSIONE 1 -->
+<div class="slide" data-section="rip">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent2)"></div><h2 style="color:var(--accent2)">Attenzione: la GUI configura RIP versione 1</h2><span class="section-num">03</span></div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="card"><h3 class="c2">RIPv1 · classful</h3>
+        <p>Negli aggiornamenti <b>non manda la maschera</b>: chi li riceve la ricava dalla classe o dalla propria interfaccia.</p>
+        <ul style="margin-top:8px">
+          <li><b class="c1">Funziona</b> se le sottoreti della stessa rete hanno tutte la stessa maschera. Nel nostro lab sì: LAN /24 di classe C, link tutti /30.</li>
+          <li><b class="c2">Non funziona</b> con la <b>VLSM</b>: alcune rotte non arrivano o arrivano con la maschera sbagliata.</li>
+        </ul>
+      </div>
+      <div class="callout callout-blue"><span class="callout-icon">🔎</span><span>Che versione sto usando? <span class="mono">show ip protocols</span> → <span class="mono">Default version control: send version 1…</span></span></div>
+    </div>
+    <div class="stack">
+      <div class="card"><h3 class="c1">🛠️ La correzione, in CLI</h3><p>Su <b>ogni</b> router, dopo la GUI:</p>
+<pre style="margin-top:8px"><span class="cm">R1(config)#</span>router rip
+<span class="cm">R1(config-router)#</span><span class="pr">version 2</span>
+<span class="cm">R1(config-router)#</span><span class="pr">no auto-summary</span></pre>
+      </div>
+      <div class="callout callout-green"><span class="callout-icon">✅</span><span><b>RIPv2</b> manda anche la maschera: funziona con VLSM e con reti non contigue. <span class="mono">no auto-summary</span> impedisce di riassumere le sottoreti nella rete di classe.</span></div>
+      <div class="callout callout-yellow"><span class="callout-icon">💡</span><span>Nelle esercitazioni con VLSM questi due comandi servono sempre.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 13 · RIP: TABELLA E GUASTO -->
+<div class="slide" data-section="rip">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent2)"></div><h2 style="color:var(--accent2)">La tabella con RIP e la prova del guasto</h2><span class="section-num">03</span></div>
+  <div class="one-col">
+    <div>
+      <div class="pre-cap">R1 · CON RIP SU TUTTI I ROUTER</div>
+<pre class="out"><span class="cm">R1#</span><b>show ip route</b>
+     10.0.0.0/8 is variably subnetted, 5 subnets, 2 masks
+C       10.0.0.0/30 is directly connected, GigabitEthernet0/1
+L       10.0.0.1/32 is directly connected, GigabitEthernet0/1
+<span class="hr">R       10.0.0.4/30 [120/1] via 10.0.0.2, 00:00:12, GigabitEthernet0/1</span>
+<span class="hr">                    [120/1] via 10.0.0.10, 00:00:08, GigabitEthernet0/2</span>
+C       10.0.0.8/30 is directly connected, GigabitEthernet0/2
+L       10.0.0.9/32 is directly connected, GigabitEthernet0/2
+     192.168.1.0/24 is variably subnetted, 2 subnets, 2 masks
+C       192.168.1.0/24 is directly connected, GigabitEthernet0/0
+L       192.168.1.1/32 is directly connected, GigabitEthernet0/0
+<span class="hr">R    192.168.2.0/24 [120/1] via 10.0.0.2, 00:00:12, GigabitEthernet0/1</span>
+<span class="hr">R    192.168.3.0/24 [120/1] via 10.0.0.10, 00:00:08, GigabitEthernet0/2</span></pre>
+    </div>
+    <div class="three-col">
+      <div class="callout callout-red"><span class="callout-icon">🔢</span><span><b>[120/1]</b>: AD 120, un hop. Ora R1 conosce anche il link R2–R3, che con le statiche mancava.</span></div>
+      <div class="callout callout-yellow"><span class="callout-icon">⚖️</span><span><b>10.0.0.4/30</b> ha due righe: due percorsi da 1 hop. Il router divide il traffico tra i due.</span></div>
+      <div class="callout callout-blue"><span class="callout-icon">🔌</span><span><b>Prova:</b> spegni G0/2 di R1 (Config → GigabitEthernet0/2 → Port Status). Poco dopo: <span class="mono">[120/2] via 10.0.0.2</span></span></div>
+    </div>
+    <div class="callout callout-green"><span class="callout-icon">✅</span><span>RIP trova da solo la strada via R2: 2 hop invece di 1. Con le sole statiche LAN3 sarebbe rimasta irraggiungibile. Riaccendi la porta prima di andare avanti.</span></div>
+  </div>
+</div>
+
+<!-- 14 · OSPF: SCALETTA CLI -->
+<div class="slide" data-section="ospf">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">OSPF da riga di comando</h2><span class="section-num">04</span></div>
+  <div class="two-col-l">
+    <div class="card">
+      <div class="ladder">
+        <div class="lstep"><div class="lprompt f2"><span class="p">R1&gt;</span> enable</div><span class="lnote">modalità privilegiata</span></div>
+        <div class="lstep"><div class="lprompt f3"><span class="p">R1#</span> configure terminal</div><span class="lnote">configurazione globale</span></div>
+        <div class="lstep"><div class="lprompt f4"><span class="p">R1(config)#</span> router ospf 1</div><span class="lnote">1 = numero del processo, vale solo dentro R1</span></div>
+        <div class="lstep" style="margin-left:1.4em"><div class="lprompt f4"><span class="p">(config-router)#</span> router-id 1.1.1.1</div><span class="lnote">il nome di R1 per OSPF</span></div>
+        <div class="lstep" style="margin-left:1.4em"><div class="lprompt f4"><span class="p">(config-router)#</span> network 192.168.1.0 0.0.0.255 area 0</div><span class="lnote">una riga per ogni rete connessa</span></div>
+        <div class="lstep" style="margin-left:1.4em"><div class="lprompt f1"><span class="p">(config-router)#</span> end</div></div>
+        <div class="lstep"><div class="lprompt f1"><span class="p">R1#</span> copy running-config startup-config</div><span class="lnote">salva in NVRAM</span></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card"><h3 class="c4">⌨️ Perché la CLI</h3><p>In Packet Tracer la scheda Config ha solo <b>Static</b> e <b>RIP</b>. OSPF si configura dalla scheda <b>CLI</b>, come su un router vero.</p></div>
+      <div class="card"><h3 class="c1">Il comando network</h3><p><span class="mono">network rete wildcard area n</span>: attiva OSPF sulle interfacce che stanno in quella rete e la annuncia ai vicini.</p></div>
+      <div class="callout callout-yellow"><span class="callout-icon">⚠️</span><span>Scrivi <b>router-id</b> prima dei network. Se lo cambi dopo, serve <span class="mono">clear ip ospf process</span>.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 15 · WILDCARD E AREA -->
+<div class="slide" data-section="ospf">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">La wildcard mask e l'area</h2><span class="section-num">04</span></div>
+  <div class="two-col">
+    <div class="stack">
+      <div class="big-formula" style="font-size:clamp(1rem,1.6vw,1.3rem)">wildcard = <span class="c3">255.255.255.255</span> − <span class="c4">maschera</span></div>
+      <div class="card">
+        <p class="mono" style="font-size:.8rem;margin-bottom:10px">/30 · ultimo ottetto</p>
+        <div class="bits" style="justify-content:center;gap:22px">
+          <div class="octet"><div class="bin"><span class="bn">1</span><span class="bn">1</span><span class="bn">1</span><span class="bn">1</span><span class="bn">1</span><span class="bn">1</span><span class="bz">0</span><span class="bz">0</span></div><div class="dec c4">252</div><div class="mono muted" style="font-size:.7rem">maschera</div></div>
+          <div class="octet"><div class="bin"><span class="bz">0</span><span class="bz">0</span><span class="bz">0</span><span class="bz">0</span><span class="bz">0</span><span class="bz">0</span><span class="bs">1</span><span class="bs">1</span></div><div class="dec c3">3</div><div class="mono muted" style="font-size:.7rem">wildcard</div></div>
+        </div>
+        <p style="margin-top:10px;text-align:center">Nella wildcard <b>0</b> = «deve coincidere», <b>1</b> = «qualsiasi»: è la maschera rovesciata.</p>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card tw"><table class="rr-table">
+        <tr><th>Prefisso</th><th>Maschera</th><th>Wildcard</th></tr>
+        <tr><td class="rr-type">/24</td><td class="mono">255.255.255.0</td><td class="mono c3">0.0.0.255</td></tr>
+        <tr><td class="rr-type">/25</td><td class="mono">255.255.255.128</td><td class="mono c3">0.0.0.127</td></tr>
+        <tr><td class="rr-type">/26</td><td class="mono">255.255.255.192</td><td class="mono c3">0.0.0.63</td></tr>
+        <tr><td class="rr-type">/27</td><td class="mono">255.255.255.224</td><td class="mono c3">0.0.0.31</td></tr>
+        <tr><td class="rr-type">/28</td><td class="mono">255.255.255.240</td><td class="mono c3">0.0.0.15</td></tr>
+        <tr><td class="rr-type">/30</td><td class="mono">255.255.255.252</td><td class="mono c3">0.0.0.3</td></tr>
+      </table></div>
+      <div class="callout callout-blue"><span class="callout-icon">🗺️</span><span><b>area 0</b> è il backbone. Con una sola area si usa sempre 0, e deve essere la stessa sui due lati di ogni link.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 16 · CONFIGURAZIONE DEI TRE ROUTER -->
+<div class="slide" data-section="ospf">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">La configurazione dei tre router</h2><span class="section-num">04</span></div>
+  <div class="one-col">
+    <div class="three-col" style="flex:0">
+<pre><span class="code-label">R1</span><span class="kw">router ospf</span> 1
+ <span class="fn">router-id</span> 1.1.1.1
+ <span class="kw">network</span> 192.168.1.0 <span class="st">0.0.0.255</span> area 0
+ <span class="kw">network</span> 10.0.0.0 <span class="st">0.0.0.3</span> area 0
+ <span class="kw">network</span> 10.0.0.8 <span class="st">0.0.0.3</span> area 0</pre>
+<pre><span class="code-label">R2</span><span class="kw">router ospf</span> 1
+ <span class="fn">router-id</span> 2.2.2.2
+ <span class="kw">network</span> 192.168.2.0 <span class="st">0.0.0.255</span> area 0
+ <span class="kw">network</span> 10.0.0.0 <span class="st">0.0.0.3</span> area 0
+ <span class="kw">network</span> 10.0.0.4 <span class="st">0.0.0.3</span> area 0</pre>
+<pre><span class="code-label">R3</span><span class="kw">router ospf</span> 1
+ <span class="fn">router-id</span> 3.3.3.3
+ <span class="kw">network</span> 192.168.3.0 <span class="st">0.0.0.255</span> area 0
+ <span class="kw">network</span> 10.0.0.4 <span class="st">0.0.0.3</span> area 0
+ <span class="kw">network</span> 10.0.0.8 <span class="st">0.0.0.3</span> area 0</pre>
+    </div>
+    <div class="card"><h3 class="c4">📣 Quando il vicino risponde, in console compare</h3>
+<pre class="out" style="margin-top:4px">%OSPF-5-ADJCHG: Process 1, Nbr 2.2.2.2 on GigabitEthernet0/1 from LOADING to <span class="pr">FULL</span>, Loading Done</pre>
+    </div>
+    <div class="two-col" style="flex:0">
+      <div class="callout callout-green"><span class="callout-icon">🧩</span><span>Ogni link compare su <b>due</b> router: 10.0.0.0/30 su R1 e R2, 10.0.0.4/30 su R2 e R3, 10.0.0.8/30 su R1 e R3.</span></div>
+      <div class="callout callout-yellow"><span class="callout-icon">⭐</span><span>In più: <span class="mono">passive-interface g0/0</span> non manda Hello verso la LAN, dove non ci sono router. La LAN resta annunciata.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 17 · VERIFICA OSPF -->
+<div class="slide" data-section="ospf">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent4)"></div><h2 style="color:var(--accent4)">Verifica: vicini e tabella</h2><span class="section-num">04</span></div>
+  <div class="one-col">
+<pre class="out"><span class="cm">R1#</span><b>show ip ospf neighbor</b>
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+2.2.2.2           1   <span class="ho">FULL/BDR</span>        00:00:35    10.0.0.2        GigabitEthernet0/1
+3.3.3.3           1   <span class="ho">FULL/DR</span>         00:00:32    10.0.0.10       GigabitEthernet0/2</pre>
+<pre class="out"><span class="cm">R1#</span><b>show ip route ospf</b>
+     10.0.0.0/8 is variably subnetted, 5 subnets, 2 masks
+<span class="ho">O       10.0.0.4/30 [110/2] via 10.0.0.2, 00:01:10, GigabitEthernet0/1</span>
+<span class="ho">                    [110/2] via 10.0.0.10, 00:01:10, GigabitEthernet0/2</span>
+<span class="ho">O    192.168.2.0/24 [110/2] via 10.0.0.2, 00:01:10, GigabitEthernet0/1</span>
+<span class="ho">O    192.168.3.0/24 [110/2] via 10.0.0.10, 00:01:10, GigabitEthernet0/2</span></pre>
+    <div class="three-col">
+      <div class="callout callout-green"><span class="callout-icon">🤝</span><span><b>FULL</b> = adiacenza completa. DR e BDR dipendono da quale router si è acceso prima: non sono errori.</span></div>
+      <div class="callout callout-blue"><span class="callout-icon">🧮</span><span><b>Costo</b>: ogni interfaccia Gigabit vale 1. R1 → LAN2 = 1 (link) + 1 (LAN di R2) = <b>2</b>.</span></div>
+      <div class="callout callout-yellow"><span class="callout-icon">🔌</span><span>Spegni di nuovo G0/2 di R1: in pochi secondi 192.168.3.0/24 diventa <span class="mono">[110/3] via 10.0.0.2</span>.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 18 · CONFRONTO -->
+<div class="slide" data-section="confronto">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent1)"></div><h2 style="color:var(--accent1)">Stessa rete, tre tabelle</h2><span class="section-num">05</span></div>
+  <div class="one-col">
+    <div class="card tw"><table class="rr-table cmp">
+      <tr><th></th><th><span class="pill p3">Statico</span></th><th><span class="pill p2">RIP</span></th><th><span class="pill p4">OSPF</span></th></tr>
+      <tr><td class="k">dove</td><td>Config → Static</td><td>Config → RIP</td><td>scheda CLI</td></tr>
+      <tr><td class="k">cosa scrivi</td><td>ogni rete <b>remota</b> + next hop</td><td>le reti <b>connesse</b>, per classe</td><td>le reti <b>connesse</b> + wildcard + area</td></tr>
+      <tr><td class="k">metrica</td><td>nessuna (0)</td><td>hop</td><td>costo (dalla banda)</td></tr>
+      <tr><td class="k">AD</td><td class="mono">1</td><td class="mono">120</td><td class="mono">110</td></tr>
+      <tr><td class="k">R1 → LAN3</td><td class="mono c3">S [1/0] via 10.0.0.10</td><td class="mono c2">R [120/1] via 10.0.0.10</td><td class="mono c4">O [110/2] via 10.0.0.10</td></tr>
+      <tr><td class="k">link R1–R3 giù</td><td>LAN3 irraggiungibile</td><td>via R2 · <span class="mono">[120/2]</span></td><td>via R2 · <span class="mono">[110/3]</span> · più rapido</td></tr>
+      <tr><td class="k">link R2–R3</td><td>assente (nessuno l'ha scritto)</td><td>imparato</td><td>imparato</td></tr>
+    </table></div>
+    <div class="callout callout-blue"><span class="callout-icon">🧭</span><span>Il next hop verso LAN3 è lo stesso in tutti e tre i casi: cambia <b>chi</b> ha scritto la rotta e come reagisce ai guasti.</span></div>
+  </div>
+</div>
+
+<!-- 19 · ERRORI TIPICI -->
+<div class="slide" data-section="confronto">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent1)"></div><h2 style="color:var(--accent1)">Errori tipici e come trovarli</h2><span class="section-num">05</span></div>
+  <div class="two-col">
+    <div class="card"><h3 class="c2">🐞 Errori tipici</h3>
+      <ul>
+        <li><b>Statiche rimaste</b> dal passo prima: vedi S al posto di R o O, perché AD 1 vince. Toglile con Remove.</li>
+        <li><b>RIP ancora attivo</b> sotto OSPF: in tabella vince O (110 &lt; 120), ma RIP continua a lavorare. In CLI: <span class="mono">no router rip</span>.</li>
+        <li><b>Nessun vicino OSPF</b>: wildcard sbagliata, area diversa sui due lati, interfaccia spenta.</li>
+        <li><b>RIP da GUI con VLSM</b>: mancano rotte. Aggiungi <span class="mono">version 2</span> e <span class="mono">no auto-summary</span>.</li>
+        <li><b>Next hop sbagliato</b>: va l'IP del vicino, non il tuo.</li>
+      </ul>
+    </div>
+    <div class="stack">
+      <div class="card"><h3 class="c1">🔎 Quando qualcosa non va</h3>
+        <div class="steps" style="margin-top:4px">
+          <div class="step"><span class="num">1</span><span><span class="mono">show ip interface brief</span> → interfacce <b>up/up</b> e IP giusti</span></div>
+          <div class="step"><span class="num">2</span><span><span class="mono">ping</span> al next hop → il link funziona</span></div>
+          <div class="step"><span class="num">3</span><span><span class="mono">show ip route</span> → la rete c'è? Con che codice?</span></div>
+          <div class="step"><span class="num">4</span><span><span class="mono">show ip protocols</span> → reti annunciate, versione RIP</span></div>
+          <div class="step"><span class="num">5</span><span><span class="mono">show ip ospf neighbor</span> → vicini in FULL</span></div>
+        </div>
+      </div>
+      <div class="callout callout-yellow"><span class="callout-icon">💡</span><span>Controlla sempre <b>entrambi</b> i versi: un ping fallito può dipendere dalla rotta di ritorno.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 20 · LABORATORIO -->
+<div class="slide" data-section="lab">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent3)"></div><h2 style="color:var(--accent3)">Prova tu: la stessa rete, tre volte</h2><span class="section-num">LAB</span></div>
+  <div class="one-col">
+    <div class="grid2">
+      <div class="card lab-step"><div class="ov-num c1">1</div><div><h4>Rete e indirizzi</h4><p>Costruisci la rete della slide 3 e configura gli IP dalla GUI. Ogni PC fa ping al proprio gateway.</p></div></div>
+      <div class="card lab-step"><div class="ov-num c3">2</div><div><h4>Statiche · GUI</h4><p>Le 6 rotte del piano. Ping e tracert da PC1 a PC3. Salva <span class="mono">Cognome_statico.pkt</span>.</p></div></div>
+      <div class="card lab-step"><div class="ov-num c2">3</div><div><h4>RIP · GUI</h4><p>Togli le statiche, attiva RIP. Spegni G0/2 di R1 e guarda la tabella. Salva <span class="mono">Cognome_rip.pkt</span>.</p></div></div>
+      <div class="card lab-step"><div class="ov-num c4">4</div><div><h4>OSPF · CLI</h4><p><span class="mono">no router rip</span>, poi OSPF. Vicini in FULL e stesso test del guasto. Salva <span class="mono">Cognome_ospf.pkt</span>.</p></div></div>
+    </div>
+    <div class="callout callout-blue"><span class="callout-icon">📄</span><span>Nel documento: l'output di <span class="mono">show ip route</span> di R1 nei tre casi. Sotto ciascuno, una riga che spiega cosa è cambiato.</span></div>
+  </div>
+</div>
+
+<!-- 21 · RIEPILOGO -->
+<div class="slide" data-section="riepilogo">
+  <div class="section-header"><div class="section-dot" style="background:var(--accent1)"></div><h2 style="color:var(--accent1)">Riepilogo e verifica lampo</h2></div>
+  <div class="two-col">
+    <div class="card"><h3>📌 Da ricordare</h3>
+      <ul>
+        <li>Riga = codice · rete · [AD/metrica] · next hop · interfaccia</li>
+        <li>Vince il prefisso più lungo; fra fonti diverse, l'AD più bassa</li>
+        <li><b>Statiche</b>: ogni rete remota, a mano · Config → Static</li>
+        <li><b>RIP</b>: solo le reti connesse · Config → RIP · con VLSM serve <span class="mono">version 2</span></li>
+        <li><b>OSPF</b>: <span class="mono">network rete wildcard area 0</span> · vicini in FULL</li>
+        <li>RIP e OSPF si adattano ai guasti, le statiche no</li>
+      </ul>
+      <a class="next-part" href="Protocolli%20di%20Routing.html">Teoria · Protocolli di routing →</a>
+    </div>
+    <div class="stack">
+      <details><summary>1 · In <span class="mono">R 192.168.3.0/24 [120/2] via 10.0.0.2</span> cosa indica il 2?</summary><p class="sol">Gli hop: per arrivare a LAN3 si attraversano 2 router (R2 e R3)</p></details>
+      <details><summary>2 · Solo statiche: da PC1 il ping a 10.0.0.6 fallisce. Perché?</summary><p class="sol">R1 non ha una rotta per 10.0.0.4/30: non è connessa e nessuno l'ha scritta</p></details>
+      <details><summary>3 · Che wildcard usi per una rete /27?</summary><p class="sol">0.0.0.31 (255 − 224 = 31)</p></details>
+      <details><summary>4 · R1 ha una rotta S e una O per 192.168.3.0/24. Quale usa?</summary><p class="sol">La statica: AD 1 contro 110</p></details>
+      <details><summary>5 · RIP da GUI su una rete VLSM: mancano rotte. Cosa aggiungi?</summary><p class="sol">In CLI, su ogni router: router rip → version 2 → no auto-summary</p></details>
+    </div>
+  </div>
+</div>
+
+</div>
+<div id="nav">
+  <button id="btn-prev">← Indietro</button>
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+  <button id="btn-next">Avanti →</button>
+  <div id="section-label"></div>
+</div>
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total = slides.length;
+let current = 0;
+const sectionNames = {"intro": "Introduzione", "tabella": "Leggere la tabella", "statico": "Rotte statiche · GUI", "rip": "RIP · GUI", "ospf": "OSPF · CLI", "confronto": "Confronto", "lab": "Laboratorio", "riepilogo": "Riepilogo"};
+function render() {
+  document.getElementById('slide-counter').textContent =
+    String(current + 1).padStart(2,'0') + ' / ' + String(total).padStart(2,'0');
+  document.getElementById('progress-fill').style.width = ((current + 1) / total * 100) + '%';
+  document.getElementById('btn-prev').disabled = current === 0;
+  document.getElementById('btn-next').disabled = current === total - 1;
+  document.getElementById('section-label').textContent = sectionNames[slides[current].dataset.section] || '';
+}
+function goTo(idx) {
+  if (idx < 0 || idx >= total || idx === current) return;
+  const prev = current;
+  slides[prev].classList.remove('active');
+  slides[prev].classList.add('exit');
+  setTimeout(() => slides[prev].classList.remove('exit'), 420);
+  current = idx;
+  slides[current].scrollTop = 0;
+  slides[current].classList.add('active');
+  render();
+}
+document.getElementById('btn-prev').addEventListener('click', () => goTo(current - 1));
+document.getElementById('btn-next').addEventListener('click', () => goTo(current + 1));
+document.addEventListener('keydown', e => {
+  if (['ArrowRight','ArrowDown','PageDown'].includes(e.key)) goTo(current + 1);
+  if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key)) goTo(current - 1);
+});
+// swipe su smartphone e tablet
+let tx = 0, ty = 0, tSkip = false;
+document.addEventListener('touchstart', e => {
+  tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+  tSkip = !!(e.target.closest && e.target.closest('pre, .tw, .ptwin'));
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (tSkip) return;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) goTo(current + (dx < 0 ? 1 : -1));
+}, { passive: true });
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('theme-btn').textContent = isDark ? '◐ Dark' : '◑ Light';
+}
+render();
+</script>
+</body>
+</html>
