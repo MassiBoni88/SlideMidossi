@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verifica: ACL su tre router – Ceramiche Falerii</title>
+  <style>
+    :root {
+      --bg: #f0f4f8; --card: #ffffff; --text: #1a202c; --muted: #4a5568; --faint: #a0aec0;
+      --accent: #2b6cb0; --pn: #2b6cb0; --th: #2b6cb0;
+      --line: #e2e8f0; --row: #f7fafc; --shadow: 0 1px 6px rgba(0,0,0,0.1);
+      --code-bg: #edf2f7; --code-fg: #2d3748; --chip-bg: #edf2f7; --chip-bd: #cbd5e0;
+      --rule-bg: #f7fbff; --rule-bd: #90cdf4;
+      --task-bg: #fffaf0; --info-bg: #ebf8ff;
+      --ok-bg: #c6f6d5; --ok-fg: #22543d; --no-bg: #fed7d7; --no-fg: #9b2c2c;
+      --hdr1: #1a365d; --hdr2: #2b6cb0;
+      --s-line: #4a5568; --s-strong: #1a202c; --s-text: #2d3748; --s-soft: #4a5568; --s-faint: #718096; --s-halo: #ffffff;
+      --np-bg: #faf5ff; --np-bd: #d6bcfa; --nb-bg: #ebf8ff; --nb-bd: #90cdf4; --no-bg2: #fffaf0; --no-bd2: #fbd38d;
+    }
+    @media screen {
+      [data-theme="dark"] {
+        --bg: #0d0f14; --card: #13161f; --text: #e8eaf0; --muted: #a0aec0; --faint: #6b7280;
+        --accent: #63b3ed; --pn: #2b6cb0; --th: #2c5282;
+        --line: #252b3a; --row: #171b26; --shadow: 0 1px 6px rgba(0,0,0,0.5);
+        --code-bg: #1e2330; --code-fg: #e2e8f0; --chip-bg: #1a1f2b; --chip-bd: #2d3446;
+        --rule-bg: #121c2c; --rule-bd: #2c5282;
+        --task-bg: #241a10; --info-bg: #10213a;
+        --ok-bg: #1c4532; --ok-fg: #9ae6b4; --no-bg: #4a1d1f; --no-fg: #feb2b2;
+        --hdr1: #12263f; --hdr2: #1f4e85;
+        --s-line: #8a94a8; --s-strong: #f0f2f7; --s-text: #d5dae3; --s-soft: #b4bccb; --s-faint: #8a94a8; --s-halo: #13161f;
+        --np-bg: #1d1730; --np-bd: #553c9a; --nb-bg: #111e30; --nb-bd: #2c5282; --no-bg2: #231a0e; --no-bd2: #975a16;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Verdana, Arial, sans-serif;
+      background: var(--bg); color: var(--text);
+      padding: 30px 20px; font-size: 17px; line-height: 1.7;
+      transition: background 0.3s, color 0.3s;
+    }
+    .page { max-width: 940px; margin: 0 auto; }
+
+    #theme-btn {
+      position: fixed; top: 14px; right: 16px; z-index: 50;
+      background: var(--card); border: 1px solid var(--chip-bd); color: var(--text);
+      padding: 5px 13px; border-radius: 5px; box-shadow: var(--shadow);
+      font-family: Consolas, 'Courier New', monospace; font-size: 0.8rem;
+      cursor: pointer; transition: background 0.2s, color 0.2s;
+    }
+    #theme-btn:hover { background: #2b6cb0; color: #fff; border-color: #2b6cb0; }
+
+    header {
+      background: linear-gradient(135deg, var(--hdr1), var(--hdr2));
+      color: white; border-radius: 10px;
+      padding: 28px 34px; margin-bottom: 26px;
+    }
+    header h1 { font-size: 1.75rem; margin-bottom: 6px; line-height: 1.3; }
+    header p  { font-size: 1rem; opacity: 0.92; }
+    .badge {
+      display: inline-block; background: rgba(255,255,255,0.2);
+      border-radius: 20px; padding: 3px 14px;
+      font-size: 0.85rem; margin-top: 12px; margin-right: 5px;
+    }
+
+    .card {
+      background: var(--card); border-radius: 10px;
+      box-shadow: var(--shadow);
+      padding: 24px 30px; margin-bottom: 22px;
+    }
+    .card h2 {
+      font-size: 1.28rem; color: var(--accent);
+      border-left: 5px solid var(--accent);
+      padding-left: 12px; margin-bottom: 14px; line-height: 1.35;
+    }
+    .card p { margin: 8px 0; }
+    .part-num {
+      display: inline-block; background: var(--pn); color: white;
+      width: 36px; height: 36px; border-radius: 50%;
+      text-align: center; line-height: 36px; font-size: 1.05rem;
+      font-weight: 700; margin-right: 10px; vertical-align: middle;
+    }
+
+    svg.topo { width: 100%; height: auto; display: block; margin: 8px 0 4px; }
+
+    /* le regole */
+    .rule { border: 2px solid var(--rule-bd); background: var(--rule-bg); border-radius: 8px;
+            padding: 14px 18px; margin: 12px 0;
+            display: flex; gap: 16px; align-items: flex-start; }
+    .rule .k { flex-shrink: 0; border-radius: 6px; padding: 5px 10px; text-align: center;
+               line-height: 1.3; min-width: 96px; background: #2b6cb0; color: white; }
+    .rule .k b { display: block; font-size: 0.9rem; }
+    .rule .k small { display: block; font-size: 0.78rem; opacity: 0.95; }
+    .rule .k small.pt { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(255,255,255,0.35); }
+    .rule .t { font-size: 1.05rem; }
+    .task { background: var(--task-bg); border-left: 5px solid #dd6b20; border-radius: 5px;
+            padding: 12px 18px; margin: 16px 0 8px; }
+    .table-note { font-size: 0.88rem; color: var(--muted); margin-top: 6px; }
+
+    .ports { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
+    .ports span { background: var(--chip-bg); border: 1px solid var(--chip-bd); border-radius: 6px;
+                  padding: 2px 10px; font-size: 0.92rem; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.93rem; margin-top: 8px; }
+    th { background: var(--th); color: white; padding: 9px 10px; text-align: left; font-weight: 600; }
+    th.c, td.c { text-align: center; width: 92px; }
+    th.c { font-size: 0.8rem; line-height: 1.25; white-space: nowrap; }
+    th.c small { display: block; font-weight: 400; opacity: 0.85; font-size: 0.72rem; }
+    td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+    tr:nth-child(even) td { background: var(--row); }
+    .ok, .no { display: inline-block; font-weight: 700; border-radius: 4px; padding: 0 9px; font-size: 0.86rem; }
+    .ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .no { background: var(--no-bg); color: var(--no-fg); }
+    .na { color: var(--faint); font-weight: 700; }
+
+    .info-box { background: var(--info-bg); border-left: 5px solid #3182ce; border-radius: 5px;
+                padding: 12px 18px; margin: 14px 0; }
+
+    code { background: var(--code-bg); padding: 1px 7px; border-radius: 3px;
+           font-family: 'Courier New', monospace; font-size: 0.92em; color: var(--code-fg); }
+
+    footer { text-align: center; font-size: 0.85rem; color: var(--faint);
+             margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+    @media (max-width: 640px) {
+      body { padding: 56px 16px 16px; font-size: 16px; }
+      #theme-btn { top: 12px; right: 12px; }
+      header { padding: 22px 20px; }
+      header h1 { font-size: 1.4rem; }
+      .card { padding: 18px 16px; }
+      .rule { flex-direction: column; gap: 8px; }
+      .table-wrap { overflow-x: auto; }
+      th, td { padding: 7px 6px; }
+      th.c, td.c { width: auto; }
+    }
+    @media print {
+      @page { margin: 1.2cm; }
+      #theme-btn { display: none; }
+      body { background: white; padding: 0; font-size: 10pt; line-height: 1.4; }
+      .page { max-width: none; }
+      header { padding: 12px 20px; margin-bottom: 10px; }
+      header, th, .part-num, .info-box, .task, .rule, .rule .k, .ok, .no, .ports span
+        { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .card { box-shadow: none; border: 1px solid #cbd5e0; padding: 10px 16px; margin-bottom: 10px;
+              break-inside: avoid; }
+      th, td { padding: 4px 6px; }
+      .rule, .info-box, .task { padding: 6px 12px; margin: 6px 0; }
+      footer { margin-top: 10px; padding-top: 6px; }
+    }
+  </style>
+</head>
+<body>
+<button id="theme-btn" type="button" onclick="toggleTheme()">◑ Light</button>
+<div class="page">
+
+  <header>
+    <h1>Verifica: ACL su tre router – Ceramiche Falerii</h1>
+    <p>La rete dello stabilimento funziona già e tutti raggiungono tutti. Va messa in sicurezza con le ACL, scritte dalla CLI dei router.</p>
+    <span class="badge">5ª ITT · Sistemi e Reti</span>
+    <span class="badge">⏱ 2 ore</span>
+    <span class="badge">Packet Tracer · file <strong>VerificaACL_Falerii.pkt</strong></span>
+    <span class="badge">Punteggio: 10</span>
+  </header>
+
+  <!-- ================= LA RETE ================= -->
+  <section class="card">
+    <h2>La rete</h2>
+    <p>Indirizzi, routing, DNS e server sono già configurati. Non modificarli: aggiungi solo le ACL.</p>
+
+    <svg class="topo" viewBox="0 0 960 412" role="img" aria-label="Topologia: R-UFFICI con Amministrazione e Progettazione, collegato a R-CED con la rete CED, collegato a R-STABILIMENTO con Produzione e Magazzino">
+      <style>
+        .ln { stroke: var(--s-line); stroke-width: 2.5; }
+        .pl { font: 600 13px 'Courier New', monospace; fill: var(--s-text);
+              paint-order: stroke; stroke: var(--s-halo); stroke-width: 4px; }
+        .rn { font: 700 12px 'Segoe UI', Verdana, sans-serif; fill: white; }
+        .bn { font: 700 15px 'Segoe UI', Verdana, sans-serif; fill: var(--s-strong); }
+        .ba { font: 700 13px 'Courier New', monospace; fill: var(--s-text); }
+        .bs { font: 12px 'Segoe UI', Verdana, sans-serif; fill: var(--s-soft); }
+        .bd { font: italic 11.5px 'Segoe UI', Verdana, sans-serif; fill: var(--s-faint); }
+        .wn { font: 13px 'Courier New', monospace; fill: var(--s-text);
+              paint-order: stroke; stroke: var(--s-halo); stroke-width: 4px; }
+        .rt { fill: #2b6cb0; }
+        .net-p { fill: var(--np-bg); stroke: var(--np-bd); }
+        .net-b { fill: var(--nb-bg); stroke: var(--nb-bd); }
+        .net-o { fill: var(--no-bg2); stroke: var(--no-bd2); }
+      </style>
+
+      <!-- collegamenti -->
+      <line class="ln" x1="225" y1="200" x2="480" y2="200"/>
+      <line class="ln" x1="480" y1="200" x2="745" y2="200"/>
+      <line class="ln" x1="480" y1="200" x2="480" y2="136"/>
+      <line class="ln" x1="225" y1="200" x2="115" y2="300"/>
+      <line class="ln" x1="225" y1="200" x2="337" y2="300"/>
+      <line class="ln" x1="745" y1="200" x2="632" y2="300"/>
+      <line class="ln" x1="745" y1="200" x2="859" y2="300"/>
+
+      <!-- collegamenti tra router -->
+      <text class="wn" x="352" y="191" text-anchor="middle">10.0.0.0/30</text>
+      <text class="pl" x="291" y="221">G0/2 .1</text>
+      <text class="pl" x="414" y="221" text-anchor="end">.2 G0/1</text>
+      <text class="wn" x="605" y="191" text-anchor="middle">10.0.0.4/30</text>
+      <text class="pl" x="546" y="221">G0/2 .5</text>
+      <text class="pl" x="665" y="221" text-anchor="end">.6 G0/2</text>
+
+      <!-- porte verso le LAN -->
+      <text class="pl" x="490" y="162">G0/0</text>
+      <text class="pl" x="160" y="262" text-anchor="end">G0/0</text>
+      <text class="pl" x="290" y="262">G0/1</text>
+      <text class="pl" x="680" y="262" text-anchor="end">G0/0</text>
+      <text class="pl" x="810" y="262">G0/1</text>
+
+      <!-- router -->
+      <rect x="165" y="180" width="120" height="40" rx="20" class="rt"/>
+      <text class="rn" x="225" y="204" text-anchor="middle">R-UFFICI</text>
+      <rect x="420" y="180" width="120" height="40" rx="20" class="rt"/>
+      <text class="rn" x="480" y="204" text-anchor="middle">R-CED</text>
+      <rect x="670" y="180" width="150" height="40" rx="20" class="rt"/>
+      <text class="rn" x="745" y="204" text-anchor="middle">R-STABILIMENTO</text>
+
+      <!-- reti -->
+      <g stroke-width="2">
+        <rect x="240" y="4" width="480" height="132" rx="8" class="net-p"/>
+        <rect x="10" y="300" width="210" height="106" rx="8" class="net-b"/>
+        <rect x="232" y="300" width="210" height="106" rx="8" class="net-b"/>
+        <rect x="508" y="300" width="248" height="106" rx="8" class="net-o"/>
+        <rect x="768" y="300" width="182" height="106" rx="8" class="net-o"/>
+      </g>
+
+      <!-- CED -->
+      <text class="bn" x="480" y="26" text-anchor="middle">CED</text>
+      <text class="ba" x="480" y="45" text-anchor="middle">172.16.30.32/27</text>
+      <text class="bs" x="262" y="68">SRV-DNS: 172.16.30.34</text>
+      <text class="bs" x="262" y="86">SRV-WEB: 172.16.30.35</text>
+      <text class="bd" x="276" y="103">intranet.ceramichefalerii.it</text>
+      <text class="bs" x="262" y="122">SRV-FTP: 172.16.30.36</text>
+      <text class="bs" x="490" y="68">PC-CED1: 172.16.30.50</text>
+      <text class="bs" x="490" y="86">PC-CED2: 172.16.30.61</text>
+
+      <!-- AMMINISTRAZIONE -->
+      <text class="bn" x="115" y="322" text-anchor="middle">AMMINISTRAZIONE</text>
+      <text class="ba" x="115" y="341" text-anchor="middle">172.16.10.64/26</text>
+      <text class="bs" x="115" y="362" text-anchor="middle">PC-AMM1: 172.16.10.70</text>
+      <text class="bs" x="115" y="380" text-anchor="middle">PC-AMM2: 172.16.10.120</text>
+
+      <!-- PROGETTAZIONE -->
+      <text class="bn" x="337" y="322" text-anchor="middle">PROGETTAZIONE</text>
+      <text class="ba" x="337" y="341" text-anchor="middle">172.16.10.128/25</text>
+      <text class="bs" x="337" y="362" text-anchor="middle">PC-PROG1: 172.16.10.130</text>
+      <text class="bs" x="337" y="380" text-anchor="middle">PC-PROG2: 172.16.10.250</text>
+
+      <!-- PRODUZIONE -->
+      <text class="bn" x="632" y="322" text-anchor="middle">PRODUZIONE</text>
+      <text class="ba" x="632" y="341" text-anchor="middle">172.16.20.0/23</text>
+      <text class="bs" x="632" y="362" text-anchor="middle">PC-PROD1: 172.16.20.10</text>
+      <text class="bs" x="632" y="380" text-anchor="middle">PC-PROD2: 172.16.21.20</text>
+      <text class="bs" x="632" y="398" text-anchor="middle">PC-CAPO: 172.16.21.200 (capo reparto)</text>
+
+      <!-- MAGAZZINO -->
+      <text class="bn" x="859" y="322" text-anchor="middle">MAGAZZINO</text>
+      <text class="ba" x="859" y="341" text-anchor="middle">172.16.24.16/28</text>
+      <text class="bs" x="859" y="362" text-anchor="middle">PC-MAG1: 172.16.24.18</text>
+      <text class="bs" x="859" y="380" text-anchor="middle">PC-MAG2: 172.16.24.29</text>
+    </svg>
+  </section>
+
+  <!-- ================= REGOLE ================= -->
+  <section class="card">
+    <h2><span class="part-num">1</span>Le regole</h2>
+
+    <div class="rule">
+      <span class="k"><b>Regola 1</b><small class="pt">2 punti</small></span>
+      <span class="t">L'<strong>AMMINISTRAZIONE</strong> non deve ricevere traffico dalla <strong>PRODUZIONE</strong> né dal <strong>MAGAZZINO</strong>. Fa eccezione il PC del <strong>capo reparto</strong> (PC-CAPO, <code>172.16.21.200</code>), che la deve poter raggiungere.</span>
+    </div>
+    <div class="rule">
+      <span class="k"><b>Regola 2</b><small class="pt">2,5 punti</small></span>
+      <span class="t">Dalla <strong>PRODUZIONE</strong> verso la rete <strong>CED</strong> passa solo quello che serve per aprire l'intranet <code>intranet.ceramichefalerii.it</code> in <strong>HTTP</strong> e <strong>HTTPS</strong>. Tutto il resto verso il CED è bloccato, anche il ping.</span>
+    </div>
+    <div class="rule">
+      <span class="k"><b>Regola 3</b><small class="pt">1,5 punti</small></span>
+      <span class="t">La <strong>PROGETTAZIONE</strong> non deve ricevere traffico dalle postazioni del <strong>CED</strong>, che hanno gli indirizzi da <code>172.16.30.48</code> a <code>172.16.30.63</code>. Dal CED la possono raggiungere solo i server.</span>
+    </div>
+    <div class="rule">
+      <span class="k"><b>Regola 4</b><small class="pt">2 punti</small></span>
+      <span class="t">Il server <strong>SRV-FTP</strong> accetta connessioni <strong>FTP</strong> dalle altre reti solo se arrivano dalla <strong>PROGETTAZIONE</strong>.</span>
+    </div>
+    <div class="rule">
+      <span class="k"><b>Regola 5</b><small class="pt">2 punti</small></span>
+      <span class="t">Dal <strong>MAGAZZINO</strong> verso il server <strong>SRV-WEB</strong> passa solo il traffico <strong>HTTPS</strong>: niente HTTP e niente ping.</span>
+    </div>
+
+    <div class="task">
+      <strong>Per ogni regola decidi tu</strong> che ACL usare, su quale router, interfaccia e verso applicarla, l'ordine delle righe e le wildcard mask. Scrivi tutto dalla CLI. Il traffico non citato nelle regole deve continuare a passare.
+    </div>
+
+    <p>Protocolli e porte:</p>
+    <div class="ports">
+      <span>HTTP → <code>tcp</code> porta <code>80</code></span>
+      <span>HTTPS → <code>tcp</code> porta <code>443</code></span>
+      <span>DNS → <code>udp</code> porta <code>53</code></span>
+      <span>FTP → <code>tcp</code> porta <code>21</code></span>
+      <span>ping → <code>icmp</code></span>
+    </div>
+  </section>
+
+  <!-- ================= COLLAUDO ================= -->
+  <section class="card">
+    <h2><span class="part-num">2</span>Collaudo</h2>
+    <p>A ACL applicate, queste prove devono dare questo risultato:</p>
+    <div class="table-wrap">
+    <table>
+      <tr>
+        <th>Prova <span style="font-weight:400;opacity:.85">· da →</span></th>
+        <th class="c">PC&#8209;AMM1<small>Amministr.</small></th>
+        <th class="c">PC&#8209;PROG2<small>Progettaz.</small></th>
+        <th class="c">PC&#8209;CED2<small>CED</small></th>
+        <th class="c">PC&#8209;PROD2<small>Produzione</small></th>
+        <th class="c">PC&#8209;CAPO<small>Produzione</small></th>
+        <th class="c">PC&#8209;MAG2<small>Magazzino</small></th>
+      </tr>
+      <tr><td><code>http://intranet.ceramichefalerii.it</code></td>
+        <td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+      <tr><td><code>https://intranet.ceramichefalerii.it</code></td>
+        <td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td></tr>
+      <tr><td>ping a SRV-WEB <code>172.16.30.35</code></td>
+        <td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+      <tr><td><code>ftp 172.16.30.36</code> (SRV-FTP)</td>
+        <td class="c"><span class="no">✗ no</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+      <tr><td>ping a PC-AMM2 <code>172.16.10.120</code></td>
+        <td class="c"><span class="na">—</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td></tr>
+      <tr><td>ping a PC-PROG2 <code>172.16.10.250</code></td>
+        <td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="na">—</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td></tr>
+      <tr><td>ping a PC-CED1 <code>172.16.30.50</code></td>
+        <td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="na">—</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="ok">✓ sì</span></td></tr>
+      <tr><td>ping a PC-PROD1 <code>172.16.20.10</code></td>
+        <td class="c"><span class="no">✗ no</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="no">✗ no</span></td><td class="c"><span class="na">—</span></td><td class="c"><span class="na">—</span></td><td class="c"><span class="ok">✓ sì</span></td></tr>
+      <tr><td>ping a PC-MAG1 <code>172.16.24.18</code></td>
+        <td class="c"><span class="no">✗ no</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="ok">✓ sì</span></td><td class="c"><span class="na">—</span></td></tr>
+    </table>
+    </div>
+    <p class="table-note">FTP: ✓ vuol dire che compare la richiesta <code>Username:</code> (utente e password: <code>cisco</code>).<br>
+    Gli altri PC della stessa rete devono dare gli stessi risultati (tranne PC-CAPO, che ha l'eccezione della regola 1).</p>
+  </section>
+
+  <div class="info-box">
+    <strong>Consegna su Classroom:</strong> il file <code>Cognome_Nome_VerificaACL.pkt</code>. Prima di salvare, su ogni router dai <code>copy running-config startup-config</code>.
+  </div>
+
+  <footer>Sistemi e Reti · classe 5ª ITT · Verifica sulle ACL con tre router</footer>
+</div>
+
+<script>
+  function toggleTheme() {
+    const html = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    document.getElementById('theme-btn').textContent = isDark ? '◑ Dark' : '◑ Light';
+  }
+</script>
+</body>
+</html>
